@@ -1,0 +1,1675 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le Défi du Père Fouettard · Noël Momo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../shared/noel.css">
+<style>
+/* Chapitre 1 : le court en perspective sur canvas, menus et tableau de score en surcouche. */
+:root{
+  --ink:#0d1b2e; --panel:#14294a; --panel-2:#1c3a63; --line:#2f4a72; --chalk:#f5f7fb; --muted:#a9bdd6;
+  --ball:#f4c95d; --clay:#d7263d; --good:#4fd18a; --bad:#ff6d5e; --rare:#62adff; --epic:#f4c95d;
+  --f-display:"Mountains of Christmas","Trebuchet MS",cursive;
+  --f-body:"Nunito","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--chalk);overflow:hidden}
+body{font-family:var(--f-body);font-size:15px;-webkit-font-smoothing:antialiased}
+#app{position:fixed;inset:0;user-select:none;-webkit-user-select:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;background:var(--ink)}
+#app.playing #cv{cursor:crosshair}
+button{font:inherit;color:inherit}
+
+/* ---------- HUD ---------- */
+#hud{position:absolute;inset:0;pointer-events:none}
+.board{position:absolute;top:max(14px,env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));
+  display:grid;grid-template-columns:auto auto auto;background:#0c1a2cee;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  font-family:var(--f-body);font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 6px 24px #0008}
+.board .row{display:contents}
+.board .nm{padding:6px 12px 6px 10px;font-size:18px;display:flex;align-items:center;gap:8px;min-width:12ch}
+.board .row + .row .nm,.board .row + .row .gm,.board .row + .row .pt{border-top:1px solid var(--line)}
+.board .srv{width:8px;height:8px;border-radius:50%;background:transparent;flex:none}
+.board .srv.on{background:var(--ball);box-shadow:0 0 8px var(--ball)}
+.board .gm{padding:6px 12px;font-size:24px;font-weight:800;background:#ffffff0d;text-align:center;min-width:24px}
+.board .pt{padding:6px 12px;font-size:24px;font-weight:800;color:var(--ball);text-align:center;min-width:44px;background:#00000033}
+.tag{position:absolute;top:max(14px,env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));text-align:right;font-family:var(--f-display)}
+.tag b{display:block;font-size:26px;font-weight:700}
+.tag span{font:700 14px var(--f-body);color:var(--muted)}
+.tag .deci{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:12px;background:var(--ball);color:var(--ink);font:800 14px var(--f-body)}
+.meters{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:grid;gap:6px;width:220px}
+.meter{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font:800 13px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.meter .bar{height:9px;background:#00000066;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.meter .fill{height:100%;width:50%;background:var(--good);border-radius:5px;transition:width .08s linear}
+.meter.focus .fill{background:#dff3ff}
+.meter.focus.full .fill{animation:pulse .6s ease-in-out infinite alternate}
+.meter.charge .fill{background:var(--clay)}
+@keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.6)}}
+.hints{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));max-width:min(640px,60vw);
+  display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 14px;font-size:13px;color:var(--muted)}
+.hints kbd,.key{font-family:var(--f-body);font-weight:800;font-size:12px;color:var(--chalk);background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px;margin-right:4px}
+
+#banner{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;opacity:0;padding:0 12px}
+#banner.show{animation:ban 1.6s ease-out forwards}
+#banner b{display:block;font-family:var(--f-display);font-weight:700;font-size:clamp(40px,8vw,90px);line-height:1;
+  color:var(--chalk);text-shadow:0 4px 0 #0007,0 0 30px #0009}
+#banner span{display:inline-block;margin-top:8px;font:800 20px var(--f-body);padding:4px 14px;background:#0c1a2cdd;border-radius:12px;color:var(--ball);white-space:pre-line;max-width:92vw}
+@keyframes ban{0%{opacity:0;transform:scale(1.25)}12%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+
+#tutoBox{position:absolute;top:max(8px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(560px,92vw);box-sizing:border-box;text-align:center;
+  background:#0d1b2eee;border:2px solid var(--ball);border-radius:14px;padding:6px 14px;box-shadow:0 8px 28px #000a}
+#tutoBox .pill{display:inline-block;font:800 12px var(--f-body);background:var(--ball);color:var(--ink);border-radius:10px;padding:1px 10px;margin-bottom:4px}
+#tutoBox b{display:block;font:700 22px var(--f-display);color:var(--ball);line-height:1.1}
+#tutoBox p{margin:2px 0 0;font-size:14px;line-height:1.4;color:var(--chalk)}
+#tutoBox.pulse{animation:tpulse .8s ease-in-out 2}
+@keyframes tpulse{50%{transform:translateX(-50%) scale(1.05)}}
+#tip{position:absolute;left:50%;bottom:max(70px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(560px,90vw);text-align:center;
+  background:#0d1b2eee;border:1px solid var(--ball);color:var(--chalk);border-radius:12px;padding:8px 16px;font-weight:800;pointer-events:none;opacity:0;transition:opacity .4s}
+#tip.on{opacity:1}
+
+/* ---------- Écrans ---------- */
+#screen{position:absolute;inset:0;overflow-y:auto;display:flex;
+  padding-block:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:linear-gradient(90deg,#0d1b2ef2 0%,#0d1b2ed9 45%,#0d1b2e99 100%);box-sizing:border-box;z-index:2}
+#screen[hidden]{display:none!important}
+#screen.clear{background:none;align-items:flex-end;justify-content:center;padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
+.wrap{width:min(1040px,100%);display:grid;gap:20px;margin:auto}
+.wrap p{margin:0}
+.eyebrow{font:800 15px var(--f-body);letter-spacing:.18em;text-transform:uppercase;color:var(--ball)}
+h1.logo{margin:0;font-family:var(--f-display);font-weight:700;font-size:clamp(44px,8.5vw,110px);line-height:.95;text-wrap:balance;text-shadow:0 4px 0 #0007}
+h1.logo em{font-style:normal;color:var(--ball)}
+h2{margin:0;font-family:var(--f-display);font-weight:700;font-size:clamp(32px,5vw,54px);line-height:1;text-wrap:balance;color:var(--ball)}
+p.lead{margin:0;max-width:60ch;color:var(--muted);line-height:1.55}
+.menu{display:grid;gap:8px;width:min(360px,100%)}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 16px;border-radius:12px;
+  background:var(--panel);border:1px solid var(--line);font:800 19px var(--f-body);transition:transform .08s,background .12s,border-color .12s}
+.btn small{font-size:13px;font-weight:600;color:var(--muted)}
+.btn.primary{background:var(--ball);color:var(--ink);border-color:var(--ball)}
+.btn.primary small{color:#0d1b2eaa}
+.btn.focus,.btn:focus-visible{outline:3px solid var(--chalk);outline-offset:2px;transform:translateX(4px)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.row-btns{display:flex;flex-wrap:wrap;gap:10px}
+.row-btns .btn{flex:0 1 auto}
+.row-btns .btn.focus,.row-btns .btn:focus-visible{transform:none}
+.note{font-size:13px;color:var(--muted);line-height:1.5;max-width:60ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{box-sizing:border-box;display:grid;align-content:start;gap:8px;padding:16px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.card .rar{font:800 13px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ball)}
+.card p{margin:0;color:var(--muted);line-height:1.45;font-size:14px}
+.card ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.5}
+.ctrl{width:100%;border-collapse:collapse;font-size:14px}
+.ctrl-wrap{overflow-x:auto}
+.ctrl th,.ctrl td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.ctrl th{font-weight:800;color:var(--muted);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.ctrl td:first-child{font-weight:800}
+.cine-card{width:min(900px,92%);box-sizing:border-box;background:#0d1b2eee;border:2px solid var(--ball);border-radius:16px;padding:16px 22px;display:grid;gap:10px;box-shadow:0 10px 40px #000a;margin:0}
+.cine-card .who{font:800 15px var(--f-body);color:#d6b48b}
+.cine-card .who.sa{color:#ff7a8a}
+.cine-card p{margin:0;font:700 clamp(22px,3.4vw,32px)/1.25 var(--f-display);color:var(--chalk)}
+.cine-card p.line{font-family:var(--f-body);font-weight:700;font-size:clamp(17px,2.4vw,24px);color:var(--ball)}
+.cine-card .ft{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.cine-card .ft .cnt{margin-right:auto;color:var(--muted);font-weight:800;font-size:14px}
+.touch-warn{display:none}
+@media (hover:none) and (pointer:coarse){.touch-warn{display:block}}
+@media (max-width:760px){
+  .board .nm{min-width:9ch;font-size:15px}.board .gm,.board .pt{font-size:18px}
+  .hints{display:none}
+  .meters{width:160px}
+}
+@media (max-height:480px){
+  h1.logo{font-size:clamp(30px,9vh,52px)}h2{font-size:30px}.eyebrow{font-size:12px}
+  .wrap{gap:10px}.btn{padding:7px 14px;font-size:16px}.menu{gap:5px}.hints{display:none}.meters{gap:3px}
+  #tutoBox{padding:6px 12px}#tutoBox b{font-size:20px}#tutoBox p{font-size:13px;margin-top:2px}
+}
+[hidden]{display:none!important}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#banner.show{animation-duration:1.6s}.btn{transition:none}#tutoBox.pulse{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv" aria-label="Court de tennis de glace"></canvas>
+  <div id="hud" hidden>
+    <div class="board" id="board">
+      <div class="row"><div class="nm"><i class="srv" id="srv0"></i><span id="nm0">Père Noël</span></div><div class="gm" id="gm0">0</div><div class="pt" id="pt0">0</div></div>
+      <div class="row"><div class="nm"><i class="srv" id="srv1"></i><span id="nm1">Père Fouettard</span></div><div class="gm" id="gm1">0</div><div class="pt" id="pt1">0</div></div>
+    </div>
+    <div class="tag" id="tag"><b id="tagRound">Chapitre 1</b><span id="tagSurf">Court de glace · premier à 4 jeux</span><br><span id="tagExtra"></span></div>
+    <div id="tutoBox" hidden></div>
+    <div class="meters">
+      <div class="meter"><span>Souffle</span><div class="bar"><div class="fill" id="mStam"></div></div></div>
+      <div class="meter focus" id="mFocusWrap"><span>Magie</span><div class="bar"><div class="fill" id="mFocus"></div></div></div>
+      <div class="meter charge"><span>Charge</span><div class="bar"><div class="fill" id="mCharge"></div></div></div>
+    </div>
+    <div class="hints" id="hints"></div>
+    <div id="tip" role="status"></div>
+  </div>
+  <div id="banner" role="status"><b id="banTxt"></b><span id="banSub"></span></div>
+  <div id="screen"></div>
+</div>
+<script src="../../shared/core.js"></script>
+<script>
+
+'use strict';
+/* =========================================================
+   LE DÉFI DU PÈRE FOUETTARD · Noël Momo, chapitre 1
+   Basé sur Balle de Break (roguelite retiré). Sections :
+   1 utilitaires, projection, physique, entrées, audio · 2 données, set, règles, IA
+   3 rendu canvas · 4 interface, tutoriel, cinématiques, boucle
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return clamp(Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v), -2.6, 2.6); };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* Dimensions réelles d'un court (mètres). y = profondeur (0 = filet, joueur en y<0), z = hauteur */
+const C = { hw: 4.115, dhw: 5.485, bl: 11.885, sl: 6.40, net0: 0.914, net1: 1.07, post: 6.4, G: 9.81, SPIN_K: 7.5, R: 0.035 };
+const netAt = x => C.net0 + (C.net1 - C.net0) * Math.min(1, Math.abs(x) / C.post);
+const W = 1280, H = 720;
+const cam = { y: -23.5, z: 9.6, p: 24 * Math.PI / 180, f: 1000, cx: 640, cy: 300 };
+const cosP = Math.cos(cam.p), sinP = Math.sin(cam.p);
+function proj(x, y, z) {
+  const ry = y - cam.y, rz = z - cam.z;
+  const d = ry * cosP - rz * sinP, u = ry * sinP + rz * cosP, k = cam.f / d;
+  return { x: cam.cx + x * k, y: cam.cy - u * k, k };
+}
+function unproj(sx, sy) {
+  const a = (sx - cam.cx) / cam.f, b = -(sy - cam.cy) / cam.f;
+  const dy = cosP + b * sinP, dz = -sinP + b * cosP;
+  if (dz >= -1e-4) return null;
+  const t = -cam.z / dz;
+  return { x: a * t, y: cam.y + t * dy };
+}
+
+/* Surface unique : le court de glace du Pôle Nord */
+const SURF = {
+  noel: {
+    id: 'noel', name: 'Court de glace du Pôle Nord',
+    cin: '#4f86b8', cout: '#2f5b88', stripe: null,
+    line: '#f5f7fb', bounce: 0.70, fric: 0.82, dust: '#f5f7fb',
+    wall: '#0d1b2e',
+    crowd: ['#d7263d', '#1f7a4d', '#f4c95d', '#f5f7fb', '#8a5a3b'],
+    ball: '#f4c95d', ballSpecial: '#dff3ff', ballFo: '#ff6a1a',
+    night: true
+  }
+};
+
+/* ---------- Balle ---------- */
+function newBall() { return { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0, spin: 0, held: true, toss: false, lastHitBy: 0, bounces: 0, isServe: false, special: false, netTouched: false, netBlocked: false, dead: false, rolling: false, trail: [], hits: 0 }; }
+/* Un pas de simulation. Retourne 'bounce' | 'net' | null. live=false : version déterministe pour la prédiction */
+function stepBall(b, dt, surf, live, luckyFor) {
+  const py = b.y, pz = b.z;
+  if (b.rolling) {
+    const f = Math.max(0, 1 - 1.6 * dt); b.vx *= f; b.vy *= f; b.x += b.vx * dt; b.y += b.vy * dt; return null;
+  }
+  const a = C.G + b.spin * C.SPIN_K;
+  b.vz -= a * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  b.vx *= 1 - 0.035 * dt; b.vy *= 1 - 0.035 * dt;
+  let ev = null;
+  // filet
+  if (!b.netBlocked && (py < 0) !== (b.y < 0)) {
+    const t = py / (py - b.y);
+    const xc = b.x - b.vx * dt * (1 - t), zc = pz + (b.z - pz) * t;
+    if (Math.abs(xc) < C.post && zc < netAt(xc) + C.R) {
+      const cord = zc > netAt(xc) - 0.07;
+      const lucky = luckyFor && b.lastHitBy === luckyFor;
+      if (live && cord && (lucky || Math.random() < 0.45)) {
+        b.vy *= 0.28; b.vx *= 0.5; b.vz = Math.abs(b.vz) * 0.25 + 1.2; b.z = netAt(xc) + 0.05; b.netTouched = true; ev = 'cord';
+      } else if (!live && cord) {
+        b.vy *= 0.28; b.vx *= 0.5; b.vz = Math.abs(b.vz) * 0.25 + 1.2; b.z = netAt(xc) + 0.05; b.netTouched = true;
+      } else {
+        b.y = Math.sign(py || -1) * 0.06; b.vy = -b.vy * 0.1; b.vx *= 0.3; b.vz = Math.min(b.vz, 0) * 0.2; b.netBlocked = true; b.netTouched = true; ev = 'net';
+      }
+    }
+  }
+  // panneaux de fond et de côté
+  if (Math.abs(b.y) > 18.4 && b.y * b.vy > 0) { b.vy = -b.vy * 0.25; b.vx *= 0.5; }
+  if (Math.abs(b.x) > 10.9 && b.x * b.vx > 0) { b.vx = -b.vx * 0.25; b.vy *= 0.6; }
+  if (b.z <= 0 && b.vz < 0) {
+    b.z = 0;
+    let e = surf.bounce * (1 + 0.15 * b.spin); if (b.dead) e *= 0.45;
+    b.vz = -b.vz * e;
+    const f = surf.fric * (1 + 0.08 * b.spin); b.vx *= f; b.vy *= f;
+    b.spin *= 0.35; b.dead = false;
+    if (b.vz < 0.6) { b.vz = 0; b.rolling = true; }
+    ev = 'bounce';
+  }
+  return ev;
+}
+function predict(ball, surf, maxT = 3.2) {
+  const b = { ...ball, trail: null }; const out = []; let t = 0, bn = 0, first = null; const dt = 1 / 120;
+  while (t < maxT) {
+    const ev = stepBall(b, dt, surf, false); t += dt;
+    if (ev === 'bounce' || (b.rolling && bn === 0)) { bn++; if (bn === 1) first = { x: b.x, y: b.y, t }; }
+    out.push({ t, x: b.x, y: b.y, z: b.z, bn });
+    if (bn >= 2 || b.netBlocked) break;
+  }
+  return { s: out, first, blocked: b.netBlocked };
+}
+/* Trajectoire tendue : vitesse horizontale vh, ajustée pour passer le filet */
+function solveShot(p0, T, vh, spin, clear) {
+  const a = C.G + spin * C.SPIN_K;
+  const dx = T.x - p0.x, dy = T.y - p0.y, d = Math.hypot(dx, dy) || 0.01, ux = dx / d, uy = dy / d;
+  let vz = 0;
+  for (let i = 0; i < 40; i++) {
+    const t = d / vh; vz = (0.5 * a * t * t - p0.z) / t;
+    if (Math.sign(p0.y) !== Math.sign(T.y) && Math.abs(uy) > 0.05) {
+      const tn = Math.abs(p0.y) / Math.abs(vh * uy);
+      const zn = p0.z + vz * tn - 0.5 * a * tn * tn, xn = p0.x + ux * vh * tn;
+      if (zn < netAt(xn) + clear) { vh *= 0.95; continue; }
+    }
+    break;
+  }
+  return { vx: ux * vh, vy: uy * vh, vz };
+}
+/* Trajectoire en cloche définie par son apogée (lob, amortie) */
+function solveApex(p0, T, H, spin) {
+  const a = C.G + spin * C.SPIN_K;
+  const dx = T.x - p0.x, dy = T.y - p0.y, d = Math.hypot(dx, dy) || 0.01, ux = dx / d, uy = dy / d;
+  let h = Math.max(H, p0.z + 0.3), r;
+  for (let i = 0; i < 20; i++) {
+    const vz = Math.sqrt(2 * a * (h - p0.z)), t = (vz + Math.sqrt(vz * vz + 2 * a * p0.z)) / a, vh = d / t;
+    r = { vx: ux * vh, vy: uy * vh, vz };
+    const tn = Math.abs(p0.y) / Math.max(0.01, Math.abs(vh * uy)), zn = p0.z + vz * tn - 0.5 * a * tn * tn;
+    if (zn > netAt(p0.x + ux * vh * tn) + 0.25) break; h += 0.25;
+  }
+  return r;
+}
+
+/* ---------- Entrées : clavier, souris, manette ---------- */
+const Input = {
+  down: new Set(), pressed: new Set(), mouse: { x: 640, y: 380, acc: 0 },
+  device: 'mouse', aimMode: 'mouse', pad: { b: [], prev: [], ax: [0, 0, 0, 0], connected: false, repT: 0, lastDir: '' },
+  labels: { KeyW: 'W', KeyA: 'A', KeyS: 'S', KeyD: 'D' },
+};
+const GAME_CODES = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyE', 'KeyF', 'Tab']);
+try { navigator.keyboard && navigator.keyboard.getLayoutMap && navigator.keyboard.getLayoutMap().then(m => { ['KeyW', 'KeyA', 'KeyS', 'KeyD'].forEach(k => { const v = m.get(k); if (v) Input.labels[k] = v.toUpperCase(); }); refreshHints(true); }).catch(() => {}); } catch (e) {}
+function moveKeysLabel() { const L = Input.labels; return L.KeyW + L.KeyA + L.KeyS + L.KeyD === 'WASD' ? 'WASD / ZQSD' : L.KeyW + L.KeyA + L.KeyS + L.KeyD; }
+function setDevice(d) { if (Input.device !== d) { Input.device = d; refreshHints(true); } }
+addEventListener('keydown', e => {
+  AudioFX.unlock();
+  if (GAME_CODES.has(e.code) && !(e.target && /INPUT|BUTTON/.test(e.target.tagName) && e.code === 'Space') && !document.querySelector('.nm-overlay')) e.preventDefault();
+  if (['KeyJ', 'KeyK', 'KeyL', 'KeyI'].includes(e.code)) { setDevice('kb'); Input.aimMode = 'dir'; }
+  if (!e.repeat) { Input.down.add(e.code); Input.pressed.add(e.code); }
+  UI.key(e);
+});
+addEventListener('keyup', e => Input.down.delete(e.code));
+addEventListener('blur', () => { Input.down.clear(); if (Game.mode === 'match' && !Game.paused) Game.pause(); });
+function toLogical(cx, cy) { const r = view; return { x: (cx - r.ox) / r.s, y: (cy - r.oy) / r.s }; }
+addEventListener('mousemove', e => {
+  const p = toLogical(e.clientX, e.clientY);
+  Input.mouse.acc += Math.hypot(e.movementX || 0, e.movementY || 0);
+  Input.mouse.x = p.x; Input.mouse.y = p.y;
+  if (Input.mouse.acc > 40) { Input.mouse.acc = 0; Input.aimMode = 'mouse'; setDevice('mouse'); }
+});
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('mousedown', e => {
+  AudioFX.unlock();
+  if (e.target && e.target.id === 'cv') {
+    Input.down.add('M' + e.button); Input.pressed.add('M' + e.button); Input.aimMode = 'mouse'; setDevice('mouse');
+    if (e.button === 1) e.preventDefault();
+  }
+});
+addEventListener('mouseup', e => Input.down.delete('M' + e.button));
+addEventListener('gamepadconnected', () => { Input.pad.connected = true; });
+function pollPad(dt) {
+  const P = Input.pad; P.prev = P.b.slice();
+  let gp = null; try { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of l) if (g && g.connected) { gp = g; break; } } catch (e) {}
+  if (!gp) { P.b = []; P.ax = [0, 0, 0, 0]; return; }
+  P.b = gp.buttons.map(b => b.pressed || b.value > 0.5);
+  const dz = v => Math.abs(v) < 0.22 ? 0 : (v - Math.sign(v) * 0.22) / 0.78;
+  P.ax = [dz(gp.axes[0] || 0), dz(gp.axes[1] || 0), dz(gp.axes[2] || 0), dz(gp.axes[3] || 0)];
+  const any = P.b.some(Boolean) || P.ax.some(v => Math.abs(v) > 0.3);
+  if (any) { setDevice('pad'); Input.aimMode = 'dir'; AudioFX.unlock(); }
+  // navigation de menu (croix + stick gauche) avec répétition
+  let dir = '';
+  if (P.b[12] || P.ax[1] < -0.6) dir = 'up'; else if (P.b[13] || P.ax[1] > 0.6) dir = 'down';
+  else if (P.b[14] || P.ax[0] < -0.6) dir = 'left'; else if (P.b[15] || P.ax[0] > 0.6) dir = 'right';
+  if (dir && (dir !== P.lastDir || (P.repT -= dt) <= 0)) { UI.nav(dir); P.repT = dir !== P.lastDir ? 0.38 : 0.14; }
+  P.lastDir = dir;
+  if (padPressed(0)) UI.padConfirm(); if (padPressed(1)) UI.padBack();
+  if (padPressed(9) || padPressed(8)) { if (Game.mode === 'match') Game.togglePause(); }
+}
+const padPressed = i => !!Input.pad.b[i] && !Input.pad.prev[i];
+const padDown = i => !!Input.pad.b[i];
+function readActions() {
+  const d = c => Input.down.has(c), p = c => Input.pressed.has(c);
+  const ax = Input.pad.ax;
+  let mx = (d('KeyD') || d('ArrowRight') ? 1 : 0) - (d('KeyA') || d('ArrowLeft') ? 1 : 0);
+  let my = (d('KeyW') || d('ArrowUp') ? 1 : 0) - (d('KeyS') || d('ArrowDown') ? 1 : 0);
+  if (padDown(14)) mx = -1; if (padDown(15)) mx = 1; if (padDown(12)) my = 1; if (padDown(13)) my = -1;
+  if (Math.abs(ax[0]) > 0 || Math.abs(ax[1]) > 0) { mx = ax[0]; my = -ax[1]; }
+  const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+  const shot = {
+    drive: p('M0') || p('KeyJ') || padPressed(0),
+    lob: p('M2') || p('KeyK') || padPressed(1),
+    slice: p('M1') || p('KeyE') || p('KeyL') || padPressed(2),
+    special: p('KeyF') || p('KeyI') || padPressed(3),
+  };
+  const held = {
+    drive: d('M0') || d('KeyJ') || padDown(0), lob: d('M2') || d('KeyK') || padDown(1),
+    slice: d('M1') || d('KeyE') || d('KeyL') || padDown(2), special: d('KeyF') || d('KeyI') || padDown(3),
+  };
+  return {
+    mx, my, shot, held, rs: { x: ax[2], y: ax[3] },
+    dash: p('Space') || p('ShiftLeft') || p('ShiftRight') || padPressed(4) || padPressed(5) || padPressed(7) || padPressed(6),
+    pause: p('Escape') || p('KeyP'),
+    skip: p('Enter') || p('NumpadEnter'),
+  };
+}
+
+/* ---------- Audio synthétisé (WebAudio) ---------- */
+const AudioFX = {
+  ctx: null, master: null, muted: false, noiseBuf: null, crowdNode: null,
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.55; this.master.connect(this.ctx.destination);
+      const len = this.ctx.sampleRate * 1.5, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      this.noiseBuf = buf;
+    } catch (e) { this.ctx = null; }
+  },
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.55; },
+  noise(dur, freq, q, vol, type = 'bandpass', attack = 0.002) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    const s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true;
+    const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  },
+  tone(freq, dur, vol, type = 'sine', slide = 0) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+  },
+  hit(power = 1) { this.noise(0.09, 1700 + power * 600, 1.4, 0.5 * Math.min(1.4, power)); this.tone(180 + power * 50, 0.07, 0.35, 'triangle', 0.5); },
+  bounce(v = 1) { this.noise(0.05, 900, 2, 0.12 * clamp(v, 0.2, 1.2)); this.tone(180, 0.05, 0.12 * clamp(v, 0.2, 1), 'sine', 0.6); },
+  net() { this.noise(0.18, 300, 0.8, 0.35, 'lowpass'); },
+  special() { this.tone(220, 0.5, 0.25, 'sawtooth', 4); this.noise(0.4, 3000, 0.6, 0.25, 'highpass'); },
+  ui() { this.tone(660, 0.06, 0.12, 'triangle'); },
+  uiOk() { this.tone(520, 0.07, 0.12, 'triangle'); setTimeout(() => this.tone(780, 0.09, 0.12, 'triangle'), 60); },
+  crowd(intensity = 1) { this.noise(1.4 + intensity * 0.6, 1100, 0.35, 0.16 * intensity, 'bandpass', 0.15); this.noise(1.2, 500, 0.4, 0.08 * intensity, 'bandpass', 0.2); },
+  groan() { this.noise(0.9, 380, 0.5, 0.12, 'bandpass', 0.1); },
+  whistle() { this.tone(2100, 0.25, 0.08, 'sine'); },
+};
+
+/* =========================================================
+   Données du chapitre : réglages, personnages, répliques
+   ========================================================= */
+const TUNING = { gamesToWin: 4, tutoTimeout: 25, tauntGap: 6, pointPause: 1.7, gamePause: 2.0 };
+const QS = new URLSearchParams(location.search);
+const DBG = !!NM.debug;
+const reduced = () => {
+  const m = (NM.load().settings || {}).mouvement;
+  if (m === true || m === 'oui' || m === 'Oui') return true;
+  if (m === false || m === 'non' || m === 'Non') return false;
+  try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+};
+function saveTennis(patch) {
+  try { const s = Object.assign({}, NM.load().settings); s.tennis = Object.assign({}, s.tennis, patch); NM.save({ settings: s }); } catch (e) {}
+}
+const tennisPrefs = () => Object.assign({}, (NM.load().settings || {}).tennis);
+
+const santaStats = () => ({
+  speed: 5.8, accel: 31, power: 23.5, err: 0.62, reach: 1.38, stamMax: 120, stamRegen: 22,
+  servePower: 28, serveErr: 0.42, chargeTime: 0.8, focusGain: 1.15, topspin: 0.45,
+  dropDead: false, luckyNet: true, ghost: 0.12, vampire: 1, aiSlow: 1, returnBoost: 0.08, serveStart: 0,
+  coinMul: 1, specialMul: 1.1, specialReact: 0.15, perfectWin: 0.24, aiReactPen: 0,
+});
+const ARCH = {
+  fouettard: { name: 'Le Père Fouettard', desc: 'Frappe fort, lit bien le jeu, perd son sang-froid quand il est mené.',
+    speed: 1.08, power: 1.10, err: 0.88, risk: 0.65, react: 0.90, net: 0.20, lob: 0.12, drop: 0.10, spin: 0.55, special: true },
+};
+function oppStats(o, r) {
+  const a = ARCH[o.arch];
+  return {
+    speed: (4.75 + 0.33 * r) * a.speed, accel: 26 + r * 2.5, power: (18.5 + 1.75 * r) * a.power,
+    err: Math.max(0.28, 1.1 - 0.14 * r) * a.err, reach: 1.22 + 0.035 * r, react: Math.max(0.11, 0.34 - 0.038 * r) * a.react,
+    servePower: (21.5 + 1.9 * r) * (0.55 + 0.45 * a.power), serveErr: Math.max(0.25, 0.56 - 0.05 * r),
+    mistake: Math.max(0.035, 0.14 - 0.02 * r) * a.err, risk: a.risk, net: a.net, lob: a.lob, drop: a.drop, spin: a.spin, special: !!a.special, specialMul: 1, perfectWin: 0, focusGain: 1,
+  };
+}
+/* Colère : multiplicateurs par palier (0 à 3) */
+const RAGE_MUL = [
+  { speed: 1, power: 1, react: 1, err: 1, mistake: 1, focusGain: 0.80 },
+  { speed: 1.03, power: 1.04, react: 0.94, err: 1.07, mistake: 1.30, focusGain: 0.95 },
+  { speed: 1.06, power: 1.08, react: 0.88, err: 1.14, mistake: 1.60, focusGain: 1.10 },
+  { speed: 1.09, power: 1.12, react: 0.82, err: 1.21, mistake: 1.90, focusGain: 1.25 },
+];
+function fouettardStats(rage, assist) {
+  rage = clamp(rage | 0, 0, 3); assist = assist || 0;
+  const s = oppStats({ arch: 'fouettard' }, 2), m = RAGE_MUL[rage];
+  s.special = true; s.specialMul = 0.88;
+  s.speed *= m.speed * (1 - 0.03 * assist); s.power *= m.power * (1 - 0.04 * assist);
+  s.err *= m.err * (1 + 0.08 * assist); s.react = Math.max(0.17, s.react * m.react * (1 + 0.08 * assist));
+  s.mistake *= m.mistake; s.focusGain = m.focusGain;
+  return s;
+}
+function lutinStats() {
+  const s = fouettardStats(0, 0);
+  s.react = 9; s.servePower = 17; s.serveErr = 0.12; s.special = false; s.mistake = 0; s.net = 0; s.lob = 0; s.drop = 0;
+  return s;
+}
+const LOOK_SANTA = { name: 'Père Noël', skin: '#f1c9a5', shirt: '#d7263d', shorts: '#d7263d', legs: '#d7263d', shoe: '#1a1a1a', belt: '#1a1a1a', buckle: '#f4c95d',
+  hair: '#f5f7fb', beard: '#f5f7fb', hat: '#d7263d', hatTrim: '#f5f7fb', pompon: '#f5f7fb', fur: '#f5f7fb', band: '#d7263d', kind: 'santa' };
+const LOOK_FOUETTARD = { name: 'Père Fouettard', skin: '#c9a27e', shirt: '#2b1d14', shorts: '#1b1f2a', legs: '#1b1f2a', shoe: '#3b2a1f', belt: '#8a5a3b', buckle: '#9aa3ad',
+  hair: '#111111', beard: '#111111', hat: '#3b2a1f', hatTrim: '#111111', pompon: null, eyes: '#f4c95d', band: '#8a5a3b', handle: '#6b4a2f', twigs: true, kind: 'fouettard' };
+const LOOK_LUTIN = { name: 'Lutin Lanceur', skin: '#f1c9a5', shirt: '#1f7a4d', shorts: '#14532d', legs: '#14532d', shoe: '#8a5a3b', belt: '#8a5a3b', buckle: '#f4c95d',
+  hair: '#8a5a3b', hat: '#d7263d', hatTrim: '#f5f7fb', pompon: '#f4c95d', band: '#f4c95d', kind: 'lutin' };
+
+/* Répliques (4.5). w : S = Père Noël, F = Père Fouettard. */
+const FO = t => ({ w: 'F', t }), SA = t => ({ w: 'S', t });
+const LINES = {
+  foPoint: [FO('Même un lutin renverrait mieux !'), FO('Ta liste de cadeaux va fondre !'), FO('Des coups de fouet pour tout le monde !'), FO('Ho ho... aïe ? Tu as mal, vieil homme ?'), FO('Pas de charbon ? Tiens, sers-toi !')],
+  saPoint: [SA('Ho ho ho ! Bien joué, moi.'), SA('Un petit cadeau pour toi !'), SA('La magie de Noël, ça marche !'), SA('Jingle bells, jingle balles !')],
+  foFault: [FO('Pfff ! Le court est glissant !'), FO('C\'est la faute du filet !'), FO('Personne n\'a vu, hein ?'), FO('Ce lutin juge de ligne est vendu !')],
+  foAceTaken: [FO('Quoi ?! Il était où, ce lutin ?'), FO('Tricheur ! Triiicheur !'), FO('Je n\'ai même pas vu passer la balle !')],
+  saAceTaken: [SA('Aïe ! Il sert comme un reptile...'), SA('Je vais devoir m\'échauffer plus.')],
+  foSpecial: [FO('Sens le fouet de Noël !'), FO('Prends ça, gros bonhomme rouge !'), FO('HA HA HA ! Renvoie-moi ça !')],
+  saSpecial: [SA('Prends une boule de neige !'), SA('Ho ho HO !')],
+  foGame: [FO('Un jeu pour moi, zéro cadeau pour toi !'), FO('Noël rétrécit à vue d\'œil !')],
+  saGame: [SA('Un jeu pour Noël !'), { w: 'F', t: 'Ça ne compte pas !', n: 'Il boude déjà.' }],
+};
+const _lastLine = {};
+/* Retourne le sous-titre « Nom : « réplique » » ou '' (anti-répétition, cadence maximale 1 / 6 s). */
+function say(cat, force, prob) {
+  const M = Game.M; if (!M || M.tuto) return '';
+  if (!force && (M.tauntT > 0 || Math.random() >= (prob == null ? 1 : prob))) return '';
+  const arr = LINES[cat]; let i = Math.floor(Math.random() * arr.length);
+  if (arr.length > 1 && i === _lastLine[cat]) i = (i + 1) % arr.length;
+  _lastLine[cat] = i;
+  if (!force) M.tauntT = TUNING.tauntGap;
+  const e = arr[i];
+  return (e.w === 'S' ? 'Père Noël' : 'Père Fouettard') + ' : « ' + e.t + ' »' + (e.n ? '\n' + e.n : '');
+}
+
+const idx = side => side < 0 ? 0 : 1;
+const PT = ['0', '15', '30', '40'];
+const Game = {
+  mode: 'menu', paused: false, time: 0, M: null, P: null, A: null, ball: newBall(), surf: SURF.noel,
+  fx: [], texts: [], shake: 0, act: null, acc: 0, lastFocusMsg: 0, cool: 0, assist: 0,
+  pause() { if (this.mode !== 'match' || this.paused) return; this.paused = true; UI.show('pause'); },
+  togglePause() { if (this.paused) { this.paused = false; UI.hide(); } else this.pause(); },
+};
+
+const STEP = 1 / 240;
+
+function makePlayer(side, st, look, isAI) {
+  return {
+    side, isAI, st, look, x: 0, y: side * 12.5, vx: 0, vy: 0, stam: st.stamMax || 100, focus: 0, queued: null,
+    swing: -1, swingHand: 1, prevD: null, dashT: 0, anim: 0, plan: null, react: 0, planT: 0, judge: 0,
+    home: { x: 0, y: side * 12.4 }, name: look.name, rage: 0,
+  };
+}
+/* ---------- Déroulé du set ---------- */
+function newMatchState() {
+  const gtw = (DBG && +QS.get('games')) || TUNING.gamesToWin;
+  return {
+    games: [0, 0], pts: [0, 0], server: -1, serveNum: 1, phase: 'serve', timer: 0,
+    gamesToWin: gtw, live: false, matchOver: 0, box: null, aiServeT: 1, rallyT: 0,
+    stat: { won: 0, lost: 0, aces: 0, winners: 0, perfects: 0 }, lastBreak: false,
+    rage: 0, santaStreak: 0, foStreak: 0, tauntT: 0, t0: performance.now(), tuto: null, pend: [], spKey: '',
+  };
+}
+function startSet(o) {
+  o = o || {};
+  snowOn(false); Cine.stop();
+  Game.surf = SURF.noel; Render.buildCourt(Game.surf);
+  const M = newMatchState();
+  M.rage = (DBG && clamp(+QS.get('rage') || 0, 0, 3)) || 0;
+  Game.M = M;
+  Game.P = makePlayer(-1, santaStats(), LOOK_SANTA, false);
+  Game.A = makePlayer(1, fouettardStats(M.rage, Game.assist), LOOK_FOUETTARD, true);
+  Game.A.rage = M.rage;
+  Game.mode = 'match'; Game.paused = false; Game.fx = []; Game.texts = []; Game.cool = 0.25;
+  UI.hide(); tutoRender(true);
+  startPoint();
+  UI.showHUD(true);
+  if (o.fromTuto) banner('À toi de jouer !', 'Père Fouettard : « Enfin ! J\'ai failli m\'endormir. »');
+  else banner('Le Défi', 'Premier à ' + M.gamesToWin + ' jeux · Père Fouettard');
+  if (!o.rematch && !o.restart && !startSet.tip) { startSet.tip = true; setTimeout(() => showTip('Si une balle va dehors, laisse-la rebondir : le point est à toi.'), 2600); }
+}
+let _tipT = 0;
+function showTip(t) { const el = $('#tip'); if (!el || !Game.M || Game.M.tuto) return; el.textContent = t; el.classList.add('on'); clearTimeout(_tipT); _tipT = setTimeout(() => el.classList.remove('on'), 4000); }
+function startTuto() {
+  snowOn(false); Cine.stop();
+  Game.surf = SURF.noel; Render.buildCourt(Game.surf);
+  const M = newMatchState();
+  M.tuto = { step: 1, n: 0, sub: 'a', t: 0, pulsed: false, targets: [[0, -9], [3, -12], [-3, -5]], circle: { x: 3, y: 9 }, fin: undefined };
+  M.server = 1; M.phase = 'free';
+  Game.M = M;
+  Game.P = makePlayer(-1, santaStats(), LOOK_SANTA, false);
+  Game.A = makePlayer(1, lutinStats(), LOOK_LUTIN, true); Game.A.rage = 0;
+  Game.P.x = 0; Game.P.y = -12.5; Game.A.x = 0; Game.A.y = 12.5; Game.A.home = { x: 0, y: 12.5 };
+  Game.ball = newBall();
+  Game.mode = 'match'; Game.paused = false; Game.fx = []; Game.texts = []; Game.cool = 0.25;
+  UI.hide(); UI.showHUD(true); tutoRender(true);
+}
+function setIdlePose() {
+  Game.surf = SURF.noel; Render.buildCourt(Game.surf);
+  Game.P = makePlayer(-1, santaStats(), LOOK_SANTA, false);
+  Game.A = makePlayer(1, fouettardStats(0, 0), LOOK_FOUETTARD, true); Game.A.rage = 0;
+  Game.P.x = 1.2; Game.P.y = -12.6; Game.A.x = -1.4; Game.A.y = 12.6; Game.M = null; Game.mode = 'menu';
+}
+function startPlay() {
+  const t = tennisPrefs(), skip = DBG && QS.get('notuto') === '1';
+  const after = () => { const p = tennisPrefs(); if (!p.tutoDone && !skip) startTuto(); else startSet(); };
+  if (!t.introSeen && !skip) { Cine.start(INTRO_CARDS, () => { saveTennis({ introSeen: true }); after(); }); }
+  else after();
+}
+const INTRO_CARDS = [
+  { text: 'Veille de Noël, Pôle Nord. Le traîneau est prêt, les rennes aussi...' },
+  { text: 'Soudain, un rire grinçant. Le Père Fouettard débarque, un fouet de brindilles à la main.', who: 'Père Fouettard', line: 'Ho ho ho ? Plutôt HA HA HA ! Un set de tennis, vieux bonhomme. Si tu perds, Noël est annulé !' },
+  { who: 'Père Noël', line: 'Mon cher Fouettard, je relève le défi. Que la fête commence !' },
+];
+const END_CARDS = [
+  { who: 'Père Fouettard', line: 'Impossible ! Tu as triché avec ta magie de Noël !' },
+  { text: 'Mais le mauvais perdant n\'a pas dit son dernier mot. Pendant le match, il a tout saboté à l\'atelier...' },
+];
+const Cine = {
+  cards: null, i: 0, done: null, timer: 0,
+  start(cards, done) {
+    this.cards = cards; this.i = 0; this.done = done;
+    if (!Game.M) setIdlePose(); else { Game.mode = 'menu'; Game.P.x = 1.2; Game.P.y = -12.6; Game.A.x = -1.4; Game.A.y = 12.6; Game.P.vx = Game.P.vy = Game.A.vx = Game.A.vy = 0; }
+    UI.showHUD(false); snowOn(true); this.show();
+  },
+  show() { clearTimeout(this.timer); UI.show('cine', { c: this.cards[this.i], i: this.i, n: this.cards.length }); this.timer = setTimeout(() => this.next(), 7000); NM.sfx.click(); },
+  next() { if (!this.cards) return; clearTimeout(this.timer); this.i++; if (this.i >= this.cards.length) this.finish(); else this.show(); },
+  finish() { if (!this.cards) return; clearTimeout(this.timer); const d = this.done; this.cards = null; this.done = null; UI.hide(); if (d) d(); },
+  stop() { clearTimeout(this.timer); this.cards = null; this.done = null; },
+};
+let _snow = null;
+function snowOn(on) {
+  if (on && !_snow) _snow = NM.snow({ z: 5, count: reduced() ? 40 : 140 });
+  else if (!on && _snow) { _snow.stop(); _snow = null; }
+}
+
+function startPoint() {
+  const M = Game.M, P = Game.P, A = Game.A;
+  if (M.tuto) { M.server = M.tuto.step === 5 ? -1 : 1; M.pts = [0, 0]; M.serveNum = 1; }
+  else { A.st = fouettardStats(M.rage, Game.assist); A.rage = M.rage; if (M.rage >= 2) Game.shake = Math.max(Game.shake, 0.08); }
+  const s = M.server, r = -s;
+  const deuce = (M.pts[0] + M.pts[1]) % 2 === 0;
+  const sx = deuce ? -s : s, bx = deuce ? -r : r;
+  M.box = { xs: bx, side: r, deuce };
+  const srv = s === -1 ? P : A, rcv = s === -1 ? A : P;
+  srv.x = sx * 0.85; srv.y = s * (C.bl + 0.35); rcv.x = bx * 2.5; rcv.y = r * (C.bl + 0.7);
+  srv.serveX = srv.x;
+  for (const p of [P, A]) { p.vx = p.vy = 0; p.queued = null; p.plan = null; p.prevD = null; p.swing = -1; p.dashT = 0; p.home = { x: p.x, y: p.y }; }
+  Game.ball = newBall(); Game.ball.held = true; holdBall(srv);
+  M.phase = 'serve'; M.live = false; M.aiServeT = rand(0.9, 1.3); M.rallyT = 0;
+  if (M.tuto && M.tuto.step === 6) P.focus = 100;
+  UI.updateHUD(true);
+  checkSetPoint();
+}
+function holdBall(pl) { const b = Game.ball; b.x = pl.x + 0.3 * (-pl.side); b.y = pl.y - pl.side * 0.25; b.z = 1.0; b.vx = b.vy = b.vz = 0; }
+function toss(pl) {
+  const b = Game.ball; b.held = false; b.toss = true; b.x = pl.x + 0.22 * (-pl.side); b.y = pl.y - pl.side * 0.35; b.z = 1.6; b.vx = b.vy = 0; b.vz = 6.1; b.spin = 0; b.rolling = false;
+}
+function inServiceBox(x, y, tol) {
+  const M = Game.M, bx = M.box.xs, r = M.box.side;
+  return Math.sign(y) === r && Math.abs(y) <= C.sl + tol && x * bx >= -tol && Math.abs(x) <= C.hw + tol;
+}
+function serveHit(pl, choice) {
+  const M = Game.M, b = Game.ball, st = pl.st;
+  const q = clamp(1 - Math.abs(b.z - 3.0) / 1.4, 0.25, 1);
+  let power = st.servePower, spin = 0.05, err = st.serveErr, clear = 0.07;
+  let kind = choice.kind;
+  if (kind === 'special') { if (pl.focus >= 100) { pl.focus = 0; } else kind = 'flat'; }
+  if (kind === 'flat') { power *= 0.8 + 0.25 * q; }
+  else if (kind === 'kick') { power *= 0.72; spin = 0.75; err *= 0.72; clear = 0.4; }
+  else if (kind === 'slice') { power *= 0.84; spin = -0.2; err *= 0.85; clear = 0.15; }
+  else if (kind === 'special') { power *= 1.3 * st.specialMul; spin = 0.1; err *= 0.55; clear = 0.05; }
+  if (pl.isAI && M.serveNum === 2) { power *= 0.86; err *= 0.8; }
+  err *= 1.5 - q;
+  const T = choice.T;
+  const tx = T.x + gauss() * err * 0.9, ty = T.y + gauss() * err * 1.1;
+  const v = solveShot({ x: b.x, y: b.y, z: b.z }, { x: tx, y: ty }, power, spin, clear);
+  Object.assign(b, { vx: v.vx, vy: v.vy, vz: v.vz, spin, toss: false, held: false, isServe: true, kind: 'serve', lastHitBy: pl.side, bounces: 0, special: kind === 'special', netTouched: false, netBlocked: false, heavy: false, dead: false, trail: [] });
+  pl.swing = 0; pl.swingHand = 2; // 2 = geste de service
+  M.phase = 'rally'; M.live = true; M.rallyT = 0;
+  AudioFX.hit(power / 24);
+  if (kind === 'special') specialFx(pl);
+  onShotLeaves(pl, kind);
+}
+function onShotLeaves(pl, kind) {
+  const other = pl === Game.P ? Game.A : Game.P;
+  other.prevD = null; pl.prevD = null;
+  if (other.isAI) {
+    other.plan = null; other.planT = 0;
+    other.react = other.st.react + (kind === 'special' ? Game.P.st.specialReact : 0) + ((kind === 'drive' || kind === 'flat') ? Game.P.st.aiReactPen : 0);
+    other.judge = gauss() * 0.12;
+  }
+}
+
+/* ---------- Visée du joueur ---------- */
+function playerAim(kind) {
+  const act = Game.act || { mx: 0, my: 0, rs: { x: 0, y: 0 } };
+  if (Input.aimMode === 'mouse') {
+    const g = unproj(Input.mouse.x, Input.mouse.y);
+    if (g) return { x: clamp(g.x, -9, 9), y: clamp(g.y, 0.8, 16) };
+  }
+  const rs = act.rs;
+  if (Math.hypot(rs.x, rs.y) > 0.35) return { x: rs.x * 3.8, y: clamp(8.4 - rs.y * 3.0, 1.8, 12) };
+  const mx = act.mx, my = act.my;
+  if (kind === 'lob') return { x: mx * 2.8, y: 9.9 + my * 1.0 };
+  if (kind === 'slice') return my < -0.5 ? { x: mx * 2.6, y: 2.6 } : { x: mx * 3.2, y: 9.0 + my * 1.5 };
+  return { x: mx * 3.3, y: 9.1 + my * 1.9 };
+}
+function playerServeAim() {
+  const act = Game.act || { mx: 0, my: 0, rs: { x: 0, y: 0 } }, bx = Game.M.box.xs;
+  if (Input.aimMode === 'mouse') { const g = unproj(Input.mouse.x, Input.mouse.y); if (g) return { x: clamp(g.x, -8, 8), y: clamp(g.y, 0.5, 12) }; }
+  const rs = act.rs;
+  if (Math.hypot(rs.x, rs.y) > 0.35) return { x: bx * 2.06 + rs.x * 1.8, y: clamp(C.sl - 1.0 - rs.y * 1.4, 1.5, 7) };
+  return { x: bx * 2.06 + act.mx * 1.7, y: C.sl - 1.0 + act.my * 0.45 };
+}
+
+/* ---------- Frappe ---------- */
+function canHit(pl) {
+  const M = Game.M, b = Game.ball;
+  if (!M.live || b.held || b.toss || b.netBlocked) return false;
+  if (b.lastHitBy === pl.side) return false;
+  if (b.isServe && b.bounces === 0) return false;
+  if (b.bounces >= 2) return false;
+  if (b.y * pl.side < -0.2) return false;
+  return true;
+}
+function tryHit(pl, h) {
+  if (!canHit(pl)) { pl.prevD = null; return; }
+  const b = Game.ball;
+  const want = pl.isAI ? !!(pl.plan && !pl.plan.leave) : !!pl.queued;
+  const d = Math.hypot(b.x - pl.x, b.y - pl.y);
+  const reach = pl.st.reach * (pl.isAI && b.special ? 0.75 : 1);
+  const prev = pl.prevD; pl.prevD = d;
+  if (!want || b.z < 0.08 || b.z > 3.1 || d > reach) return;
+  const leaving = prev !== null && d > prev + 1e-5;
+  const dropping = b.vz < 0 && b.z + b.vz * h * 2 < 0.1;
+  if (d < 0.8 || leaving || dropping) executeHit(pl, d);
+}
+function executeHit(pl, d) {
+  const b = Game.ball, st = pl.st, isAI = pl.isAI, M = Game.M;
+  const hPen = b.z < 0.3 ? (0.3 - b.z) / 0.3 : (b.z > 1.7 && b.z < 2.25) ? (b.z - 1.7) / 0.8 : 0;
+  const q = clamp(1 - 0.55 * Math.abs(d - 0.7) / 0.7 - 0.35 * hPen, 0.15, 1);
+  const inSpd = Math.hypot(b.vx, b.vy);
+  let kind, T, charge = 0, perfect = false;
+  if (isAI) { const c = aiChooseShot(pl, q); kind = c.kind; T = c.T; }
+  else {
+    const qd = pl.queued; kind = qd.type; charge = qd.charge;
+    perfect = (Game.time - qd.t0) <= st.perfectWin && q >= 0.6;
+    if (kind === 'special' && pl.focus < 100) kind = 'drive';
+    T = playerAim(kind);
+    if (kind === 'slice' && T.y < 5) kind = 'drop';
+    if (b.z > 2.25 && kind === 'drive') kind = 'smash';
+  }
+  if (kind === 'special') pl.focus = 0;
+  const tgtSide = -pl.side;
+  let power = st.power, spin = 0, err = st.err, clear = 0.13, apex = 0;
+  switch (kind) {
+    case 'drive': power *= 0.8 + 0.32 * charge + (perfect ? 0.1 : 0); spin = isAI ? 0.25 + st.spin * 0.6 : st.topspin; break;
+    case 'smash': power *= 1.32 * (0.92 + 0.2 * charge); spin = 0.05; clear = 0.05; err *= 0.9; break;
+    case 'slice': power *= 0.72; spin = -0.6; clear = 0.2; err *= 0.85; break;
+    case 'drop': apex = 1.75 + rand(0, 0.3); spin = -0.9; err *= 0.65; break;
+    case 'lob': apex = 6.6 + charge * 1.4 + rand(0, 0.6); spin = 0.3; err *= 0.85; break;
+    case 'special': power *= 1.58 * st.specialMul; spin = 0.2; err *= 0.5; clear = 0.06; break;
+  }
+  power *= 0.72 + 0.28 * q; power += inSpd * 0.1;
+  if (b.isServe && !isAI) power *= 1 + st.returnBoost;
+  err *= (1.55 - q) * (perfect ? 0.5 : 1) * (1 + Math.max(0, inSpd - 17) / 28) * (1 + 0.25 * charge) * (1 + 0.25 * Math.hypot(pl.vx, pl.vy) / st.speed);
+  if (isAI && b.special) err *= 1.45;
+  if (isAI && b.heavy) err *= 1.15;
+  let tx = T.x + gauss() * err * 0.85, ty = T.y + gauss() * err * 1.15;
+  let netErr = false;
+  if (isAI && kind !== 'drop' && Math.random() < st.mistake * (1 + Math.max(0, inSpd - 16) / 14) * (1.6 - q) * (b.special ? 1.8 : 1)) {
+    const m = Math.random();
+    if (m < 0.4) ty = tgtSide * (C.bl + rand(0.3, 1.6));
+    else if (m < 0.75) tx = Math.sign(tx || 1) * (C.hw + rand(0.2, 1.2));
+    else netErr = true;
+  }
+  if (ty * tgtSide < 0.5) ty = tgtSide * 0.5;
+  const p0 = { x: b.x, y: b.y, z: Math.max(0.15, b.z) };
+  const v = apex ? solveApex(p0, { x: tx, y: ty }, apex, spin) : solveShot(p0, { x: tx, y: ty }, power, spin, clear);
+  if (q < 0.33 && Math.random() < 0.45) v.vz += rand(-2.4, 1.6); // frappe décentrée
+  if (netErr) v.vz -= rand(1.2, 2.4);
+  Object.assign(b, { vx: v.vx, vy: v.vy, vz: v.vz, spin, lastHitBy: pl.side, bounces: 0, isServe: false, kind, special: kind === 'special', heavy: !isAI && kind === 'drive' && st.topspin > 0.8, dead: !isAI && st.dropDead && (kind === 'slice' || kind === 'drop'), netTouched: false, netBlocked: false, rolling: false });
+  b.hits++; if (M.tuto && !isAI) tutoHit(kind, charge, perfect);
+  pl.queued = null; pl.swing = 0; pl.swingHand = (b.x - pl.x) * (-pl.side) >= 0 ? 1 : -1;
+  AudioFX.hit(Math.hypot(v.vx, v.vy) / 24);
+  const fg = (st.focusGain || 1) * (perfect ? 15 : 7);
+  if (!isAI || st.special) pl.focus = Math.min(100, pl.focus + (kind === 'special' ? 0 : fg));
+  if (perfect) { floatText(pl.x, pl.y, 2.3, 'PARFAIT !', '#f4c95d'); M.stat.perfects++; NM.sfx.tone(2093, 0.25, 0.08, 'sine'); }
+  if (kind === 'special') specialFx(pl);
+  if (kind === 'smash') { Game.shake = 0.2; floatText(pl.x, pl.y, 2.5, 'SMASH', '#f2efe7'); }
+  if (isAI) aiAfterHit(pl, kind, { x: tx, y: ty });
+  onShotLeaves(pl, kind);
+}
+
+/* ---------- Règles ---------- */
+function onBounce() {
+  const b = Game.ball, M = Game.M;
+  const v = Math.abs(b.vz);
+  spawnDust(b.x, b.y, 6 + Math.min(10, v * 2));
+  AudioFX.bounce(v / 5);
+  Game.fx.push({ t: 'mark', x: b.x, y: b.y, life: 2.5 });
+  if (!M.live) return;
+  b.bounces++;
+  const hitter = b.lastHitBy, recv = -hitter;
+  if (b.bounces === 1) {
+    const ghost = hitter === -1 ? Game.P.st.ghost : 0;
+    if (b.isServe) {
+      const ok = inServiceBox(b.x, b.y, C.R + ghost);
+      if (!ok) return fault(b.netTouched ? 'Filet' : 'Faute');
+      if (b.netTouched) return letServe();
+    } else {
+      const tol = C.R + ghost;
+      const inC = Math.sign(b.y) === recv && Math.abs(b.y) <= C.bl + tol && Math.abs(b.x) <= C.hw + tol;
+      if (!inC) return endPoint(recv, (b.netBlocked || Math.sign(b.y) !== recv) ? 'Filet' : 'Faute', hitter === -1 ? 'Votre balle est dehors' : 'Balle dehors');
+      if (ghost && (Math.abs(b.y) > C.bl + C.R || Math.abs(b.x) > C.hw + C.R)) floatText(b.x, b.y, 0.6, 'Coup de pouce du lutin', '#f4c95d');
+    }
+    if (b.special && b.lastHitBy === -1) spawnDust(b.x, b.y, 16, { col: '#f5f7fb', lifeMul: 1.5 });
+    if (M.tuto) tutoBounce(b);
+    if (b.rolling) return secondBounce();
+  } else if (b.bounces === 2) secondBounce();
+}
+function secondBounce() {
+  const b = Game.ball, hitter = b.lastHitBy;
+  if (b.isServe) { if (hitter === -1) Game.M.stat.aces++; endPoint(hitter, 'Ace !', ''); }
+  else { if (hitter === -1) Game.M.stat.winners++; endPoint(hitter, 'Gagnant', ''); }
+}
+function onNet() { AudioFX.net(); }
+function scoreLine() {
+  const M = Game.M, s = idx(M.server), r = 1 - s;
+  return PT[Math.min(3, M.pts[s])] + '–' + PT[Math.min(3, M.pts[r])];
+}
+function updateRage() {
+  const M = Game.M;
+  const r = Math.min(3, M.games[0] + (M.games[0] > M.games[1] && M.foStreak >= 2 ? 1 : 0));
+  if (r <= M.rage) return null;
+  M.rage = r;
+  return [null, ['Il s\'énerve !', 'Il serre son fouet...'], ['Il bout !', 'De la fumée sort de sa capuche.'], ['FURIE !', 'Père Fouettard : « JE VAIS TOUT CASSER ! »']][r];
+}
+function endPoint(winner, title, sub) {
+  const M = Game.M, P = Game.P;
+  M.live = false; M.phase = 'over'; M.timer = TUNING.pointPause;
+  if (M.tuto) { M.serveNum = 1; M.timer = 1.1; return; }
+  const wi = idx(winner), santa = winner === -1;
+  M.pts[wi]++;
+  const ace = title === 'Ace !', dbl = title === 'Double faute', gagn = title === 'Gagnant';
+  if (santa) {
+    M.stat.won++; M.foStreak++; M.santaStreak = 0; NM.sfx.jingle(); AudioFX.crowd(ace ? 1.5 : 1);
+    if (ace) NM.sfx.bell(1760);
+    if (P.st.vampire) { P.stam = Math.min(P.st.stamMax, P.stam + 40 * P.st.vampire); P.focus = Math.min(100, P.focus + 10 * P.st.vampire); }
+  } else { M.stat.lost++; M.foStreak = 0; M.santaStreak++; AudioFX.groan(); }
+  M.serveNum = 1;
+  const gtw = M.gamesToWin;
+  if (M.pts[wi] >= 4) {
+    const brk = winner !== M.server;
+    M.games[wi]++; M.pts = [0, 0]; M.server = -M.server; M.foStreak = 0; M.santaStreak = 0;
+    P.stam = P.st.stamMax; P.focus = Math.min(100, P.focus + 25); floatText(P.x, P.y, 2.4, 'Chocolat chaud !', '#f4c95d');
+    const sc = M.games[0] + '–' + M.games[1];
+    if (M.games[wi] >= gtw) {
+      M.matchOver = winner; M.timer = 2.8;
+      banner(santa ? 'Jeu, set et Noël !' : 'Set perdu', sc);
+      AudioFX.crowd(santa ? 2 : 0.6); if (!santa) NM.sfx.ko();
+    } else {
+      let t, s;
+      if (santa) {
+        NM.sfx.bell(1320); setTimeout(() => NM.sfx.bell(1760), 150);
+        t = brk ? 'Break !' : 'Jeu Noël !';
+        s = brk ? 'Père Fouettard : « Impossible ! Mon fouet a glissé ! »' : sc + '\n' + say('saGame', true);
+      } else { NM.sfx.ko(); t = brk ? 'Break !' : 'Jeu Fouettard'; s = (brk ? sc + ' · il prend ton service\n' : sc + '\n') + say('foGame', true); }
+      const pend = [], rg = updateRage();
+      if (rg) pend.push({ t: rg[0], s: rg[1] });
+      if (M.games[0] === gtw - 1 && M.games[1] === gtw - 1) pend.push({ t: 'Jeu en or !', s: 'Celui qui le gagne gagne Noël.' });
+      M.timer = TUNING.gamePause + 1.6 * pend.length;
+      pend.forEach((p, i) => { p.at = M.timer - 1.6 * (i + 1); });
+      M.pend = pend;
+      banner(t, s);
+    }
+  } else {
+    const deci = M.pts[0] === 3 && M.pts[1] === 3;
+    let t, s = scoreLine();
+    if (santa) {
+      t = ace ? 'Ace de Noël !' : gagn ? 'Gagnant !' : dbl ? 'Double faute' : 'Point !';
+      const l = ace ? say('foAceTaken', false, 0.9) : (dbl || !gagn) ? say('foFault', false, 0.8) : say('saPoint', false, 0.35);
+      if (l) s += '\n' + l;
+    } else {
+      t = ace ? 'Ace adverse' : dbl ? 'Double faute' : 'Point adverse';
+      if (sub && !ace && !dbl) s = 'Ta balle est dehors · ' + s;
+      const l = ace ? say('saAceTaken', false, 0.9) : say('foPoint', false, 0.5);
+      if (l) s += '\n' + l;
+    }
+    const rg = updateRage();
+    if (deci) banner('Point décisif', 'Père Noël ou Fouettard ?'); else banner(t, s);
+    if (rg) M.pend = [{ at: 0.7, t: rg[0], s: rg[1] }];
+  }
+  UI.updateHUD(true);
+}
+/* « Balle de set » au début d'un point décisif pour le set. */
+function checkSetPoint() {
+  const M = Game.M; if (!M || M.tuto) return;
+  const gtw = M.gamesToWin, sp = [0, 1].map(i => M.games[i] === gtw - 1 && M.pts[i] >= 3);
+  const key = M.games.join('-') + '|' + M.pts.join('-');
+  if (!(sp[0] || sp[1]) || M.spKey === key) return;
+  M.spKey = key;
+  banner('Balle de set !', sp[0] && sp[1] ? 'Celui qui gagne ce point gagne Noël.' : sp[0] ? 'Plus qu\'un point pour sauver Noël !' : 'Noël est en danger !');
+}
+function specialFx(pl) {
+  Game.shake = 0.35;
+  if (pl.isAI) {
+    floatText(pl.x, pl.y, 2.5, 'COUP DE FOUET !', '#ff6a1a');
+    AudioFX.noise(0.1, 5200, 0.8, 0.4, 'highpass'); AudioFX.tone(150, 0.3, 0.25, 'sawtooth', 0.4);
+    banner('COUP DE FOUET !', say('foSpecial', true));
+  } else {
+    floatText(pl.x, pl.y, 2.5, 'BOULE DE NEIGE !', '#dff3ff');
+    NM.sfx.jingle(); AudioFX.tone(1400, 0.35, 0.18, 'triangle', 0.4); AudioFX.noise(0.3, 3500, 0.6, 0.2, 'highpass');
+    banner('BOULE DE NEIGE !', say('saSpecial', true));
+  }
+}
+/* ---------- Fin de set ---------- */
+function finishMatch(won) { Game.mode = 'between'; UI.showHUD(false); onSetEnd(won); }
+function onSetEnd(won) {
+  if (won) { Game.assist = 0; Cine.start(END_CARDS, winSet); }
+  else {
+    Game.assist = Math.min(2, Game.assist + 1);
+    NM.modal('<h2>Le Père Fouettard l\'emporte... de justesse !</h2><p>Noël n\'est pas perdu : demande la revanche !</p>',
+      [{ label: 'Revanche !', onClick: () => startSet({ rematch: true }) }, { label: 'Retour au hub', alt: true, onClick: () => NM.goHub() }]);
+  }
+}
+function winSet() {
+  const M = Game.M, s = M.stat;
+  const lost = M.games[1];
+  const score = Math.max(0, s.won * 10 + s.aces * 50 + s.perfects * 25 + (4 - lost) * 100);
+  const stars = lost <= 1 ? 3 : lost <= 2 ? 2 : 1;
+  const temps = Math.round((performance.now() - M.t0) / 1000);
+  Game.mode = 'between'; UI.showHUD(false); $('#screen').hidden = true;
+  NM.victory('01-tennis', { score, stars, temps, jeux: M.games.join('-') }, {
+    title: 'Noël est sauvé... pour l\'instant !',
+    body: 'Set gagné ' + M.games[0] + '–' + M.games[1] + ' · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) +
+      '<br>Mais le Père Fouettard a saboté l\'atelier. Direction le Pôle Nord !'
+  });
+}
+function debugWin() {
+  Cine.stop();
+  if (!Game.M) { Game.M = { games: [4, 0], stat: { won: 20, aces: 2, perfects: 3, lost: 0, winners: 0 }, t0: performance.now() - 300000 }; } else { Game.M.games = [4, 0]; }
+  UI.hide(); snowOn(false); winSet();
+}
+
+/* ---------- Tutoriel intégré ---------- */
+const TUTO_STEPS = [null,
+  { t: 'Bouge-toi, vieux bonhomme !', x: 'Déplace-toi avec {DEPL}. Rejoins les 3 cercles dorés qui apparaissent sur le court. {ESPACE} : sprint (il use ton Souffle).' },
+  { t: 'Premier échange.', x: 'Le Lutin Lanceur envoie une balle. Appuie sur {FRAPPE} avant qu\'elle n\'arrive : tu frappes tout seul quand elle passe à portée.' },
+  { t: 'Vise le coin.', x: 'Dirige la balle avec la souris (ou la direction tenue, ou le stick droit). Touche le cercle doré, côté adverse.' },
+  { t: 'Puissance et lob.', x: 'Maintiens {FRAPPE} pour charger : plus de puissance, mais tu ralentis. Relâche tout de suite avant l\'impact pour un timing PARFAIT.', x2: 'Puis essaie {LOB} : le lob passe par-dessus l\'adversaire.' },
+  { t: 'Le service.', x: 'Premier appui sur {FRAPPE} : tu lances la balle. Deuxième appui : tu frappes, juste au sommet du lancer. Vise la zone en diagonale.' },
+  { t: 'La Boule de neige !', x: 'Ta jauge de Magie est pleine (la voilà !). Appuie sur {SPEC} pour envoyer une Boule de neige : un coup très rapide que le Père Fouettard lit mal.' },
+];
+const TUTO_NEED = { 2: 2, 3: 2, 5: 2 };
+function tutoLabels() {
+  const d = Input.device;
+  if (d === 'pad') return { DEPL: 'Stick gauche', FRAPPE: 'A', LOB: 'B', SLICE: 'X', SPEC: 'Y', ESPACE: 'RB' };
+  if (d === 'kb') return { DEPL: 'flèches', FRAPPE: 'J', LOB: 'K', SLICE: 'L', SPEC: 'I', ESPACE: 'Espace' };
+  return { DEPL: 'ZQSD / WASD', FRAPPE: 'Clic gauche', LOB: 'Clic droit', SLICE: 'E', SPEC: 'F', ESPACE: 'Espace' };
+}
+function tutoRender(force) {
+  const el = $('#tutoBox'), M = Game.M;
+  if (!el) return;
+  if (!M || !M.tuto || Game.mode !== 'match') { el.hidden = true; el._k = ''; return; }
+  const T = M.tuto, key = T.step + T.sub + Input.device;
+  if (!force && el._k === key) return;
+  el._k = key;
+  const S = TUTO_STEPS[T.step], L = tutoLabels();
+  const txt = (T.step === 4 && T.sub === 'b' ? S.x2 : S.x).replace(/\{(\w+)\}/g, (m, k) => L[k] || m);
+  el.innerHTML = '<span class="pill">Étape ' + T.step + '/6</span><b>' + esc(S.t) + '</b><p>' + esc(txt) + '</p>';
+  el.hidden = false; el.classList.remove('pulse');
+}
+function tutoNext() {
+  const M = Game.M, T = M.tuto, was = T.step;
+  T.step++; T.n = 0; T.sub = 'a'; T.t = 0; T.pulsed = false;
+  NM.sfx.ok();
+  if (T.step > 6) { endTuto(); return; }
+  if (T.step === 6) Game.P.focus = 100;
+  if (was === 1) startPoint();
+  tutoRender(true);
+}
+function tutoOk() {
+  const T = Game.M.tuto; T.n++; NM.sfx.ok();
+  if (T.n >= (TUTO_NEED[T.step] || 1)) tutoNext();
+  else if (T.step === 3) T.circle = { x: -T.circle.x, y: 9 };
+}
+function endTuto() {
+  saveTennis({ tutoDone: true });
+  if (Game.paused) { Game.paused = false; UI.hide(); }
+  startSet({ fromTuto: true });
+}
+function tutoBounce(b) {
+  const T = Game.M.tuto;
+  if (b.lastHitBy !== -1) return;
+  if (b.isServe) { if (T.step === 5) tutoOk(); return; }
+  if (T.step === 2) tutoOk();
+  else if (T.step === 3) { if (Math.hypot(b.x - T.circle.x, b.y - T.circle.y) < 1.8) tutoOk(); }
+  else if (T.step === 4 && T.sub === 'b' && b.kind === 'lob') tutoOk();
+}
+function tutoHit(kind, charge, perfect) {
+  const T = Game.M.tuto;
+  if (T.step === 4 && T.sub === 'a' && (charge >= 0.5 || perfect)) { T.sub = 'b'; T.n = 0; NM.sfx.ok(); tutoRender(true); }
+  if (T.step === 6 && kind === 'special' && T.fin === undefined) { T.fin = 1.8; NM.sfx.ok(); }
+}
+function tutoStep(h) {
+  const M = Game.M, T = M.tuto, P = Game.P;
+  T.t += h;
+  if (T.t > TUNING.tutoTimeout && !T.pulsed) { T.pulsed = true; const el = $('#tutoBox'); el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
+  if (T.step === 1) { const g = T.targets[T.n]; if (g && Math.hypot(P.x - g[0], P.y - g[1]) < 0.6) { T.n++; NM.sfx.ok(); if (T.n >= 3) tutoNext(); } }
+  if (T.fin !== undefined) { T.fin -= h; if (T.fin <= 0) endTuto(); }
+}
+
+function fault(reason) {
+  const M = Game.M, b = Game.ball;
+  M.live = false;
+  if (M.serveNum === 1) { M.serveNum = 2; M.phase = 'over'; M.timer = 1.1; banner(reason, 'Deuxième balle'); AudioFX.whistle(); }
+  else { endPoint(-b.lastHitBy, 'Double faute', ''); }
+}
+function letServe() { const M = Game.M; M.live = false; M.phase = 'over'; M.timer = 1.1; banner('Let', 'Service à rejouer'); }
+/* ---------- IA ---------- */
+function aiPlan(A) {
+  const b = Game.ball, pr = predict(b, Game.surf);
+  const spd = A.st.speed * Game.P.st.aiSlow;
+  let leave = false;
+  if (pr.blocked) leave = true;
+  else if (pr.first && b.bounces === 0) {
+    const f = pr.first; let outBy;
+    if (b.isServe) { const bx = Game.M.box.xs; outBy = f.y <= 0 ? 5 : Math.max(Math.abs(f.y) - C.sl, -(f.x * bx), Math.abs(f.x) - C.hw); }
+    else outBy = f.y <= 0 ? 5 : Math.max(Math.abs(f.x) - C.hw, Math.abs(f.y) - C.bl);
+    if (outBy > 0.12 + A.judge) leave = true;
+  }
+  let best = null, any = null, bad = null;
+  for (const s0 of pr.s) {
+    const bn = s0.bn + b.bounces, s = s0;
+    if (bn >= 2) break;
+    if (s.y < 0.3) continue;
+    if (b.isServe && bn < 1) continue;
+    if (bn === 0 && !(s.y < 7.5 && (A.y < 8 || A.st.net > 0.3))) continue;
+    if (s.z < 0.25 || s.z > 2.9) continue;
+    const off = s.x >= A.x ? -0.6 : 0.6, px = s.x + off, py = s.y + 0.25;
+    const slack = s.t - (Math.hypot(px - A.x, py - A.y) / spd + 0.1);
+    if (slack >= 0) { if (!any) any = { x: px, y: py }; if (!best && s.z >= 0.45 && s.z <= 1.5) best = { x: px, y: py }; }
+    else if (!bad || slack > bad.slack) bad = { x: px, y: py, slack };
+  }
+  const p = best || any || bad || { x: A.home.x, y: A.home.y };
+  if (leave) return { x: lerp(A.x, p.x, 0.3), y: Math.max(p.y, A.y), leave: true };
+  return { x: p.x, y: p.y, leave: false };
+}
+function aiChooseShot(A, q) {
+  const P = Game.P, b = Game.ball, st = A.st;
+  const margin = 0.35 + (1 - st.risk) * 0.9;
+  const open = P.x > 0 ? -1 : 1;
+  const pAtNet = P.y > -6.5;
+  let kind = 'drive', T;
+  if (b.z > 2.25 && A.y < 8) { kind = 'smash'; T = { x: open * (C.hw - margin - 0.4), y: -rand(6, 10) }; }
+  else if (pAtNet && Math.random() < st.lob + 0.2) { kind = 'lob'; T = { x: rand(-2.5, 2.5), y: -(C.bl - 1.3 - rand(0, 1.2)) }; }
+  else if (pAtNet) { T = { x: open * (C.hw - margin * 0.8), y: -rand(4.5, 8) }; }
+  else if (P.y < -11 && A.y < 10 && Math.random() < st.drop) { kind = 'drop'; T = { x: rand(-2.6, 2.6), y: -rand(1.4, 2.8) }; }
+  else if (Math.random() < st.lob * 0.25) { kind = 'lob'; T = { x: rand(-2.5, 2.5), y: -(C.bl - 1.5 - rand(0, 1)) }; }
+  else {
+    const tx = Math.random() < 0.62 ? open * (C.hw - margin - rand(0, 1.3)) : rand(-1.6, 1.6);
+    T = { x: tx, y: -(C.bl - margin - rand(0, 1.6)) };
+    if (Math.random() < 0.15) kind = 'slice';
+  }
+  if (st.special && A.focus >= 100 && (kind === 'drive' || kind === 'slice') && Math.random() < 0.55) kind = 'special';
+  return { kind, T };
+}
+function aiAfterHit(A, kind, T) {
+  const st = A.st;
+  let hy = 12.3 + (st.spin > 0.8 ? 0.8 : 0) + (st.net === 0 ? 0.4 : 0);
+  if (kind !== 'lob' && kind !== 'drop' && A.y < 13 && Math.random() < st.net) hy = 4.2 + rand(0, 1.4);
+  if (A.y < 7 && Math.random() < 0.5 + st.net * 0.5 && kind !== 'lob') hy = Math.min(hy, A.y + 0.5);
+  A.home = { x: clamp(T.x * 0.25, -1.8, 1.8), y: hy };
+  A.plan = null;
+}
+function aiServeChoice() {
+  const M = Game.M, bx = M.box.xs, w = Math.random();
+  const x = w < 0.38 ? bx * (C.hw - 0.55) : w < 0.72 ? bx * 0.45 : bx * 2.0;
+  const y = -(C.sl - 0.6 - rand(0, 0.8));
+  const kind = M.serveNum === 1 ? (Math.random() < 0.7 ? 'flat' : 'kick') : 'kick';
+  return { kind, T: { x, y } };
+}
+function aiStep(A, h) {
+  const M = Game.M, b = Game.ball;
+  let tx = A.home.x, ty = A.home.y;
+  if (M.phase === 'serve') {
+    if (M.server === 1) {
+      tx = A.serveX; ty = A.y;
+      if (b.held) { holdBall(A); M.aiServeT -= h; if (M.aiServeT <= 0) toss(A); }
+      else if (b.toss && b.vz < 0 && b.z <= 3.05) serveHit(A, aiServeChoice());
+    } else { tx = M.box.xs * 2.3; ty = C.bl + 0.7; }
+  } else if (M.live) {
+    if (b.lastHitBy === -1) {
+      if (!A.plan) { A.react -= h; if (A.react <= 0) A.plan = aiPlan(A); }
+      else if ((A.planT += h) > 0.25) { A.planT = 0; A.plan = aiPlan(A); }
+    }
+    if (A.plan) { tx = A.plan.x; ty = A.plan.y; }
+  } else { tx = A.x; ty = A.y; }
+  const spd = A.st.speed * Game.P.st.aiSlow;
+  const dx = tx - A.x, dy = ty - A.y, dist = Math.hypot(dx, dy);
+  const want = Math.min(spd, dist * 5);
+  const tvx = dist > 0.02 ? dx / dist * want : 0, tvy = dist > 0.02 ? dy / dist * want : 0;
+  accelTo(A, tvx, tvy, h);
+}
+function accelTo(pl, tvx, tvy, h) {
+  const a = pl.st.accel * h, dvx = tvx - pl.vx, dvy = tvy - pl.vy, dm = Math.hypot(dvx, dvy);
+  if (dm <= a) { pl.vx = tvx; pl.vy = tvy; } else { pl.vx += dvx / dm * a; pl.vy += dvy / dm * a; }
+  pl.x += pl.vx * h; pl.y += pl.vy * h;
+  pl.x = clamp(pl.x, -8.5, 8.5);
+  if (pl.side < 0) pl.y = clamp(pl.y, -16, -0.45); else pl.y = clamp(pl.y, 0.45, 16);
+  const M = Game.M;
+  if (M && M.phase === 'serve' && M.server === pl.side) {
+    const sx = Math.sign(pl.serveX) || 1;
+    pl.x = sx > 0 ? clamp(pl.x, 0.2, 3.9) : clamp(pl.x, -3.9, -0.2);
+    pl.y = pl.side * (C.bl + 0.35);
+  }
+}
+
+/* ---------- Joueur ---------- */
+function matchInput(act, dt) {
+  const M = Game.M, P = Game.P, b = Game.ball;
+  if (act.pause) { Game.togglePause(); return; }
+  if (M.tuto && act.skip) { endTuto(); return; }
+  if (Game.paused) return;
+  if (act.dash && P.dashT <= 0 && P.stam >= 30 && !(M.phase === 'serve' && M.server === -1)) { P.dashT = 0.3; P.stam -= 30; spawnDust(P.x, P.y, 8); }
+  const s = act.shot;
+  const type = s.special ? 'special' : s.drive ? 'drive' : s.lob ? 'lob' : s.slice ? 'slice' : null;
+  if (type) {
+    if (M.phase === 'serve' && M.server === -1) {
+      if (b.held) toss(P);
+      else if (b.toss) {
+        if (type === 'special' && P.focus < 100) focusMsg();
+        else serveHit(P, { kind: { drive: 'flat', lob: 'kick', slice: 'slice', special: 'special' }[type], T: playerServeAim() });
+      }
+    } else if (M.live || M.phase === 'serve') {
+      if (type === 'special' && P.focus < 100) focusMsg();
+      else P.queued = { type, t0: Game.time, charge: 0, holding: true };
+    }
+  }
+  if (P.queued && P.queued.holding && !act.held[P.queued.type]) { P.queued.holding = false; P.queued.charge = 0; }
+}
+function focusMsg() { if (Game.time - Game.lastFocusMsg > 1) { Game.lastFocusMsg = Game.time; floatText(Game.P.x, Game.P.y, 2.2, 'Magie insuffisante', '#9db0c8'); } }
+function playerStep(P, h) {
+  const act = Game.act, M = Game.M;
+  let mx = act.mx, my = act.my;
+  let sp = P.st.speed;
+  if (P.dashT > 0) { sp *= 1.65; P.dashT -= h; } else P.stam = Math.min(P.st.stamMax, P.stam + P.st.stamRegen * h);
+  if (P.queued && P.queued.holding) { sp *= 0.55; P.queued.charge = Math.min(1, P.queued.charge + h / P.st.chargeTime); }
+  if (M.phase === 'serve' && M.server === -1) { my = 0; if (!Game.ball.held) mx = 0; }
+  if (M.phase === 'over') { mx *= 0.5; my *= 0.5; }
+  accelTo(P, mx * sp, my * sp, h);
+  if (M.phase === 'serve' && M.server === -1 && Game.ball.held) holdBall(P);
+}
+
+/* ---------- Pas de simulation ---------- */
+function simStep(h) {
+  const M = Game.M, P = Game.P, A = Game.A, b = Game.ball;
+  Game.time += h;
+  if (M.tauntT > 0) M.tauntT -= h;
+  for (const p of [P, A]) { if (p.swing >= 0) { p.swing += h; if (p.swing > 0.45) p.swing = -1; } p.anim += Math.hypot(p.vx, p.vy) * h * 2.4; }
+  if (M.phase === 'over') {
+    M.timer -= h;
+    if (M.pend.length && M.timer <= M.pend[0].at) { const p = M.pend.shift(); banner(p.t, p.s); }
+    if (M.timer <= 0) { if (M.matchOver) { M.pend = []; finishMatch(M.matchOver === -1); return; } startPoint(); return; }
+  }
+  if (M.live) { M.rallyT += h; if (M.rallyT > 40) { banner('Point à rejouer', ''); M.live = false; M.phase = 'over'; M.timer = 1; } }
+  playerStep(P, h);
+  aiStep(A, h);
+  if (!b.held) {
+    const ev = stepBall(b, h, Game.surf, true, Game.P.st.luckyNet ? -1 : 0);
+    if (ev === 'bounce') onBounce();
+    else if (ev === 'net') onNet();
+    else if (ev === 'cord') { AudioFX.net(); floatText(b.x, 0, 1.4, 'Bande !', '#f5f7fb'); }
+    if (b.toss && b.vz < 0 && b.z < 1.1) { b.toss = false; b.held = true; }
+  }
+  tryHit(P, h); tryHit(A, h);
+  if (M.tuto) tutoStep(h);
+  else {
+    if (A.st.special) {
+      if (A.focus >= 100 && !A.warned) { A.warned = true; AudioFX.noise(0.12, 5200, 0.8, 0.35, 'highpass'); floatText(A.x, A.y, 2.5, 'Il prépare son fouet !', '#d7263d'); }
+      else if (A.focus < 100) A.warned = false;
+    }
+    if (A.rage >= 1 && Math.random() < 2 * h) Game.fx.push({ t: 'dust', x: A.x, y: A.y, z: 1.95, vx: rand(-0.15, 0.15), vy: rand(-0.15, 0.15), vz: 0.7, g: -0.2, r: 0.09, life: 1, max: 1, col: '#8a8a8a' });
+    if (A.rage >= 3 && Math.random() < 6 * h) Game.fx.push({ t: 'dust', x: A.x, y: A.y, z: 1.9, vx: rand(-0.8, 0.8), vy: rand(-0.8, 0.8), vz: 1.4, life: 0.5, max: 0.5, col: '#ff6a1a' });
+  }
+}
+
+/* ---------- Effets ---------- */
+function spawnDust(x, y, n, o) {
+  o = o || {}; const col = o.col || Game.surf.dust, lm = o.lifeMul || 1;
+  for (let i = 0; i < n; i++) Game.fx.push({ t: 'dust', x, y, z: 0.02, vx: rand(-1.2, 1.2), vy: rand(-1.2, 1.2), vz: rand(0.4, 1.8), life: rand(0.35, 0.7) * lm, max: 0.7 * lm, col });
+}
+function floatText(x, y, z, txt, col) { Game.texts.push({ x, y, z, txt, col, life: 1.1 }); }
+function banner(t, sub) {
+  const el = $('#banner'); $('#banTxt').textContent = t; $('#banSub').textContent = sub || ''; $('#banSub').hidden = !sub;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
+
+/* =========================================================
+   Partie 3 : rendu canvas
+   ========================================================= */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let view = { s: 1, ox: 0, oy: 0, dpr: 1 };
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  view = { s, ox: (innerWidth - W * s) / 2, oy: (innerHeight - H * s) / 2, dpr };
+}
+addEventListener('resize', resize); resize();
+
+const Render = {
+  crowd: null, crowdSurf: null, t: 0, flakes: null,
+  buildCourt(surf) {
+    if (this.crowdSurf === surf.id) return;
+    this.crowdSurf = surf.id;
+    // tribune de lutins pré-rendue (coordonnées logiques, déborde largement de l'écran 16:9)
+    const cw = 2600, ch = 700, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 0, ch); grd.addColorStop(0, '#0d1b2e'); grd.addColorStop(1, '#1a2f4d');
+    g.fillStyle = grd; g.fillRect(0, 0, cw, ch);
+    for (let row = 0; row < 30; row++) {
+      const y = ch - 18 - row * 22, sz = 9 - row * 0.12;
+      g.fillStyle = shade(surf.wall, -0.3 - row * 0.008); g.fillRect(0, y + sz * 0.9, cw, 6);
+      for (let x = (row % 2) * 7; x < cw; x += 14 + Math.random() * 5) {
+        if (Math.random() < 0.12) continue;
+        g.globalAlpha = 0.6 + Math.random() * 0.35 - row * 0.01;
+        const hy = y - sz * 0.75;
+        if (Math.random() < 0.08) { g.strokeStyle = '#e9b98f'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + sz * 0.3, y - sz * 0.2); g.lineTo(x + sz * 0.6, y - sz * 1.2); g.stroke(); }
+        g.fillStyle = pick(surf.crowd);
+        g.beginPath(); g.arc(x, y, sz * 0.5, 0, 7); g.fill();
+        g.fillStyle = pick(['#e9b98f', '#c68d62', '#8d5a3b', '#f1c9a5']);
+        g.beginPath(); g.arc(x, hy, sz * 0.32, 0, 7); g.fill();
+        if (Math.random() < 0.65) {
+          g.fillStyle = Math.random() < 0.5 ? '#d7263d' : '#1f7a4d';
+          const bw = 0.7 * sz, top = hy - sz * 0.25;
+          g.beginPath(); g.moveTo(x - bw / 2, top); g.lineTo(x + bw / 2, top); g.lineTo(x + sz * 0.05, top - 1.1 * sz); g.closePath(); g.fill();
+          if (Math.random() < 0.3) { g.fillStyle = '#f5f7fb'; g.beginPath(); g.arc(x + sz * 0.05, top - 1.1 * sz, sz * 0.14, 0, 7); g.fill(); }
+        }
+      }
+    }
+    g.globalAlpha = 1;
+    this.crowd = c;
+  },
+  frame(dt) {
+    const v = view;
+    this.t += dt;
+    ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+    ctx.fillStyle = '#0d1b2e'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+    let sx = 0, sy = 0;
+    if (Game.shake > 0) { Game.shake = Math.max(0, Game.shake - dt); const m = Game.shake * 22; sx = rand(-m, m); sy = rand(-m, m); }
+    ctx.setTransform(v.dpr * v.s, 0, 0, v.dpr * v.s, v.dpr * (v.ox + sx * v.s), v.dpr * (v.oy + sy * v.s));
+    const surf = Game.surf, M = Game.M;
+    if (!this.crowd) this.buildCourt(surf);
+    const backTop = proj(0, 18.5, 1.2).y;
+    ctx.drawImage(this.crowd, -660, backTop - this.crowd.height);
+    drawGround(surf);
+    drawGarland();
+    drawMarks(dt);
+    if (Game.mode === 'match' && M) { drawTuto(); drawReticle(); }
+    const ents = [];
+    for (const t of TREES) ents.push({ y: t[1], d: () => drawTree(t[0], t[1], t[2]) });
+    ents.push({ y: 0, d: drawReferee });
+    if (Game.P) ents.push({ y: Game.P.y, d: () => drawPlayer(Game.P) });
+    if (Game.A) ents.push({ y: Game.A.y, d: () => drawPlayer(Game.A) });
+    if (Game.P) for (const p of [Game.P, Game.A]) shadowEllipse(p.x, p.y, 0.42, 0.22, 0.35);
+    const b = Game.ball;
+    const showBall = (Game.mode === 'match' || Game.mode === 'between') && !(M && M.phase === 'free');
+    if (showBall) { shadowEllipse(b.x, b.y, 0.09, 0.06, clamp(0.45 - b.z * 0.05, 0.12, 0.45)); ents.push({ y: b.y + 0.001, d: () => drawBall(b) }); }
+    ents.sort((a, c) => c.y - a.y);
+    let netDrawn = false;
+    for (const e of ents) { if (!netDrawn && e.y <= 0) { drawNet(); netDrawn = true; } e.d(); }
+    if (!netDrawn) drawNet();
+    drawFx(dt);
+    drawTexts(dt);
+    drawSnow(dt);
+    if (surf.night) drawNight();
+  },
+};
+const TREES = [[-13.2, -8, 3.2], [-13.2, 2, 3.2], [-13.2, 12, 3.2], [13.2, -8, 3.2], [13.2, 2, 3.2], [13.2, 12, 3.2], [-9, 20, 2.6], [9, 20, 2.6]];
+const BULBS = ['#d7263d', '#f4c95d', '#1f7a4d', '#62adff'];
+function drawTree(x, y, h) {
+  const base = proj(x, y, 0), k = base.k; if (k <= 0) return;
+  shadowEllipse(x, y, h * 0.3, h * 0.12, 0.25);
+  seg(proj(x, y, 0), proj(x, y, h * 0.2), 0.22 * k, '#5a3a22');
+  for (let i = 0; i < 3; i++) {
+    const zb = h * (0.14 + 0.27 * i), zt = zb + h * 0.44, w = h * (0.42 - 0.08 * i);
+    const a = proj(x - w, y, zb), c = proj(x + w, y, zb), t = proj(x, y, zt);
+    quad([a, c, t], shade('#1f7a4d', -0.075 * i));
+    ctx.strokeStyle = '#f5f7fb'; ctx.lineWidth = Math.max(1.5, 0.05 * k); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+    ctx.lineWidth = Math.max(1, 0.03 * k); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + (t.x - a.x) * 0.35, a.y + (t.y - a.y) * 0.35); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + (t.x - c.x) * 0.35, c.y + (t.y - c.y) * 0.35); ctx.stroke();
+  }
+  const top = proj(x, y, h * 1.0);
+  dot(top, Math.max(3, 0.12 * k), '#f4c95d');
+  [[-0.2, 0.3, '#d7263d'], [0.24, 0.34, '#f4c95d'], [-0.12, 0.52, '#f4c95d'], [0.17, 0.58, '#d7263d'], [-0.07, 0.76, '#d7263d'], [0.08, 0.82, '#f4c95d']]
+    .forEach(([dx, f, col]) => dot(proj(x + dx * h * 0.6, y, h * f), Math.max(2, 0.07 * k), col));
+}
+function drawReferee() {
+  const x = 7.4, y = 0, b = proj(x, y, 0), k = b.k;
+  seg(proj(x - 0.28, y, 0), proj(x - 0.28, y, 1.15), 0.07 * k, '#8a5a3b');
+  seg(proj(x + 0.28, y, 0), proj(x + 0.28, y, 1.15), 0.07 * k, '#8a5a3b');
+  seg(proj(x - 0.35, y, 0.6), proj(x + 0.35, y, 0.6), 0.04 * k, '#8a5a3b');
+  seg(proj(x - 0.38, y, 1.15), proj(x + 0.38, y, 1.15), 0.1 * k, '#a8714a');
+  quad([proj(x - 0.2, y, 1.7), proj(x + 0.2, y, 1.7), proj(x + 0.18, y, 1.2), proj(x - 0.18, y, 1.2)], '#1f7a4d');
+  const d = Math.sign(Game.ball.x - x) || 0, hd = proj(x, y, 1.82);
+  dot(hd, 0.12 * k, '#f1c9a5');
+  quad([proj(x - 0.13, y, 1.88), proj(x + 0.13, y, 1.88), proj(x + 0.02, y, 2.3)], '#d7263d');
+  dot(proj(x + 0.02, y, 2.3), 0.04 * k, '#f5f7fb');
+  dot({ x: hd.x + d * 0.05 * k, y: hd.y - 0.01 * k }, 0.022 * k, '#0d1b2e');
+}
+function drawGarland() {
+  const on = reduced() ? null : Render.t;
+  const bulb = (p, i) => {
+    const a = on === null ? 0.9 : 0.55 + 0.45 * Math.sin(on * 2 + i * 0.9);
+    ctx.globalAlpha = 0.25 * a; dot(p, Math.max(4, 0.16 * p.k * 0.5), BULBS[i % 4]);
+    ctx.globalAlpha = a; dot(p, Math.max(2, 0.05 * p.k * 1.2), BULBS[i % 4]); ctx.globalAlpha = 1;
+  };
+  const line = pts => { ctx.strokeStyle = '#1b3a2a'; ctx.lineWidth = 1.5; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); };
+  const N = 24, top = [];
+  for (let i = 0; i <= N; i++) { const t = i / N; top.push(proj(-11 + 22 * t, 18.5, 1.9 - 0.25 * Math.sin(Math.PI * t))); }
+  line(top);
+  for (let i = 0; i < N; i++) { const t = (i + 0.5) / N; bulb(proj(-11 + 22 * t, 18.5, 1.9 - 0.25 * Math.sin(Math.PI * t)), i); }
+  for (const sg of [-1, 1]) {
+    const side = [];
+    for (let i = 0; i <= 16; i++) { const t = i / 16; side.push(proj(sg * 11, -6 + 24.5 * t, 1.9 - 0.25 * Math.sin(Math.PI * t))); }
+    line(side);
+    for (let i = 0; i < 12; i++) { const t = (i + 0.5) / 12; bulb(proj(sg * 11, -6 + 24.5 * t, 1.9 - 0.25 * Math.sin(Math.PI * t)), i + 2); }
+  }
+}
+function drawSnow(dt) {
+  if (!Render.flakes) Render.flakes = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.8, s: 30 + Math.random() * 50, p: Math.random() * 6 }));
+  const still = reduced(); ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (const f of Render.flakes) {
+    if (!still) { f.y += f.s * dt; f.x += Math.sin(Render.t + f.p) * 14 * dt; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } }
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+  }
+}
+function ring(x, y, r, col, lw, fill) {
+  ctx.beginPath();
+  for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, p = proj(x + Math.cos(a) * r, y + Math.sin(a) * r, 0.01); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+}
+function drawTuto() {
+  const M = Game.M; if (!M.tuto) return;
+  const T = M.tuto, pul = 1 + Math.sin(Render.t * 6) * 0.06;
+  if (T.step === 1) { const g = T.targets[T.n]; if (g) ring(g[0], g[1], 0.6 * pul, 'rgba(244,201,93,0.95)', 3, 'rgba(244,201,93,0.25)'); }
+  else if (T.step === 3) ring(T.circle.x, T.circle.y, 1.8 * pul, 'rgba(244,201,93,0.95)', 3, 'rgba(244,201,93,0.22)');
+  else if (T.step === 5 && M.box) { const bx = M.box.xs, r = M.box.side; rectG(Math.min(0, bx * C.hw), Math.min(0, r * C.sl), Math.max(0, bx * C.hw), Math.max(0, r * C.sl), 'rgba(244,201,93,0.28)', 0.01); }
+}
+
+function shade(hex, p) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const t = p < 0 ? 0 : 255, a = Math.abs(p);
+  r = Math.round((t - r) * a + r); g = Math.round((t - g) * a + g); b = Math.round((t - b) * a + b);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+function quad(pts, fill) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function rectG(x0, y0, x1, y1, fill, z = 0) { quad([proj(x0, y0, z), proj(x1, y0, z), proj(x1, y1, z), proj(x0, y1, z)], fill); }
+function drawGround(s) {
+  rectG(-40, -20, 40, 18.5, shade(s.cout, -0.2));
+  rectG(-14, -20, 14, 18.5, shade(s.cout, 0.18));
+  rectG(-11, -20, 11, 18.5, s.cout);
+  if (s.cin !== s.cout) rectG(-C.dhw, -C.bl, C.dhw, C.bl, s.cin);
+  // panneaux
+  quad([proj(-11, 18.5, 0), proj(11, 18.5, 0), proj(11, 18.5, 1.2), proj(-11, 18.5, 1.2)], shade(s.wall, -0.1));
+  for (const sg of [-1, 1]) quad([proj(sg * 11, -20, 0), proj(sg * 11, 18.5, 0), proj(sg * 11, 18.5, 1.0), proj(sg * 11, -20, 1.0)], shade(s.wall, -0.2));
+  const bt = proj(0, 18.5, 0.6);
+  ctx.save(); ctx.fillStyle = '#ffffff33'; ctx.font = `800 ${Math.round(bt.k * 0.7)}px "Nunito","Segoe UI",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('JOYEUX NOËL  ·  NOËL MOMO  ·  JOYEUX NOËL', bt.x, bt.y); ctx.restore();
+  // lignes
+  const lc = s.line, w = 0.06;
+  const hl = (y, x0, x1, ww = w) => rectG(x0, y - ww / 2, x1, y + ww / 2, lc);
+  const vl = (x, y0, y1) => rectG(x - w / 2, y0, x + w / 2, y1, lc);
+  hl(-C.bl, -C.dhw, C.dhw, 0.09); hl(C.bl, -C.dhw, C.dhw, 0.09);
+  vl(-C.dhw, -C.bl, C.bl); vl(C.dhw, -C.bl, C.bl); vl(-C.hw, -C.bl, C.bl); vl(C.hw, -C.bl, C.bl);
+  hl(-C.sl, -C.hw, C.hw); hl(C.sl, -C.hw, C.hw); vl(0, -C.sl, C.sl);
+  vl(0, -C.bl, -C.bl + 0.18); vl(0, C.bl - 0.18, C.bl);
+}
+function drawPlayer(pl) {
+  const L = pl.look, f = -pl.side, rt = -pl.side;
+  const J = (dx, dy, z) => proj(pl.x + dx * rt, pl.y + dy * f, z);
+  const k = proj(pl.x, pl.y, 0).k;
+  const sp = Math.hypot(pl.vx, pl.vy), amp = Math.min(1, sp / 3) * 0.32, ph = Math.sin(pl.anim);
+  const lift = pl.dashT > 0 ? 0.04 : 0;
+  const fouet = L.kind === 'fouettard', rage = fouet ? (pl.rage || 0) : 0;
+  // jambes
+  const legC = L.legs || L.skin;
+  seg(J(-0.11, 0, 0.82 + lift), J(-0.13, ph * amp, 0.05 + lift), 0.13 * k, legC);
+  seg(J(0.11, 0, 0.82 + lift), J(0.13, -ph * amp, 0.05 + lift), 0.13 * k, legC);
+  dot(J(-0.13, ph * amp, 0.05), 0.08 * k, L.shoe || '#f4f4f0'); dot(J(0.13, -ph * amp, 0.05), 0.08 * k, L.shoe || '#f4f4f0');
+  quad([J(-0.2, 0, 0.98), J(0.2, 0, 0.98), J(0.19, 0, 0.7), J(-0.19, 0, 0.7)], L.shorts);
+  quad([J(-0.24, 0, 1.48), J(0.24, 0, 1.48), J(0.2, 0, 0.94), J(-0.2, 0, 0.94)], L.shirt);
+  if (L.belt) { seg(J(-0.2, 0, 0.96), J(0.2, 0, 0.96), 0.045 * k, L.belt); if (f < 0) dot(J(0, 0, 0.96), 0.035 * k, L.buckle || '#f4c95d'); }
+  if (L.fur) seg(J(-0.2, 0, 0.7), J(0.2, 0, 0.7), 0.04 * k, L.fur);
+  // bras et raquette
+  const M = Game.M, b = Game.ball;
+  let S, Hd, Rh;
+  const serving = M && M.phase === 'serve' && M.server === pl.side;
+  if (pl.swingHand === 2 && pl.swing >= 0 || serving && b.toss) {
+    const u = pl.swing >= 0 ? clamp(pl.swing / 0.3, 0, 1) : 0;
+    S = J(0.22, 0, 1.4);
+    Rh = J(0.3, lerp(-0.45, 0.7, u), 1.25 + 1.45 * Math.sin(lerp(0.35, 1, u) * Math.PI * (u > 0 ? 1 : 0.5)));
+    Hd = J(0.28, lerp(-0.15, 0.4, u), lerp(1.75, 1.3, u));
+    if (serving && b.toss) seg(J(-0.22, 0, 1.4), J(-0.3, 0.15, 2.05), 0.075 * k, L.skin);
+  } else {
+    const hs = pl.swing >= 0 ? pl.swingHand : (b && b.x - pl.x) * rt >= 0 ? 1 : -1;
+    let th;
+    if (pl.swing >= 0) { const t = pl.swing / 0.2; th = t < 1 ? lerp(-1.8, 1.6, 1 - (1 - t) * (1 - t)) : lerp(1.6, 0.4, clamp((pl.swing - 0.2) / 0.25, 0, 1)); }
+    else if (pl.queued || (pl.isAI && pl.plan && !pl.plan.leave)) th = -1.75;
+    else th = 0.3;
+    S = J(hs * 0.22, 0, 1.38);
+    Hd = J(hs * (0.22 + 0.48 * Math.cos(th)), 0.48 * Math.sin(th), 1.05);
+    Rh = J(hs * (0.22 + 1.02 * Math.cos(th)), 1.02 * Math.sin(th), 1.12);
+  }
+  seg(S, Hd, 0.08 * k, L.skin);
+  seg(Hd, Rh, 0.035 * k, L.handle || '#2a2f38');
+  if (L.twigs) for (const sx of [-1, 0, 1]) seg(Hd, { x: Hd.x + sx * 0.1 * k, y: Hd.y - 0.1 * k }, 0.015 * k, '#8a5a3b');
+  ctx.save(); ctx.translate(Rh.x, Rh.y); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.strokeStyle = L.band; ctx.lineWidth = Math.max(1.5, 0.035 * k);
+  ctx.beginPath(); ctx.ellipse(0, 0, 0.15 * k, 0.19 * k, 0.3, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+  // charge
+  if (pl.queued && pl.queued.charge > 0.05) { const c = J(0, 0, 0.05); ctx.strokeStyle = `rgba(215,38,61,${0.4 + pl.queued.charge * 0.6})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(c.x, c.y, 0.6 * k, 0.33 * k * 0.55, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pl.queued.charge); ctx.stroke(); }
+  // tête
+  const hd = J(0, 0, 1.64);
+  if (f > 0 && L.beard) { ctx.fillStyle = L.beard; ctx.beginPath(); ctx.ellipse(hd.x, hd.y + 0.1 * k, 0.15 * k, 0.12 * k, 0, 0, 7); ctx.fill(); }
+  if (f < 0 && L.beard) { ctx.fillStyle = L.beard; ctx.beginPath(); ctx.ellipse(hd.x, hd.y + 0.12 * k, 0.13 * k, 0.17 * k, 0, 0, 7); ctx.fill(); }
+  dot(hd, 0.13 * k, L.skin);
+  if (f < 0) {
+    if (L.beard) { ctx.fillStyle = L.beard; ctx.beginPath(); ctx.arc(hd.x, hd.y, 0.13 * k, 0, Math.PI); ctx.fill(); }
+    if (L.kind === 'lutin') { ctx.fillStyle = L.hair; ctx.beginPath(); ctx.arc(hd.x, hd.y, 0.135 * k, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); }
+  } else {
+    ctx.fillStyle = L.hair; ctx.beginPath(); ctx.arc(hd.x, hd.y, 0.135 * k, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    ctx.beginPath(); ctx.arc(hd.x, hd.y, 0.13 * k, 0, 7); ctx.fill();
+  }
+  if (L.kind === 'fouettard') {
+    ctx.fillStyle = L.hat; ctx.beginPath(); ctx.arc(hd.x, hd.y, 0.17 * k, Math.PI * 0.9, Math.PI * 2.1); ctx.fill();
+    ctx.strokeStyle = L.hatTrim; ctx.lineWidth = Math.max(1, 0.025 * k); ctx.beginPath(); ctx.arc(hd.x, hd.y, 0.17 * k, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke();
+    const hot = rage >= 1 || pl.focus >= 100;
+    const ec = hot ? '#d7263d' : L.eyes;
+    if (hot) { const pu = rage < 1 ? 0.5 + 0.5 * Math.sin(Render.t * 8 * 2) : 1; ctx.globalAlpha = 0.5 * pu; dot({ x: hd.x - 0.045 * k, y: hd.y + 0.02 * k }, 0.05 * k, '#d7263d'); dot({ x: hd.x + 0.045 * k, y: hd.y + 0.02 * k }, 0.05 * k, '#d7263d'); ctx.globalAlpha = 1; }
+    dot({ x: hd.x - 0.045 * k, y: hd.y + 0.02 * k }, 0.022 * k, ec); dot({ x: hd.x + 0.045 * k, y: hd.y + 0.02 * k }, 0.022 * k, ec);
+    if (rage >= 2) { seg({ x: hd.x - 0.08 * k, y: hd.y - 0.02 * k }, { x: hd.x - 0.02 * k, y: hd.y + 0.005 * k }, 0.018 * k, '#111'); seg({ x: hd.x + 0.08 * k, y: hd.y - 0.02 * k }, { x: hd.x + 0.02 * k, y: hd.y + 0.005 * k }, 0.018 * k, '#111'); }
+  } else if (L.hat) {
+    const a = J(-0.14, 0, 1.70), c = J(0.14, 0, 1.70), tip = J(0.03, -0.08, 2.08);
+    quad([a, c, tip], L.hat);
+    seg(a, c, 0.05 * k, L.hatTrim);
+    if (L.pompon) dot(tip, 0.05 * k, L.pompon);
+  } else seg(J(-0.13, 0, 1.7), J(0.13, 0, 1.7), 0.04 * k, L.band);
+  if (pl.focus >= 100) { ctx.strokeStyle = fouet ? 'rgba(215,38,61,0.7)' : 'rgba(244,201,93,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hd.x, hd.y, 0.24 * k + Math.sin(Game.time * 8) * 2, 0, 7); ctx.stroke(); }
+}
+function drawBall(b) {
+  if (b.y < -19) return;
+  const S = Game.surf, p = proj(b.x, b.y, b.z + 0.04), r = Math.max(2.5, 0.075 * p.k);
+  const fo = b.lastHitBy === 1, tr = fo ? '255,106,38' : '223,243,255', gl = fo ? 'rgba(255,106,26,0.25)' : 'rgba(190,230,255,0.28)';
+  if (!b.held) { b.trail.push({ x: b.x, y: b.y, z: b.z + 0.04 }); if (b.trail.length > (b.special ? 16 : 7)) b.trail.shift(); }
+  if (b.trail.length > 1) {
+    ctx.lineCap = 'round';
+    for (let i = 1; i < b.trail.length; i++) {
+      const a = proj(b.trail[i - 1].x, b.trail[i - 1].y, b.trail[i - 1].z), c = proj(b.trail[i].x, b.trail[i].y, b.trail[i].z);
+      ctx.strokeStyle = b.special ? `rgba(${tr},${i / b.trail.length * 0.8})` : `rgba(244,201,93,${i / b.trail.length * 0.3})`;
+      ctx.lineWidth = r * (b.special ? 1.6 : 1.1) * i / b.trail.length; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+    }
+  }
+  if (b.special) { ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.6, 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(13,27,46,0.7)'; ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.18, 0, 7); ctx.fill();
+  dot(p, r, b.special ? (fo ? S.ballFo : S.ballSpecial) : S.ball); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(p.x - r * 0.3, p.y - r * 0.3, r * 0.4, 0, 7); ctx.fill();
+}
+
+function drawNet() {
+  const L = proj(-C.post, 0, 0), R = proj(C.post, 0, 0);
+  const tops = []; for (let i = 0; i <= 16; i++) { const x = -C.post + i * C.post / 8; tops.push(proj(x, 0, netAt(x))); }
+  ctx.beginPath(); ctx.moveTo(L.x, L.y); tops.forEach(p => ctx.lineTo(p.x, p.y)); ctx.lineTo(R.x, R.y); ctx.closePath();
+  ctx.fillStyle = 'rgba(10,16,26,0.42)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(230,235,240,0.18)'; ctx.lineWidth = 0.6;
+  for (let x = -C.post; x <= C.post; x += 0.3) { const a = proj(x, 0, 0), b = proj(x, 0, netAt(x)); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  for (let z = 0.15; z < 1.0; z += 0.15) { ctx.beginPath(); let f = true; for (let x = -C.post; x <= C.post + 0.01; x += 0.8) { if (z > netAt(x)) continue; const p = proj(x, 0, z); f ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); f = false; } ctx.stroke(); }
+  ctx.strokeStyle = '#f4f4f0'; ctx.lineWidth = Math.max(2, tops[8].k * 0.06); ctx.beginPath(); tops.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
+  [[4, '#d7263d'], [8, '#f4c95d'], [12, '#1f7a4d']].forEach(([i, c]) => dot(tops[i], Math.max(2.5, tops[i].k * 0.045), c));
+  const cs = proj(0, 0, 0), ce = proj(0, 0, C.net0); ctx.lineWidth = Math.max(1.5, cs.k * 0.05); ctx.beginPath(); ctx.moveTo(cs.x, cs.y); ctx.lineTo(ce.x, ce.y); ctx.stroke();
+  for (const sg of [-1, 1]) { const a = proj(sg * C.post, 0, 0), b = proj(sg * C.post, 0, C.net1 + 0.05); ctx.strokeStyle = '#2b3442'; ctx.lineWidth = Math.max(3, a.k * 0.1); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+}
+function shadowEllipse(x, y, rx, ry, a) {
+  const p = proj(x, y, 0); if (p.k <= 0) return; ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(p.x, p.y, rx * p.k, ry * p.k * 0.55, 0, 0, 7); ctx.fill();
+}
+function seg(a, b, w, col) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+function dot(p, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); }
+function drawReticle() {
+  const M = Game.M, P = Game.P, b = Game.ball;
+  let T = null;
+  if (M.phase === 'serve' && M.server === -1) T = playerServeAim();
+  else if (M.live && (b.lastHitBy === 1 || Input.aimMode === 'mouse')) T = playerAim(P.queued ? P.queued.type : 'drive');
+  if (!T) return;
+  const pul = 1 + Math.sin(Game.time * 9) * 0.08, R = 0.42 * pul;
+  ctx.strokeStyle = 'rgba(244,201,93,0.9)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2, p = proj(T.x + Math.cos(a) * R, T.y + Math.sin(a) * R, 0.01); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+  ctx.stroke();
+  const c = proj(T.x, T.y, 0.01); dot(c, 2.5, 'rgba(244,201,93,0.9)');
+  if (P.queued) { ctx.fillStyle = 'rgba(244,201,93,0.9)'; ctx.font = '800 13px "Nunito",sans-serif'; ctx.textAlign = 'center'; ctx.fillText({ drive: 'FRAPPE', lob: 'LOB', slice: T.y < 5 ? 'AMORTIE' : 'SLICE', special: 'BOULE DE NEIGE' }[P.queued.type], c.x, c.y - 0.6 * c.k - 4); }
+}
+function drawMarks(dt) {
+  for (const f of Game.fx) if (f.t === 'mark') {
+    f.life -= dt; const p = proj(f.x, f.y, 0.005); if (p.k <= 0) continue;
+    ctx.fillStyle = `rgba(0,0,0,${Math.max(0, f.life / 2.5) * (Game.surf.id === 'noel' ? 0.18 : 0.12)})`;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, 0.09 * p.k, 0.05 * p.k, 0, 0, 7); ctx.fill();
+  }
+}
+function drawFx(dt) {
+  for (const f of Game.fx) if (f.t === 'dust') {
+    f.life -= dt; f.vz -= (f.g === undefined ? 4 : f.g) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z = Math.max(0, f.z + f.vz * dt);
+    const p = proj(f.x, f.y, f.z); if (p.k <= 0) continue; ctx.globalAlpha = Math.max(0, f.life / f.max) * 0.7; dot(p, Math.max(1, (f.r || 0.05) * p.k), f.col);
+  }
+  ctx.globalAlpha = 1;
+  Game.fx = Game.fx.filter(f => f.life > 0);
+}
+function drawTexts(dt) {
+  ctx.textAlign = 'center';
+  for (const t of Game.texts) {
+    t.life -= dt; t.z += dt * 0.8;
+    const p = proj(t.x, t.y, t.z); ctx.globalAlpha = clamp(t.life * 2, 0, 1);
+    ctx.font = `800 ${Math.round(clamp(p.k * 0.42, 18, 32))}px "Nunito","Segoe UI",sans-serif`;
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,21,36,0.85)'; ctx.strokeText(t.txt, p.x, p.y); ctx.fillStyle = t.col; ctx.fillText(t.txt, p.x, p.y);
+  }
+  ctx.globalAlpha = 1;
+  Game.texts = Game.texts.filter(t => t.life > 0);
+}
+function drawNight() {
+  const g = ctx.createRadialGradient(640, 420, 200, 640, 420, 900);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,4,14,0.55)');
+  ctx.fillStyle = g; ctx.fillRect(-700, -400, 2680, 1600);
+}
+
+/* ---------- Interface ---------- */
+const UI = {
+  cur: null, data: null, fi: 0, _k: '',
+  el: $('#screen'),
+  show(name, data) {
+    this.cur = name; this.data = data || null; $('#banner').classList.remove('show');
+    $('#app').classList.toggle('playing', false);
+    snowOn(Game.mode !== 'match');
+    this.el.innerHTML = Screens[name](data || {}); this.el.hidden = false; this.el.scrollTop = 0;
+    this.el.classList.toggle('clear', name === 'cine');
+    const list = this.items(); const pre = list.findIndex(e => e.hasAttribute('data-default'));
+    this.fi = pre >= 0 ? pre : 0; this.paint();
+  },
+  hide() { this.cur = null; this.el.hidden = true; this.el.innerHTML = ''; snowOn(false); $('#app').classList.toggle('playing', Game.mode === 'match'); },
+  items() { return [...this.el.querySelectorAll('[data-act]:not([disabled])')]; },
+  paint() { const l = this.items(); l.forEach((e, i) => e.classList.toggle('focus', i === this.fi)); const e = l[this.fi]; if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); },
+  nav(dir) { if (!this.cur) return; const l = this.items(); if (!l.length) return; this.fi = (this.fi + (dir === 'up' || dir === 'left' ? -1 : 1) + l.length) % l.length; this.paint(); AudioFX.ui(); },
+  activate(el) { if (!el) return; AudioFX.uiOk(); Game.cool = 0.25; this.act(el.dataset.act, el.dataset); },
+  padConfirm() { if (this.cur) this.activate(this.items()[this.fi]); },
+  padBack() { if (!this.cur) return; const b = this.el.querySelector('[data-back]'); if (b) this.activate(b); },
+  key(e) {
+    if (!this.cur) return;
+    const c = e.code; let used = true;
+    if (c === 'ArrowUp' || c === 'KeyW' || c === 'ArrowLeft' || c === 'KeyA') this.nav(c === 'ArrowUp' || c === 'KeyW' ? 'up' : 'left');
+    else if (c === 'ArrowDown' || c === 'KeyS' || c === 'ArrowRight' || c === 'KeyD') this.nav(c === 'ArrowDown' || c === 'KeyS' ? 'down' : 'right');
+    else if ((c === 'Enter' || c === 'Space' || c === 'NumpadEnter') && !e.repeat) this.activate(this.items()[this.fi]);
+    else if ((c === 'Escape' || c === 'Backspace') && !e.repeat) this.padBack();
+    else used = false;
+    if (used) { e.preventDefault(); Input.pressed.delete(c); }
+  },
+  act(a, ds) {
+    switch (a) {
+      case 'play': startPlay(); break;
+      case 'warmup': startTuto(); break;
+      case 'controls': this.show('controls', { from: ds.from || 'title' }); break;
+      case 'back': this.show(ds.to === 'pause' ? 'pause' : 'title'); break;
+      case 'mute': { NM.toggleMute(); const keep = this.fi; this.show(this.cur, this.data); this.fi = Math.min(keep, this.items().length - 1); this.paint(); break; }
+      case 'hub': NM.goHub(); break;
+      case 'resume': Game.paused = false; this.hide(); break;
+      case 'skipTuto': Game.paused = false; this.hide(); endTuto(); break;
+      case 'restart': this.show('confirmRestart'); break;
+      case 'restartYes': Game.paused = false; startSet({ restart: true }); break;
+      case 'cineNext': Cine.next(); break;
+      case 'cineSkip': Cine.finish(); break;
+    }
+  },
+  showHUD(on) { $('#hud').hidden = !on; $('#app').classList.toggle('playing', on); if (on) { this._k = ''; refreshHints(true); } },
+  updateHUD(force) {
+    const M = Game.M, P = Game.P; if (!M || $('#hud').hidden) return;
+    const tuto = !!M.tuto;
+    $('#board').hidden = tuto; $('#tag').hidden = tuto;
+    tutoRender();
+    if (tuto) { /* pas de score en échauffement */ }
+    const deci = M.pts[0] === 3 && M.pts[1] === 3;
+    const k = [M.games, M.pts, M.server, M.serveNum, M.phase].join('|');
+    if (force || k !== this._k) {
+      this._k = k;
+      $('#gm0').textContent = M.games[0]; $('#gm1').textContent = M.games[1];
+      $('#pt0').textContent = PT[Math.min(3, M.pts[0])]; $('#pt1').textContent = PT[Math.min(3, M.pts[1])];
+      $('#srv0').classList.toggle('on', M.server === -1); $('#srv1').classList.toggle('on', M.server === 1);
+      $('#tagRound').textContent = 'Chapitre 1';
+      $('#tagSurf').textContent = 'Court de glace · premier à ' + M.gamesToWin + ' jeux';
+      const gold = M.games[0] === M.gamesToWin - 1 && M.games[1] === M.gamesToWin - 1;
+      $('#tagExtra').innerHTML = deci ? '<span class="deci">Point décisif</span>' : gold ? '<span class="deci">Jeu en or</span>' : (M.serveNum === 2 && M.phase === 'serve' ? '<span class="deci">Deuxième balle</span>' : '');
+      refreshHints();
+    }
+    $('#mStam').style.width = (P.stam / P.st.stamMax * 100).toFixed(1) + '%';
+    $('#mFocus').style.width = P.focus.toFixed(1) + '%';
+    $('#mFocusWrap').classList.toggle('full', P.focus >= 100);
+    $('#mCharge').style.width = ((P.queued ? P.queued.charge : 0) * 100).toFixed(1) + '%';
+  },
+};
+let _hintKey = '';
+function hintSet(dev) {
+  const mk = moveKeysLabel();
+  if (dev === 'pad') return [['Stick G', 'Déplacer + viser'], ['Stick D', 'Viser'], ['A', 'Frappe'], ['B', 'Lob'], ['X', 'Slice · amortie'], ['Y', 'Boule de neige'], ['RB / RT', 'Sprint'], ['Start', 'Pause']];
+  if (dev === 'kb') return [[mk + ' / flèches', 'Déplacer + viser'], ['J', 'Frappe'], ['K', 'Lob'], ['L', 'Slice (↓ : amortie)'], ['I', 'Boule de neige'], ['Espace', 'Sprint'], ['Échap', 'Pause']];
+  return [[mk, 'Déplacer'], ['Souris', 'Viser'], ['Clic G', 'Frappe'], ['Clic D', 'Lob'], ['E', 'Slice · amortie'], ['F', 'Boule de neige'], ['Espace', 'Sprint'], ['Échap', 'Pause']];
+}
+function refreshHints(force) {
+  const M = Game.M, dev = Input.device;
+  const serving = M && M.phase === 'serve' && M.server === -1;
+  const key = dev + serving + moveKeysLabel();
+  if (!force && key === _hintKey) return; _hintKey = key;
+  let set = hintSet(dev);
+  if (serving) {
+    const f = dev === 'pad' ? 'A' : dev === 'kb' ? 'J' : 'Clic G';
+    set = [[f + ' ×2', 'Lancer puis servir'], ...set.filter(s => !['Frappe'].includes(s[1]))];
+  }
+  const el = $('#hints'); if (el) el.innerHTML = set.map(([k, v]) => `<span><kbd>${k}</kbd>${v}</span>`).join('');
+}
+
+/* ---------- Écrans ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const Screens = {
+  title() {
+    return `<div class="wrap"><div style="display:grid;gap:18px;max-width:640px">
+        <div class="eyebrow">Chapitre 1 · Noël Momo</div>
+        <h1 class="logo">Le Défi du <em>Père Fouettard</em></h1>
+        <p class="lead">Un set de tennis pour sauver Noël</p>
+        <div class="menu">
+          <button class="btn primary" data-act="play" data-default>Jouer <small>premier à 4 jeux</small></button>
+          <button class="btn" data-act="warmup">Échauffement <small>le tutoriel</small></button>
+          <button class="btn" data-act="controls">Commandes <small>clavier, souris, manette</small></button>
+          <button class="btn" data-act="mute">Son <small>${NM.load().muted ? 'coupé' : 'activé'}</small></button>
+          <button class="btn" data-act="hub">Retour au hub</button>
+        </div>
+        <p class="note touch-warn">Ce jeu se joue au clavier et à la souris, ou avec une manette.</p>
+      </div></div>`;
+  },
+  controls(d) {
+    const mk = moveKeysLabel();
+    const rows = [['Se déplacer', mk, mk + ' ou flèches', 'Stick gauche / croix'], ['Viser', 'Pointeur de la souris', 'Direction tenue au moment de la frappe', 'Stick droit, ou stick gauche au moment de la frappe'],
+      ['Frappe liftée', 'Clic gauche', 'J', 'A'], ['Lob', 'Clic droit', 'K', 'B'], ['Slice / amortie', 'E ou clic molette (viser court = amortie)', 'L (bas tenu = amortie)', 'X (bas tenu = amortie)'],
+      ['Boule de neige (Magie pleine)', 'F', 'I', 'Y'], ['Sprint', 'Espace ou Maj', 'Espace', 'RB / RT / LB / LT'], ['Pause', 'Échap', 'Échap ou P', 'Start'], ['Couper le son', 'M', 'M', '—']];
+    return `<div class="wrap"><div><div class="eyebrow">Commandes</div><h2>Trois façons de jouer</h2></div>
+      <div class="ctrl-wrap"><table class="ctrl"><thead><tr><th>Action</th><th>Clavier + souris</th><th>Clavier seul</th><th>Manette</th></tr></thead><tbody>
+      ${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="cards">
+        <div class="card"><span class="rar">Frapper</span><p>Appuyez sur un coup <b>avant</b> que la balle arrive : vous frappez automatiquement quand elle passe à portée. Maintenez pour charger (plus de puissance, mais vous ralentissez). Appuyez au dernier moment, bien placé, pour un timing <b>parfait</b>.</p></div>
+        <div class="card"><span class="rar">Servir</span><p>Un premier appui lance la balle, un second la frappe. Frappez près du sommet du lancer. Frappe = service à plat, Lob = lifté (plus sûr), Slice = slicé.</p></div>
+        <div class="card"><span class="rar">Magie</span><p>Chaque frappe remplit la jauge de Magie. Pleine, elle permet la Boule de neige : un coup très rapide que le Père Fouettard lit mal. Les balles dehors de l'adversaire : laissez-les rebondir !</p></div>
+        <div class="card"><span class="rar">L'équipement du Père Noël</span><ul><li>Bonne étoile : la bande du filet est toujours pour vous.</li><li>Coup de pouce du lutin : les balles à 12 cm de la ligne sont bonnes.</li><li>Second souffle : chaque point rend du Souffle et de la Magie.</li><li>Chocolat chaud : après chaque jeu, Souffle plein et un peu de Magie.</li><li>Cadeau de bienvenue : retours de service plus puissants.</li></ul></div>
+      </div>
+      <div class="row-btns"><button class="btn" data-act="back" data-to="${d.from || 'title'}" data-back>Retour</button></div></div>`;
+  },
+  pause() {
+    const M = Game.M, tuto = M && M.tuto;
+    return `<div class="wrap" style="max-width:420px"><div class="eyebrow">${tuto ? 'Échauffement' : 'Chapitre 1 · ' + M.games[0] + '–' + M.games[1]}</div><h2>Pause</h2>
+      <div class="menu"><button class="btn primary" data-act="resume" data-back data-default>Reprendre</button>
+      ${tuto ? '<button class="btn" data-act="skipTuto">Passer le tutoriel</button>' : ''}
+      <button class="btn" data-act="controls" data-from="pause">Commandes</button>
+      <button class="btn" data-act="mute">Son <small>${NM.load().muted ? 'coupé' : 'activé'}</small></button>
+      ${tuto ? '' : '<button class="btn" data-act="restart">Recommencer le set</button>'}
+      <button class="btn" data-act="hub">Retour au hub</button></div></div>`;
+  },
+  confirmRestart() {
+    return `<div class="wrap" style="max-width:480px"><h2>Recommencer le set&nbsp;?</h2><p class="lead">Le score repart à 0–0. Votre progression du hub n'est pas touchée.</p>
+      <div class="row-btns"><button class="btn" data-act="restartYes">Recommencer</button><button class="btn primary" data-act="back" data-to="pause" data-back data-default>Continuer à jouer</button></div></div>`;
+  },
+  cine(d) {
+    const c = d.c, last = d.i === d.n - 1;
+    return `<div class="cine-card" style="animation:fadein .4s">${c.who ? `<div class="who ${c.who === 'Père Noël' ? 'sa' : ''}">${esc(c.who)}</div>` : ''}${c.text ? `<p>${esc(c.text)}</p>` : ''}${c.line ? `<p class="line">« ${esc(c.line)} »</p>` : ''}
+      <div class="ft"><span class="cnt">${d.i + 1} / ${d.n}</span><button class="btn" data-act="cineSkip" data-back>Passer</button><button class="btn primary" data-act="cineNext" data-default>${last ? 'Terminer' : 'Suite'}</button></div></div>`;
+  },
+};
+UI.el.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (t && !t.disabled) UI.activate(t);
+  else if (UI.cur === 'cine' && e.target.closest('.cine-card')) Cine.next();
+});
+UI.el.addEventListener('mouseover', e => { const t = e.target.closest('[data-act]'); if (!t) return; const i = UI.items().indexOf(t); if (i >= 0 && i !== UI.fi) { UI.fi = i; UI.paint(); } });
+
+/* ---------- Boucle principale ---------- */
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  try {
+    AudioFX.setMuted(!!NM.load().muted);
+    pollPad(dt);
+    const act = readActions(); Game.act = act;
+    if (Game.cool > 0) { Game.cool -= dt; act.shot = {}; act.dash = false; act.pause = false; act.skip = false; }
+    if (Game.mode === 'match' && !Game.paused) {
+      matchInput(act, dt);
+      if (!Game.paused) { Game.acc += dt; while (Game.acc >= STEP && Game.mode === 'match') { simStep(STEP); Game.acc -= STEP; } }
+      UI.updateHUD();
+    } else Game.acc = 0;
+    Render.frame(dt);
+  } catch (err) { console.error(err); }
+  Input.pressed.clear();
+}
+Game.surf = SURF.noel; Render.buildCourt(SURF.noel); setIdlePose();
+UI.show('title');
+NM.debugButton(debugWin);
+requestAnimationFrame(frame);
+window.__nmTennis = { Game, UI, Input, predict, santaStats, fouettardStats, TUNING, startSet, startTuto, Cine, simStep, matchInput, readActions, STEP };
+
+</script>
+</body>
+</html>

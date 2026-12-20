@@ -6,6 +6,8 @@ Un jeu web d'ambiance Noël, en français, jouable dans un navigateur (clavier +
 
 ## Histoire
 
+**Momo est la joueuse** : le jeu lui est dédié et s'adresse directement à elle (au féminin) dans le hub, les interludes et la fin. Elle aide le Père Noël et l'incarne dans les chapitres. La « Maison de Momo » du chapitre 6 est sa maison.
+
 La veille de Noël, le **Père Fouettard** débarque au Pôle Nord, jaloux. Il défie le **Père Noël** au tennis : s'il gagne, Noël est annulé. Le Père Noël l'emporte... mais le mauvais perdant a eu le temps de tout saboter :
 
 - il a éparpillé les cadeaux dans l'atelier ;

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Noël Momo</title>
+<meta name="theme-color" content="#0d1b2e">
+<link rel="stylesheet" href="shared/noel.css">
+<link rel="stylesheet" href="hub/hub.css">
+</head>
+<body>
+<a class="skip" href="#menu">Aller au menu</a>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="deco" aria-hidden="true"></div>
+<div id="live" class="vh" aria-live="polite" role="status"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<main>
+  <section id="title" class="screen" aria-label="Écran titre">
+    <h1>Noël Momo</h1>
+    <p class="sub" id="sub">Sauve Noël, une épreuve après l'autre</p>
+    <div id="menu" tabindex="-1">
+      <button class="nm-btn big" id="b-main" type="button">Commencer</button>
+      <button class="nm-btn alt big" id="b-map" type="button">Chapitres</button>
+      <button class="nm-btn alt big" id="b-opt" type="button">Options</button>
+      <button class="nm-btn alt big" id="b-cred" type="button">Crédits</button>
+    </div>
+    <p class="tip" id="tip">Astuce&nbsp;: appuie sur M pour couper le son. · v1</p>
+  </section>
+
+  <section id="map" class="screen" aria-label="Carte de progression" hidden>
+    <div class="maphead"><h2 id="maptitle">Ton voyage au Pôle Nord</h2><div class="total" id="total"></div></div>
+    <div class="track" id="track"></div>
+    <div class="detail" id="detail"></div>
+    <div class="mapfoot"><button class="nm-btn alt btn-sm" id="b-back" type="button">Menu principal</button></div>
+  </section>
+
+  <section id="scene" class="screen" aria-label="Histoire" hidden>
+    <div class="decor" id="decor"></div>
+    <div class="band" id="band">
+      <div class="por" id="por"></div>
+      <div class="col">
+        <div class="who" id="who"></div>
+        <div class="line" id="line"></div>
+        <div class="bandfoot">
+          <span class="cnt" id="cnt"></span>
+          <button class="nm-btn alt btn-sm" id="b-skip" type="button">Passer</button>
+          <button class="nm-btn alt btn-sm" id="b-prev" type="button" aria-label="Réplique précédente">&larr;</button>
+          <button class="nm-btn btn-sm" id="b-next" type="button">Suite</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="shared/core.js"></script>
+<script src="hub/art.js"></script>
+<script src="hub/scenes.js"></script>
+<script src="hub/hub.js"></script>
+</body>
+</html>

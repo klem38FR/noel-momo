@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le Coffre du Lutin Archiviste - Noël Momo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../shared/noel.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--nuit);color:var(--neige);font-family:var(--f-texte);font-size:18px;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(ellipse at 50% 0%,#1d3560 0%,var(--nuit) 70%) fixed;overflow-x:hidden}
+button{font-family:var(--f-texte)}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--neige);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#app{position:relative;z-index:2;min-height:100vh;display:grid;gap:14px;padding:14px 14px 70px;max-width:1280px;margin:0 auto;
+ grid-template-columns:minmax(200px,280px) minmax(0,1fr) minmax(200px,280px);grid-template-areas:"hud hud hud" "coffre card lutin" "jokers jokers jokers";align-content:start}
+#hud{grid-area:hud;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#hud h1{font-family:var(--f-titre);color:var(--or);font-size:clamp(26px,4vw,38px);line-height:1;margin:0;text-shadow:0 2px 0 #000a}
+#hud .sub{font-weight:800;color:var(--gris);font-size:18px}
+#pauseBtn{font:800 18px var(--f-texte);min-height:44px}
+
+/* coffre */
+#coffre{grid-area:coffre;display:flex;flex-direction:column;align-items:center;justify-content:center;perspective:900px}
+#safe{position:relative;width:min(100%,250px);aspect-ratio:1/1.05;background:linear-gradient(160deg,#5b6b82,#2f3c52);border:5px solid #1a2433;border-radius:16px;box-shadow:0 14px 40px #000a,inset 0 0 0 4px #7a8aa3;display:flex;flex-direction:column;align-items:center;padding:14px 10px}
+#safe .inside{position:absolute;inset:14px;border-radius:8px;background:radial-gradient(circle,#ffe9a8,#f4c95d 55%,#b8872a);opacity:0}
+#safe .door{position:absolute;inset:14px;border-radius:8px;background:linear-gradient(160deg,#6c7d96,#3b4a63);border:3px solid #1a2433;transform-origin:left center;transition:transform 1.4s ease;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:12px}
+#safe.open .door{transform:rotateY(-110deg)}
+#safe.open .inside{opacity:1}
+#safe.shake{animation:shake .5s 3}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#locks{display:flex;gap:6px;justify-content:center}
+.lock{width:44px;height:56px;position:relative}
+.lock svg{width:100%;height:100%;overflow:visible}
+.lock .shackle{transform-origin:30px 24px;transition:transform .6s ease}
+.lock.open{animation:drop 1.1s ease forwards .5s}
+.lock.open .shackle{transform:translateY(-8px) rotate(-35deg)}
+.lock.open .body{opacity:.35}
+.lock.open::after{content:"";position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px;border-radius:50%;background:radial-gradient(circle,#ffe9a8cc,transparent 65%);animation:flash 1s ease-out;pointer-events:none}
+@keyframes flash{from{transform:scale(.2);opacity:1}to{transform:scale(1.6);opacity:0}}
+@keyframes drop{to{transform:translateY(8px);opacity:.55}}
+.dial{width:90px;height:90px;border-radius:50%;margin-top:6px;background:radial-gradient(circle at 40% 35%,#c9d3e3,#6f7f98 70%);border:4px solid #1a2433;display:flex;align-items:center;justify-content:center}
+.dial i{display:block;width:6px;height:34px;background:#1a2433;border-radius:3px;transform:rotate(30deg)}
+.handle{width:58px;height:12px;border-radius:6px;background:var(--or);margin-top:10px}
+#lockInfo{margin-top:10px;font-weight:800;color:var(--gris)}
+
+/* carte */
+#card{grid-area:card;background:linear-gradient(180deg,var(--nuit-2),#101f38);border:2px solid var(--or);border-radius:16px;padding:18px;box-shadow:0 14px 40px #000a;min-width:0;display:flex;flex-direction:column;gap:12px}
+#band{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800;color:var(--gris)}
+#band .pal{color:var(--or)}
+#qtext{font-size:clamp(20px,2.6vw,26px);font-weight:800;line-height:1.3;margin:2px 0 4px}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ans{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;text-align:left;font:800 19px/1.25 var(--f-texte);color:var(--neige);background:var(--nuit);border:2px solid var(--ligne);border-radius:12px;cursor:pointer;transition:transform .12s,border-color .12s;position:relative}
+.ans:hover:not(:disabled){border-color:var(--or);transform:translateY(-2px)}
+.ans .key{flex:none;min-width:34px;height:34px;border-radius:8px;background:var(--ligne);display:flex;align-items:center;justify-content:center;font-size:16px;padding:0 6px}
+.ans .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.ans .mark{flex:none;font-size:15px;font-weight:800}
+.ans.pad{outline:3px solid var(--neige)}
+.ans.gone{visibility:hidden}
+.ans.good{background:#143d2c;border-color:#5fd39a}
+.ans.good .mark{color:#7be3a8}
+.ans.bad{background:#4a1a24;border-color:#ff7b8c}
+.ans.bad .mark{color:#ffb0ba}
+.ans.hint{border-color:var(--or);box-shadow:0 0 0 3px #f4c95d55}
+.ans:disabled{cursor:default;color:var(--neige);opacity:1}
+.ans:disabled:not(.good):not(.bad){opacity:.6}
+#after{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+#after .nm-btn{font-size:19px;min-height:50px;padding:10px 22px}
+.inter{text-align:center;padding:10px 4px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.inter h2{font-family:var(--f-titre);color:var(--or);font-size:clamp(30px,4vw,44px);margin:0;line-height:1}
+.inter p{margin:0;color:var(--neige);max-width:46ch;line-height:1.45}
+.inter .nm-btn{font-size:19px;min-height:52px;padding:10px 26px}
+.big{font-size:22px;font-weight:800;color:var(--or)}
+
+/* lutin */
+#lutin{grid-area:lutin;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+#elf{width:150px;height:auto;flex:none;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+#bubble{position:relative;background:var(--neige);color:#16233b;border-radius:14px;padding:12px 14px;font-weight:600;line-height:1.4;width:100%;font-size:18px}
+#bubble::before{content:"";position:absolute;top:-10px;left:50%;margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom-color:var(--neige)}
+#bubble a{color:#9c1a2c;font-weight:800;word-break:break-all}
+#bubble .src{display:block;margin-top:6px;font-size:16px}
+
+/* jokers */
+#jokers{grid-area:jokers;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.jk{font:800 18px var(--f-texte);min-height:50px;padding:8px 16px;color:var(--neige);background:var(--nuit-2);border:2px solid var(--ligne);border-radius:12px;cursor:pointer}
+.jk:hover:not(:disabled){border-color:var(--or)}
+.jk:disabled{opacity:.4;cursor:not-allowed}
+.jk b{color:var(--or)}
+.jk small{color:var(--gris);font-size:14px;font-weight:800;margin-left:4px}
+
+/* parchemin */
+#scrollOv{position:fixed;inset:0;z-index:900;background:rgba(5,12,24,.78);display:flex;align-items:center;justify-content:center;padding:14px;cursor:pointer}
+#scroll{width:min(560px,100%);max-height:92vh;overflow:hidden;background:linear-gradient(90deg,#e4cf9c,#f6e7bd 12%,#f6e7bd 88%,#e4cf9c);color:#4a2f14;border:3px solid #8a5a3b;border-radius:10px;padding:18px 22px;text-align:center;box-shadow:0 20px 60px #000c;animation:unroll 3s ease-out both;transform-origin:top center}
+@keyframes unroll{from{max-height:40px;padding-top:0;padding-bottom:0}to{max-height:92vh}}
+#scroll h2{font-family:var(--f-titre);font-size:clamp(28px,5vw,40px);margin:4px 0 8px;color:#8c1c2b;line-height:1}
+#names{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:19px;font-weight:800}
+#names span{opacity:0;animation:pop .35s ease forwards}
+#names span.momo{color:#b8860b;font-size:26px;font-family:var(--f-titre);width:100%;text-shadow:0 0 12px #f4c95d}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#scrollHint{margin-top:10px;font-size:15px;color:#7b5a35}
+
+@media (max-width:980px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"hud" "lutin" "coffre" "card" "jokers"}
+ #lutin{flex-direction:row;align-items:flex-start}
+ #elf{width:90px}
+ #bubble{flex:1;width:auto}
+ #bubble::before{top:18px;left:-10px;margin:0;border:10px solid transparent;border-left:0;border-right-color:var(--neige)}
+ #safe{width:min(100%,360px);aspect-ratio:auto;padding:8px;flex-direction:row;justify-content:center}
+ #safe .door{position:static;border:0;background:none;flex-direction:row;padding:0;gap:8px;transform:none!important}
+ #safe .inside,.dial,.handle{display:none}
+ #safe.open .door{transform:none}
+}
+@media (max-width:640px){
+ body{font-size:18px}
+ #answers{grid-template-columns:1fr}
+ #card{padding:12px}
+ .lock{width:38px;height:48px}
+ #elf{width:70px}
+ #hud .sub{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ #names span{opacity:1}
+ .lock.open{transform:translateY(8px);opacity:.55}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div><h1>Le Coffre du Lutin Archiviste</h1><div class="sub">Quiz jeux vidéo : la liste des enfants sages</div></div>
+    <button id="pauseBtn" class="nm-btn alt" type="button">Pause (Échap)</button>
+  </header>
+
+  <section id="coffre" aria-label="Le coffre-fort">
+    <div id="safe">
+      <div class="inside"></div>
+      <div class="door">
+        <div id="locks"></div>
+        <div class="dial"><i></i></div>
+        <div class="handle"></div>
+      </div>
+    </div>
+    <div id="lockInfo">Verrous ouverts : 0 / 4</div>
+  </section>
+
+  <main id="card" aria-live="off"></main>
+
+  <aside id="lutin" aria-label="Le Lutin Archiviste">
+    <svg id="elf" viewBox="0 0 150 190" role="img" aria-label="Le Lutin Archiviste">
+      <path d="M30 70 Q75 -10 120 70 Z" fill="#1f7a4d"/>
+      <path d="M26 70 H124 V82 Q75 90 26 82 Z" fill="#f5f7fb"/>
+      <circle cx="75" cy="10" r="12" fill="#d7263d"/>
+      <rect x="64" y="4" width="22" height="12" rx="5" fill="#2c3b57"/><circle cx="70" cy="10" r="2" fill="#f4c95d"/><circle cx="80" cy="10" r="2" fill="#d7263d"/>
+      <path d="M26 100 Q15 95 18 85 L28 92Z M124 100 Q135 95 132 85 L122 92Z" fill="#f2c9a0"/>
+      <ellipse cx="75" cy="102" rx="46" ry="38" fill="#f6d3ae"/>
+      <circle cx="58" cy="98" r="14" fill="#fff" stroke="#8a5a3b" stroke-width="4"/><circle cx="92" cy="98" r="14" fill="#fff" stroke="#8a5a3b" stroke-width="4"/>
+      <path d="M72 98 H78" stroke="#8a5a3b" stroke-width="4"/>
+      <circle cx="58" cy="99" r="5" fill="#16233b"/><circle cx="92" cy="99" r="5" fill="#16233b"/>
+      <ellipse cx="75" cy="112" rx="5" ry="4" fill="#e29a7b"/>
+      <path d="M60 122 Q75 134 90 122" stroke="#8c1c2b" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <rect x="40" y="136" width="70" height="48" rx="12" fill="#1f7a4d"/>
+      <rect x="52" y="150" width="46" height="30" rx="4" fill="#8a5a3b"/><rect x="56" y="154" width="18" height="22" rx="2" fill="#d7263d"/><rect x="78" y="154" width="16" height="22" rx="2" fill="#f4c95d"/>
+    </svg>
+    <div id="bubble" role="status" aria-live="polite"></div>
+  </aside>
+
+  <footer id="jokers">
+    <button class="jk" id="jk-f" type="button">50/50 <small>(F)</small> <b>2</b></button>
+    <button class="jk" id="jk-l" type="button">Demander au lutin <small>(L)</small> <b>2</b></button>
+    <button class="jk" id="jk-p" type="button">Passer <small>(P)</small> <b>2</b></button>
+  </footer>
+</div>
+<div id="scrollOv" hidden>
+  <div id="scroll"><h2>Liste des enfants sages</h2><div id="names"></div><div id="scrollHint">Clique ou appuie sur Entrée pour continuer</div></div>
+</div>
+
+<script src="../../shared/core.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = s => document.querySelector(s);
+const PALIERS = [
+  null,
+  { nom: 'Très simple', intro: "On commence en douceur : des cubes, des creepers... tu connais ?" },
+  { nom: 'Intermédiaire', intro: "Les classiques ! Ma collection de cartouches t'attend." },
+  { nom: 'Difficile', intro: "Là, il faut avoir de la mémoire. Moi j'ai tout noté dans mes archives." },
+  { nom: 'Expert', intro: "Le dernier verrou. Même moi, j'ai dû relire mes notes !" },
+];
+const OK_LINES = ['Exact !', 'Bien joué !', "Tu m'impressionnes !", 'Ça mérite un biscuit !'];
+const KO_LINES = ['Oh, presque !', 'Pas cette fois...', 'Même les rennes se trompent de chemin.'];
+const NAMES = ['Léa','Hugo','Inès','Lucas','Emma','Louis','Jade','Gabriel','Alice','Nathan','Chloé','Arthur','Manon','Jules','Camille','Léo','Zoé','Raphaël','Lina','Adam','Anna','Noah','Mila','Tom','Sarah','Ethan','Eva','Théo'];
+const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'];
+const KEYS_NUM = ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'];
+const KEYS_LET = ['KeyQ', 'KeyW', 'KeyE', 'KeyR'];
+
+/* Aléatoire : déterministe avec ?debug=1&seed=N */
+const seedM = NM.debug && /[?&]seed=(\d+)/.exec(location.search);
+let rng = Math.random;
+if (seedM) { let a = +seedM[1] >>> 0; rng = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const pick = a => a[Math.floor(rng() * a.length)];
+
+let bank = [];
+const S = {
+  palier: 1, locks: 0,
+  seen: { 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set() },
+  fails: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  lastGood: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  stock: { f: 2, l: 2, p: 2 }, used: 0,
+  queue: [], qi: 0, good: 0, cur: null, answered: false, usedQ: {}, finished: false,
+  elapsed: 0, last: performance.now(), paused: false, phase: 'load', sel: -1, victoryDone: false,
+};
+let layoutMap = null;
+
+/* Temps global invisible, hors pauses */
+function tick() { const n = performance.now(); if (!S.paused && !document.hidden) S.elapsed += n - S.last; S.last = n; }
+setInterval(tick, 250);
+const seconds = () => { tick(); return Math.round(S.elapsed / 1000); };
+
+function say(html, isHtml) { const b = $('#bubble'); if (isHtml) b.innerHTML = html; else b.textContent = html; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- Coffre ---------- */
+function buildLocks() {
+  const cols = ['#cd7f32', '#c0c8d4', '#f4c95d', '#d7263d'];
+  $('#locks').innerHTML = cols.map((c, i) => '<div class="lock" id="lock' + (i + 1) + '"><svg viewBox="0 0 60 76" aria-hidden="true"><path class="shackle" d="M16 34 V22 a14 14 0 0 1 28 0 V34" fill="none" stroke="#dfe6f0" stroke-width="7" stroke-linecap="round"/><rect class="body" x="6" y="32" width="48" height="38" rx="8" fill="' + c + '" stroke="#1a2433" stroke-width="3"/><circle cx="30" cy="48" r="5" fill="#1a2433"/><rect x="28" y="50" width="4" height="10" rx="2" fill="#1a2433"/><text x="30" y="68" font-size="0"> </text></svg></div>').join('');
+}
+function openLock(n, quiet) {
+  const el = $('#lock' + n); if (!el) return; el.classList.add('open');
+  $('#lockInfo').textContent = 'Verrous ouverts : ' + n + ' / 4';
+  if (!quiet) { NM.sfx.noise(0.08, 400, 0.3, 'lowpass'); NM.sfx.tone(180, 0.1, 0.15, 'square'); NM.sfx.bell(1568); }
+}
+
+/* ---------- Tirage ---------- */
+function drawQuestions(p) {
+  const pool = bank.filter(q => q.palier === p);
+  let unseen = pool.filter(q => !S.seen[p].has(q.id));
+  if (unseen.length < 4) { S.seen[p].clear(); unseen = pool.slice(); }
+  const qs = shuffle(unseen).slice(0, 4);
+  qs.forEach(q => S.seen[p].add(q.id));
+  return qs;
+}
+function prepare(q) {
+  const order = shuffle([0, 1, 2, 3]);
+  return { q, opts: order.map(i => ({ text: q.choix[i], good: i === q.bonne })), hidden: new Set(), hint: -1, jk: {} };
+}
+function startTry() {
+  S.queue = drawQuestions(S.palier).map(prepare); S.qi = 0; S.good = 0; S.finished = false;
+  showQuestion();
+}
+function replaceCurrent() {
+  const p = S.palier, inTry = new Set(S.queue.map(c => c.q.id));
+  let cand = bank.filter(q => q.palier === p && !inTry.has(q.id) && !S.seen[p].has(q.id));
+  if (!cand.length) cand = bank.filter(q => q.palier === p && !inTry.has(q.id));
+  if (!cand.length) return false;
+  const q = pick(cand); S.seen[p].add(q.id); S.queue[S.qi] = prepare(q); return true;
+}
+
+/* ---------- Affichage ---------- */
+function keyLabel(i) {
+  const code = KEYS_LET[i]; const l = layoutMap && layoutMap.get(code);
+  return (i + 1) + (l ? ' / ' + l.toUpperCase() : '');
+}
+function renderHeader() {
+  const p = S.palier;
+  return '<div id="band"><span class="pal">Palier ' + p + ' sur 4 : ' + PALIERS[p].nom + '</span><span>' + (S.cur ? esc(S.cur.q.franchise) : '') + '</span></div>';
+}
+function showQuestion() {
+  S.phase = 'question'; S.answered = false; S.sel = -1;
+  const c = S.cur = S.queue[S.qi];
+  const card = $('#card');
+  card.innerHTML = renderHeader() +
+    '<div id="progress" class="sr">Question ' + (S.qi + 1) + ' sur 4</div>' +
+    '<div class="band2" style="font-weight:800;color:var(--gris)">Question ' + (S.qi + 1) + ' / 4</div>' +
+    '<h2 id="qtext" style="font-family:var(--f-texte)">' + esc(c.q.question) + '</h2>' +
+    '<div id="answers" role="group" aria-labelledby="qtext">' + c.opts.map((o, i) =>
+      '<button type="button" class="ans" data-i="' + i + '"><span class="key" aria-hidden="true">' + keyLabel(i) + '</span><span class="t">' + esc(o.text) + '</span><span class="mark"></span></button>').join('') + '</div>' +
+    '<div id="after"></div>';
+  card.querySelectorAll('.ans').forEach(b => b.onclick = () => answer(+b.dataset.i));
+  updateJokers();
+}
+function updateJokers() {
+  const c = S.cur, can = S.phase === 'question' && !S.answered && c;
+  [['f', '50/50'], ['l', 'Lutin'], ['p', 'Passer']].forEach(([k]) => {
+    const b = $('#jk-' + k); b.querySelector('b').textContent = S.stock[k];
+    b.disabled = !(can && S.stock[k] > 0 && !c.jk[k]);
+  });
+}
+function visibleAns() { return [...document.querySelectorAll('.ans')].filter(b => !b.classList.contains('gone')); }
+
+function answer(i) {
+  if (S.phase !== 'question' || S.answered) return;
+  const c = S.cur; if (c.hidden.has(i)) return;
+  tick(); S.answered = true;
+  const o = c.opts[i], btns = document.querySelectorAll('.ans');
+  btns.forEach((b, k) => {
+    b.disabled = true; b.classList.remove('hint', 'pad');
+    if (c.opts[k].good) { b.classList.add('good'); b.querySelector('.mark').textContent = '✓ Bonne réponse'; b.setAttribute('aria-label', c.opts[k].text + ', bonne réponse'); }
+    else if (k === i) { b.classList.add('bad'); b.querySelector('.mark').textContent = '✗ Raté'; b.setAttribute('aria-label', c.opts[k].text + ', mauvaise réponse'); }
+  });
+  if (o.good) { S.good++; NM.sfx.ok(); } else NM.sfx.ko();
+  const q = c.q;
+  say('<strong>' + (o.good ? pick(OK_LINES) : pick(KO_LINES)) + '</strong> ' + esc(q.anecdote) + '<span class="src"><a href="' + esc(q.source) + '" target="_blank" rel="noopener">Source : ' + esc(q.source.replace(/^https?:\/\//, '')) + '</a></span>', true);
+  const last = S.qi === 3;
+  $('#after').innerHTML = '<button type="button" class="nm-btn" id="nextBtn">' + (last ? 'Voir le résultat' : 'Suivant') + '</button>';
+  const nb = $('#nextBtn'); nb.onclick = next; nb.focus({ preventScroll: true });
+  updateJokers();
+}
+function next() {
+  if (S.phase !== 'question' || !S.answered) return;
+  NM.sfx.click();
+  if (S.qi < 3) { S.qi++; showQuestion(); } else endTry();
+}
+
+function seuil() { return S.fails[S.palier] >= 3 ? 2 : 3; }
+function endTry() {
+  const p = S.palier, need = seuil();
+  S.lastGood[p] = S.good; S.phase = 'inter';
+  const card = $('#card'); updateJokers();
+  if (S.good >= need) {
+    S.fails[p] = 0; S.locks = p; openLock(p); NM.sfx.jingle(); NM.save({ quiz04: { verrous: p } });
+    if (p === 4) {
+      say('Le dernier verrou cède ! Regarde !');
+      card.innerHTML = '<div class="inter"><h2>Verrou n°4 ouvert !</h2><p>' + S.good + ' bonnes réponses sur 4.</p></div>';
+      setTimeout(() => finish(), 1700);
+      return;
+    }
+    say('Clic ! Le verrou n°' + p + ' saute !');
+    card.innerHTML = '<div class="inter"><h2>Verrou n°' + p + ' ouvert !</h2><p>' + S.good + ' bonnes réponses sur 4. Le palier suivant : ' + PALIERS[p + 1].nom + '.</p><button class="nm-btn" id="goBtn" type="button">Palier suivant</button></div>';
+    $('#goBtn').onclick = () => { NM.sfx.click(); S.palier = p + 1; intro(); }; $('#goBtn').focus({ preventScroll: true });
+  } else {
+    S.fails[p]++;
+    const help = S.fails[p] >= 3;
+    say("Ce n'est pas grave, je te donne d'autres questions. Respire un grand coup !" + (help ? " Je t'ouvre un peu la porte, c'est Noël !" : ''));
+    card.innerHTML = '<div class="inter"><h2>Presque !</h2><p>' + S.good + ' bonne' + (S.good > 1 ? 's' : '') + ' réponse' + (S.good > 1 ? 's' : '') + ' sur 4, il en fallait ' + need + '.' + (help ? " Le seuil est maintenant de 2 sur 4 pour ce palier." : '') + ' Nouvelle série de questions !</p><button class="nm-btn" id="goBtn" type="button">Réessayer</button></div>';
+    $('#goBtn').onclick = () => { NM.sfx.click(); startTry(); }; $('#goBtn').focus({ preventScroll: true });
+  }
+}
+function intro() {
+  S.phase = 'inter'; S.cur = null; updateJokers();
+  const p = S.palier;
+  say(PALIERS[p].intro);
+  $('#card').innerHTML = '<div class="inter"><div class="big">Palier ' + p + ' sur 4</div><h2>' + PALIERS[p].nom + '</h2><p>4 questions. Il faut en réussir ' + seuil() + ' pour ouvrir le verrou n°' + p + '.</p><button class="nm-btn" id="goBtn" type="button">C\'est parti</button></div>';
+  $('#goBtn').onclick = () => { NM.sfx.click(); startTry(); }; $('#goBtn').focus({ preventScroll: true });
+}
+
+/* ---------- Jokers ---------- */
+function useJoker(k) {
+  const c = S.cur; if (S.phase !== 'question' || S.answered || !c || S.stock[k] < 1 || c.jk[k]) return;
+  if (k === 'p') {
+    if (!replaceCurrent()) return;
+    S.stock.p--; S.used++; NM.sfx.click(); say('Je te change cette question !'); showQuestion(); return;
+  }
+  S.stock[k]--; S.used++; c.jk[k] = true; NM.sfx.click();
+  if (k === 'f') {
+    const bad = c.opts.map((o, i) => i).filter(i => !c.opts[i].good && !c.hidden.has(i));
+    shuffle(bad).slice(0, 2).forEach(i => c.hidden.add(i));
+    c.hidden.forEach(i => { const b = document.querySelector('.ans[data-i="' + i + '"]'); b.classList.add('gone'); b.disabled = true; b.setAttribute('aria-hidden', 'true'); });
+    say('Hop, deux mauvaises réponses disparaissent !');
+  } else {
+    const gi = c.opts.findIndex(o => o.good);
+    const avail = c.opts.map((o, i) => i).filter(i => !c.hidden.has(i) && i !== gi);
+    const idx = (rng() < 0.75 || !avail.length) ? gi : pick(avail);
+    c.hint = idx;
+    document.querySelector('.ans[data-i="' + idx + '"]').classList.add('hint');
+    say('Hum, je dirais... ' + c.opts[idx].text + ". Mais je n'en mettrais pas ma clochette à couper !");
+  }
+  updateJokers();
+}
+[['f', 'jk-f'], ['l', 'jk-l'], ['p', 'jk-p']].forEach(([k, id]) => $('#' + id).onclick = () => useJoker(k));
+
+/* ---------- Fin ---------- */
+function compute() {
+  const bonnes = S.lastGood[1] + S.lastGood[2] + S.lastGood[3] + S.lastGood[4];
+  const left = S.stock.f + S.stock.l + S.stock.p;
+  const score = Math.round(bonnes * 1000 / 16) + left * 50;
+  const stars = (bonnes >= 15 && S.used <= 2) ? 3 : bonnes >= 13 ? 2 : 1;
+  return { score, stars, temps: seconds(), bonnes };
+}
+function finish(fake) {
+  if (S.finished) return; S.finished = true; S.phase = 'end'; updateJokers();
+  const st = fake || compute();
+  for (let i = 1; i <= 4; i++) { if (!$('#lock' + i).classList.contains('open')) $('#lock' + i).classList.add('open'); }
+  $('#lockInfo').textContent = 'Verrous ouverts : 4 / 4';
+  const safe = $('#safe'); safe.classList.add('shake');
+  setTimeout(() => { safe.classList.remove('shake'); safe.classList.add('open'); NM.sfx.noise(0.4, 3000, 0.1); }, 1500);
+  setTimeout(() => showScroll(st), 3200);
+}
+function showScroll(st) {
+  const ov = $('#scrollOv'), box = $('#names'); ov.hidden = false;
+  box.innerHTML = NAMES.map((n, i) => '<span style="animation-delay:' + (0.6 + i * 0.08).toFixed(2) + 's">' + n + '</span>').join('') +
+    '<span class="momo" style="animation-delay:' + (0.6 + NAMES.length * 0.08 + 0.3).toFixed(2) + 's">Momo</span>';
+  NM.sfx.noise(0.4, 3000, 0.1); S.phase = 'scroll';
+  const total = 0.6 + NAMES.length * 0.08 + 0.3 + 0.6;
+  let done = false;
+  const go = () => { if (done) return; done = true; clearTimeout(t); ov.hidden = true; victory(st); };
+  const t = setTimeout(go, Math.max(total, 3) * 1000 + 1200);
+  ov.onclick = go; S.skipScroll = go;
+}
+function victory(st) {
+  if (S.victoryDone) return; S.victoryDone = true; S.phase = 'done';
+  const stats = { score: st.score, stars: st.stars, temps: st.temps };
+  const etoiles = '★'.repeat(st.stars) + '☆'.repeat(3 - st.stars);
+  const m = Math.floor(st.temps / 60), s = st.temps % 60;
+  NM.victory('04-quiz', stats, { title: 'Le coffre est ouvert !', body: "La liste des enfants sages est à toi, Momo. Plus qu'à retrouver les rennes.<br><span style=\"font-size:30px;color:#f4c95d\">" + etoiles + '</span><br>' + (st.bonnes != null ? st.bonnes + ' bonnes réponses, ' : '') + 'score ' + st.score + ', ' + m + ' min ' + String(s).padStart(2, '0') + ' s' });
+}
+
+/* ---------- Pause ---------- */
+function pause() {
+  if (document.querySelector('.nm-overlay') || !$('#scrollOv').hidden || S.phase === 'done' || S.phase === 'load') return;
+  tick(); S.paused = true;
+  const o = NM.modal('<h2>Pause</h2><p>Le temps est suspendu.</p>', [
+    { label: 'Reprendre', onClick: () => { S.paused = false; S.last = performance.now(); } },
+    { label: NM.load().muted ? 'Remettre le son' : 'Couper le son', alt: true, keep: true, onClick: () => { NM.toggleMute(); } },
+    { label: 'Retour au hub', alt: true, onClick: () => NM.goHub() },
+  ]);
+  o.dataset.pause = '1';
+}
+$('#pauseBtn').onclick = pause;
+
+/* ---------- Entrées ---------- */
+function moveFocus(d) {
+  const v = visibleAns().filter(b => !b.disabled); if (!v.length) return;
+  let i = v.indexOf(document.activeElement); i = i < 0 ? (d > 0 ? 0 : v.length - 1) : (i + d + v.length) % v.length; v[i].focus();
+}
+addEventListener('keydown', e => {
+  if (e.code === 'Escape') {
+    const ov = document.querySelector('.nm-overlay[data-pause]');
+    if (ov) { ov.querySelector('.nm-btn').click(); } else pause(); e.preventDefault(); return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.querySelector('.nm-overlay')) return;
+  if (!$('#scrollOv').hidden) { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); S.skipScroll && S.skipScroll(); } return; }
+  if (S.phase === 'question') {
+    let i = KEYS.indexOf(e.code); if (i < 0) i = KEYS_NUM.indexOf(e.code); if (i < 0) i = KEYS_LET.indexOf(e.code);
+    if (i >= 0) { e.preventDefault(); if (!S.answered) answer(i); return; }
+    if (S.answered) { if (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') { e.preventDefault(); next(); } return; }
+    if (e.code === 'KeyF') return useJoker('f');
+    if (e.code === 'KeyL') return useJoker('l');
+    if (e.code === 'KeyP') return useJoker('p');
+    if (e.code === 'ArrowDown' || e.code === 'ArrowRight') { e.preventDefault(); moveFocus(1); }
+    if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') { e.preventDefault(); moveFocus(-1); }
+  }
+});
+
+/* Manette */
+const prevBtn = {};
+function pollPad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const g of pads) {
+    if (!g) continue;
+    const edge = i => { const p = !!(g.buttons[i] && g.buttons[i].pressed), r = p && !prevBtn[g.index + ':' + i]; prevBtn[g.index + ':' + i] = p; return r; };
+    const up = edge(12), dn = edge(13), lf = edge(14), rt = edge(15), a = edge(0), x = edge(2), y = edge(3), lb = edge(4), st = edge(9);
+    if (st) { const ov = document.querySelector('.nm-overlay[data-pause]'); if (ov) ov.querySelector('.nm-btn').click(); else pause(); continue; }
+    if (document.querySelector('.nm-overlay')) { if (a && document.activeElement && document.activeElement.click) document.activeElement.click(); continue; }
+    if (!$('#scrollOv').hidden) { if (a) S.skipScroll && S.skipScroll(); continue; }
+    if (S.phase === 'question') {
+      if (!S.answered) {
+        if (dn || rt) moveFocus(1); if (up || lf) moveFocus(-1);
+        if (a) { const f = document.activeElement; if (f && f.classList.contains('ans')) f.click(); else { const v = visibleAns().filter(b => !b.disabled); if (v[0]) v[0].focus(); } }
+        if (x) useJoker('f'); if (y) useJoker('l'); if (lb) useJoker('p');
+      } else if (a) next();
+    } else if (S.phase === 'inter' && a) { const b = $('#goBtn'); if (b) b.click(); }
+  }
+  requestAnimationFrame(pollPad);
+}
+requestAnimationFrame(pollPad);
+
+/* ---------- Démarrage ---------- */
+function debugFinish() {
+  if (S.victoryDone) return;
+  S.stock = { f: 2, l: 2, p: 2 };
+  S.finished = false; finish({ score: 1300, stars: 3, temps: 300, bonnes: 16 });
+}
+async function init() {
+  buildLocks(); NM.snow({ count: 110, z: 1 });
+  NM.debugButton(debugFinish);
+  try { if (navigator.keyboard && navigator.keyboard.getLayoutMap) layoutMap = await navigator.keyboard.getLayoutMap(); } catch (e) {}
+  say("Ho ho... pardon, hi hi ! Je suis l'Archiviste. Le Père Fouettard a verrouillé la liste des enfants sages. Réponds à mes questions de jeux vidéo et le coffre s'ouvrira !");
+  try {
+    const r = await fetch('questions.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
+    bank = await r.json();
+    if (!Array.isArray(bank) || bank.length < 16) throw new Error('banque');
+  } catch (e) {
+    $('#card').innerHTML = '<div class="inter"><h2>Oups</h2><p>Impossible de charger les questions. Ouvre le jeu depuis le serveur du jeu (pas en fichier local).</p><button class="nm-btn" type="button" onclick="NM.goHub()">Retour au hub</button></div>';
+    return;
+  }
+  S.phase = 'inter'; S.last = performance.now();
+  $('#card').innerHTML = '<div class="inter"><h2>Le coffre est verrouillé</h2><p>Bonjour Momo ! Quatre verrous, quatre séries de quatre questions. Aucune limite de temps, prends ton temps pour lire.</p><p style="color:var(--gris);font-size:16px">Réponds avec la souris, le toucher, les touches 1 à 4 (ou A Z E R / Q W E R), ou la manette. Il y a aussi trois jokers.</p><button class="nm-btn" id="goBtn" type="button">Ouvrir le premier verrou</button></div>';
+  $('#goBtn').onclick = () => { NM.sfx.click(); S.palier = 1; say(PALIERS[1].intro); startTry(); }; $('#goBtn').focus({ preventScroll: true });
+  updateJokers();
+}
+window.__quiz = {
+  state: S,
+  get current() { return S.cur ? { id: S.cur.q.id, palier: S.cur.q.palier, franchise: S.cur.q.franchise, texts: S.cur.opts.map(o => o.text), good: S.cur.opts.findIndex(o => o.good), hidden: [...S.cur.hidden] } : null; },
+};
+init();
+})();
+</script>
+</body>
+</html>

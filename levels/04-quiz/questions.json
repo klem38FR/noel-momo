@@ -1,0 +1,857 @@
+[
+  {
+    "id": "mc-01",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Quel monstre explose quand il s'approche du joueur ?",
+    "choix": [
+      "Le Creeper",
+      "Le Zombie",
+      "Le Squelette",
+      "L'Araignée"
+    ],
+    "bonne": 0,
+    "anecdote": "Le Creeper prend la fuite devant les chats, alors un chat à la maison, c'est une bonne protection.",
+    "source": "https://minecraft.wiki/w/Creeper"
+  },
+  {
+    "id": "mc-02",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Combien de planches de bois faut-il pour fabriquer un établi ?",
+    "choix": [
+      "2",
+      "4",
+      "6",
+      "8"
+    ],
+    "bonne": 1,
+    "anecdote": "Une fois posé, l'établi donne accès à une grille de fabrication de 3 × 3, plus grande que celle de l'inventaire.",
+    "source": "https://minecraft.wiki/w/Crafting_Table"
+  },
+  {
+    "id": "mc-03",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Avec quel matériau construit-on le cadre d'un portail vers le Nether ?",
+    "choix": [
+      "De la pierre",
+      "De l'obsidienne",
+      "Du verre",
+      "Du fer"
+    ],
+    "bonne": 1,
+    "anecdote": "Le cadre doit mesurer au minimum 4 blocs de large sur 5 de haut.",
+    "source": "https://minecraft.wiki/w/Nether_portal"
+  },
+  {
+    "id": "mc-04",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Avec quoi apprivoise-t-on un loup ?",
+    "choix": [
+      "Des carottes",
+      "Du blé",
+      "Des pommes",
+      "Des os"
+    ],
+    "bonne": 3,
+    "anecdote": "Un loup apprivoisé reçoit un collier rouge, que l'on peut ensuite teindre.",
+    "source": "https://minecraft.wiki/w/Wolf"
+  },
+  {
+    "id": "mc-05",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Quelle créature qui se téléporte peut lâcher une perle d'Ender ?",
+    "choix": [
+      "Le Ghast",
+      "Le Blaze",
+      "L'Enderman",
+      "Le Creeper"
+    ],
+    "bonne": 2,
+    "anecdote": "L'Enderman se met en colère si on le regarde dans les yeux, et l'eau lui fait des dégâts.",
+    "source": "https://minecraft.wiki/w/Enderman"
+  },
+  {
+    "id": "mc-06",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Quel animal donne de la laine quand on le tond avec des cisailles ?",
+    "choix": [
+      "La vache",
+      "Le cochon",
+      "La poule",
+      "Le mouton"
+    ],
+    "bonne": 3,
+    "anecdote": "On peut aussi changer la couleur de sa laine en lui donnant un colorant.",
+    "source": "https://minecraft.wiki/w/Sheep"
+  },
+  {
+    "id": "mc-07",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Avec quoi fait-on se reproduire deux vaches ?",
+    "choix": [
+      "Du blé",
+      "Des os",
+      "Du poisson cru",
+      "Des carottes"
+    ],
+    "bonne": 0,
+    "anecdote": "Avec un seau, on peut aussi traire une vache adulte pour récupérer du lait.",
+    "source": "https://minecraft.wiki/w/Cow"
+  },
+  {
+    "id": "mc-08",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Dans quelle dimension affronte-t-on l'Ender Dragon ?",
+    "choix": [
+      "Le Nether",
+      "Le Monde normal",
+      "L'End",
+      "Les Profondeurs"
+    ],
+    "bonne": 2,
+    "anecdote": "Le dragon possède 200 points de vie, soit l'équivalent de 100 cœurs.",
+    "source": "https://minecraft.wiki/w/Ender_Dragon"
+  },
+  {
+    "id": "mc-09",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Quelle créature flottante du Nether pleure et lance des boules de feu ?",
+    "choix": [
+      "Le Creeper",
+      "Le Ghast",
+      "L'Enderman",
+      "Le Squelette"
+    ],
+    "bonne": 1,
+    "anecdote": "Si tu renvoies sa boule de feu en plein sur lui, tu peux le vaincre d'un seul coup.",
+    "source": "https://minecraft.wiki/w/Ghast"
+  },
+  {
+    "id": "mc-10",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Qui a créé Minecraft ?",
+    "choix": [
+      "Shigeru Miyamoto",
+      "Hideo Kojima",
+      "Satoshi Tajiri",
+      "Markus « Notch » Persson"
+    ],
+    "bonne": 3,
+    "anecdote": "Microsoft a racheté Mojang en 2014 pour 2,5 milliards de dollars, et Minecraft est le jeu vidéo le plus vendu de l'histoire.",
+    "source": "https://en.wikipedia.org/wiki/Minecraft"
+  },
+  {
+    "id": "mc-11",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Quel animal fait fuir les Creepers ?",
+    "choix": [
+      "La poule",
+      "Le chat",
+      "La vache",
+      "Le cochon"
+    ],
+    "bonne": 1,
+    "anecdote": "Un chat apprivoisé peut t'apporter un cadeau au réveil, à condition que tu aies dormi pendant la nuit.",
+    "source": "https://minecraft.wiki/w/Cat"
+  },
+  {
+    "id": "mc-12",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Quel outil minimum faut-il pour récolter un minerai de diamant ?",
+    "choix": [
+      "Une pioche en bois",
+      "Une pioche en pierre",
+      "Les mains nues",
+      "Une pioche en fer"
+    ],
+    "bonne": 3,
+    "anecdote": "Le minerai de diamant se trouve surtout très bas dans le sous-sol, sous le niveau Y=16.",
+    "source": "https://minecraft.wiki/w/Diamond_Ore"
+  },
+  {
+    "id": "mc-13",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Quel animal pond des œufs ?",
+    "choix": [
+      "La poule",
+      "La vache",
+      "Le mouton",
+      "Le cochon"
+    ],
+    "bonne": 0,
+    "anecdote": "Une poule pond un œuf toutes les 5 à 10 minutes, et un œuf lancé peut parfois faire naître un poussin.",
+    "source": "https://minecraft.wiki/w/Chicken"
+  },
+  {
+    "id": "mc-14",
+    "palier": 1,
+    "franchise": "Minecraft",
+    "question": "Que se passe-t-il si tu essaies de dormir dans un lit dans le Nether ?",
+    "choix": [
+      "Le lit explose",
+      "Tu passes la nuit tranquillement",
+      "Le lit prend feu sans exploser",
+      "Tu te réveilles au point d'apparition"
+    ],
+    "bonne": 0,
+    "anecdote": "L'explosion du lit est plus puissante que celle d'un bloc de TNT.",
+    "source": "https://minecraft.wiki/w/Bed"
+  },
+  {
+    "id": "rt-01",
+    "palier": 2,
+    "franchise": "The Legend of Zelda",
+    "question": "Comment s'appelle le royaume du tout premier The Legend of Zelda ?",
+    "choix": [
+      "Le Royaume Champignon",
+      "Zebes",
+      "Hyrule",
+      "Midgar"
+    ],
+    "bonne": 2,
+    "anecdote": "Le jeu est sorti au Japon en 1986, et sa version américaine a été l'une des premières à sauvegarder grâce à une pile dans la cartouche.",
+    "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda_(video_game)"
+  },
+  {
+    "id": "rt-02",
+    "palier": 2,
+    "franchise": "The Legend of Zelda",
+    "question": "Qui est le grand méchant du premier The Legend of Zelda ?",
+    "choix": [
+      "Bowser",
+      "Ganon",
+      "Sephiroth",
+      "Neo Cortex"
+    ],
+    "bonne": 1,
+    "anecdote": "C'est Ganon qui dérobe la Triforce de la Force au début de l'aventure.",
+    "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda_(video_game)"
+  },
+  {
+    "id": "rt-03",
+    "palier": 2,
+    "franchise": "Super Mario",
+    "question": "Dans Super Mario Bros., qui enlève la princesse ?",
+    "choix": [
+      "Donkey Kong",
+      "Wario",
+      "Bowser",
+      "Ganon"
+    ],
+    "bonne": 2,
+    "anecdote": "À l'origine, Bowser s'appelait « King Koopa » (Roi Koopa) avant d'être rebaptisé Bowser.",
+    "source": "https://en.wikipedia.org/wiki/Super_Mario_Bros."
+  },
+  {
+    "id": "rt-04",
+    "palier": 2,
+    "franchise": "Super Mario",
+    "question": "Qui est dirigé par le deuxième joueur dans Super Mario Bros. ?",
+    "choix": [
+      "Wario",
+      "Luigi",
+      "Toad",
+      "Yoshi"
+    ],
+    "bonne": 1,
+    "anecdote": "Luigi joue exactement le même rôle que Mario dans l'histoire.",
+    "source": "https://en.wikipedia.org/wiki/Super_Mario_Bros."
+  },
+  {
+    "id": "rt-05",
+    "palier": 2,
+    "franchise": "Sonic",
+    "question": "Comment s'appelle le petit renard à deux queues qui accompagne Sonic ?",
+    "choix": [
+      "Knuckles",
+      "Shadow",
+      "Amy",
+      "Tails"
+    ],
+    "bonne": 3,
+    "anecdote": "Tails fait sa première apparition dans Sonic the Hedgehog 2, en 1992.",
+    "source": "https://en.wikipedia.org/wiki/Sonic_the_Hedgehog_2"
+  },
+  {
+    "id": "rt-06",
+    "palier": 2,
+    "franchise": "Pac-Man",
+    "question": "Comment s'appelle le fantôme rouge de Pac-Man ?",
+    "choix": [
+      "Blinky",
+      "Pinky",
+      "Inky",
+      "Clyde"
+    ],
+    "bonne": 0,
+    "anecdote": "Les trois autres fantômes sont roses, bleu clair et orange.",
+    "source": "https://en.wikipedia.org/wiki/Pac-Man"
+  },
+  {
+    "id": "rt-07",
+    "palier": 2,
+    "franchise": "Tetris",
+    "question": "Combien de blocs forment chaque pièce de Tetris ?",
+    "choix": [
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "bonne": 1,
+    "anecdote": "Le nom du jeu vient de « tetra », qui veut dire quatre, et de « tennis ».",
+    "source": "https://en.wikipedia.org/wiki/Tetris"
+  },
+  {
+    "id": "rt-08",
+    "palier": 2,
+    "franchise": "Crash Bandicoot",
+    "question": "Comment s'appelle l'esprit protecteur qui aide Crash Bandicoot ?",
+    "choix": [
+      "Uka Uka",
+      "Sparx",
+      "Aku Aku",
+      "Navi"
+    ],
+    "bonne": 2,
+    "anecdote": "Aku Aku est un esprit de sorcier qui veille sur l'archipel de Crash.",
+    "source": "https://en.wikipedia.org/wiki/Crash_Bandicoot_(video_game)"
+  },
+  {
+    "id": "rt-09",
+    "palier": 2,
+    "franchise": "Crash Bandicoot",
+    "question": "Qui est le savant fou, ennemi de Crash Bandicoot ?",
+    "choix": [
+      "Dr. Robotnik",
+      "Albert Wesker",
+      "Neo Cortex",
+      "Bowser"
+    ],
+    "bonne": 2,
+    "anecdote": "Il était déjà le grand rival de Crash dans le tout premier jeu, en 1996.",
+    "source": "https://en.wikipedia.org/wiki/Crash_Bandicoot_(video_game)"
+  },
+  {
+    "id": "rt-10",
+    "palier": 2,
+    "franchise": "Resident Evil",
+    "question": "Quels sont les deux héros jouables du Resident Evil original de 1996 ?",
+    "choix": [
+      "Leon Kennedy et Claire Redfield",
+      "Cloud Strife et Tifa Lockhart",
+      "Chris Redfield et Jill Valentine",
+      "Lara Croft et Jacqueline Natla"
+    ],
+    "bonne": 2,
+    "anecdote": "Tous les deux appartiennent à l'équipe S.T.A.R.S., et le jeu s'est d'abord joué sur PlayStation.",
+    "source": "https://en.wikipedia.org/wiki/Resident_Evil_(1996_video_game)"
+  },
+  {
+    "id": "rt-11",
+    "palier": 2,
+    "franchise": "Pokémon Rouge/Bleu",
+    "question": "Lequel de ces Pokémon peut-on choisir comme Pokémon de départ dans Pokémon Rouge et Bleu ?",
+    "choix": [
+      "Pikachu",
+      "Salamèche",
+      "Rondoudou",
+      "Miaouss"
+    ],
+    "bonne": 1,
+    "anecdote": "Les trois Pokémon de départ sont Bulbizarre, Salamèche et Carapuce.",
+    "source": "https://fr.wikipedia.org/wiki/Pok%C3%A9mon_Rouge_et_Bleu"
+  },
+  {
+    "id": "rt-12",
+    "palier": 2,
+    "franchise": "Metroid",
+    "question": "Comment s'appelle l'héroïne de Metroid ?",
+    "choix": [
+      "Lara Croft",
+      "Samus Aran",
+      "Jill Valentine",
+      "Chun-Li"
+    ],
+    "bonne": 1,
+    "anecdote": "Envoyée par la Fédération galactique, elle chasse les Pirates de l'espace.",
+    "source": "https://en.wikipedia.org/wiki/Metroid_(video_game)"
+  },
+  {
+    "id": "rt-13",
+    "palier": 2,
+    "franchise": "Spyro",
+    "question": "De quelle couleur est Spyro le dragon ?",
+    "choix": [
+      "Vert",
+      "Rouge",
+      "Bleu",
+      "Violet"
+    ],
+    "bonne": 3,
+    "anecdote": "Spyro devait d'abord être vert, mais l'équipe craignait qu'il se confonde avec l'herbe.",
+    "source": "https://en.wikipedia.org/wiki/Spyro_the_Dragon_(video_game)"
+  },
+  {
+    "id": "dif-01",
+    "palier": 3,
+    "franchise": "Donkey Kong",
+    "question": "Dans le jeu d'arcade Donkey Kong de 1981, quel est le métier du héros, Mario ?",
+    "choix": [
+      "Plombier",
+      "Pompier",
+      "Boulanger",
+      "Charpentier"
+    ],
+    "bonne": 3,
+    "anecdote": "À l'époque, on l'appelait parfois « Jumpman ».",
+    "source": "https://en.wikipedia.org/wiki/Donkey_Kong_(arcade_game)"
+  },
+  {
+    "id": "dif-02",
+    "palier": 3,
+    "franchise": "Super Mario",
+    "question": "En quelle année Super Mario Bros. est-il sorti au Japon, sur Famicom ?",
+    "choix": [
+      "1983",
+      "1985",
+      "1987",
+      "1989"
+    ],
+    "bonne": 1,
+    "anecdote": "Il est sorti le 13 septembre 1985, conçu par Shigeru Miyamoto et Takashi Tezuka.",
+    "source": "https://en.wikipedia.org/wiki/Super_Mario_Bros."
+  },
+  {
+    "id": "dif-03",
+    "palier": 3,
+    "franchise": "The Legend of Zelda",
+    "question": "Dans le premier The Legend of Zelda, en combien de fragments Zelda a-t-elle divisé la Triforce de la Sagesse ?",
+    "choix": [
+      "3",
+      "5",
+      "6",
+      "8"
+    ],
+    "bonne": 3,
+    "anecdote": "Un neuvième donjon, le dernier, s'ouvre une fois les huit fragments réunis.",
+    "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda_(video_game)"
+  },
+  {
+    "id": "dif-04",
+    "palier": 3,
+    "franchise": "The Legend of Zelda",
+    "question": "Dans Ocarina of Time, de combien d'années Link est-il projeté dans le futur quand il retire la Master Sword ?",
+    "choix": [
+      "3 ans",
+      "5 ans",
+      "7 ans",
+      "10 ans"
+    ],
+    "bonne": 2,
+    "anecdote": "L'épée repose sur un piédestal dans le Temple du Temps.",
+    "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Ocarina_of_Time"
+  },
+  {
+    "id": "dif-05",
+    "palier": 3,
+    "franchise": "The Legend of Zelda",
+    "question": "Sur quelle île se déroule The Legend of Zelda: Link's Awakening, sorti sur Game Boy en 1993 ?",
+    "choix": [
+      "Koholint",
+      "Delfino",
+      "Outset",
+      "N. Sanity"
+    ],
+    "bonne": 0,
+    "anecdote": "Link doit réunir huit instruments pour réveiller le Wind Fish, un poisson-baleine géant endormi dans un œuf.",
+    "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Link%27s_Awakening"
+  },
+  {
+    "id": "dif-06",
+    "palier": 3,
+    "franchise": "Sonic",
+    "question": "Combien d'émeraudes du Chaos y a-t-il dans le tout premier Sonic the Hedgehog (1991) ?",
+    "choix": [
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "bonne": 2,
+    "anecdote": "Il faudra attendre Sonic the Hedgehog 2 pour en collecter sept.",
+    "source": "https://en.wikipedia.org/wiki/Sonic_the_Hedgehog_(1991_video_game)"
+  },
+  {
+    "id": "dif-07",
+    "palier": 3,
+    "franchise": "Pac-Man",
+    "question": "Qui a conçu Pac-Man chez Namco ?",
+    "choix": [
+      "Shigeru Miyamoto",
+      "Yuji Naka",
+      "Toru Iwatani",
+      "Shinji Mikami"
+    ],
+    "bonne": 2,
+    "anecdote": "Il a souvent raconté s'être inspiré d'une pizza dont il manquait une part, mais il a ensuite nuancé cette histoire.",
+    "source": "https://en.wikipedia.org/wiki/Pac-Man"
+  },
+  {
+    "id": "dif-08",
+    "palier": 3,
+    "franchise": "Tetris",
+    "question": "Qui a créé Tetris en Union soviétique ?",
+    "choix": [
+      "Henk Rogers",
+      "Alexey Pajitnov",
+      "Toru Iwatani",
+      "Gunpei Yokoi"
+    ],
+    "bonne": 1,
+    "anecdote": "Le jeu est sorti en pack avec la Game Boy en 1989.",
+    "source": "https://en.wikipedia.org/wiki/Tetris"
+  },
+  {
+    "id": "dif-09",
+    "palier": 3,
+    "franchise": "Street Fighter",
+    "question": "Combien de personnages jouables propose Street Fighter II à sa sortie en arcade, en 1991 ?",
+    "choix": [
+      "6",
+      "8",
+      "10",
+      "12"
+    ],
+    "bonne": 1,
+    "anecdote": "Quatre autres combattants, les boss, ne sont dirigés que par l'ordinateur.",
+    "source": "https://en.wikipedia.org/wiki/Street_Fighter_II"
+  },
+  {
+    "id": "dif-10",
+    "palier": 3,
+    "franchise": "Metroid",
+    "question": "Sur quelle planète se déroule le tout premier Metroid ?",
+    "choix": [
+      "Tallon IV",
+      "SR388",
+      "Aether",
+      "Zebes"
+    ],
+    "bonne": 3,
+    "anecdote": "On y affronte notamment Kraid, Ridley et Mother Brain.",
+    "source": "https://en.wikipedia.org/wiki/Metroid_(video_game)"
+  },
+  {
+    "id": "dif-11",
+    "palier": 3,
+    "franchise": "Final Fantasy",
+    "question": "Dans Final Fantasy VII, quelle compagnie a son siège à Midgar ?",
+    "choix": [
+      "Umbrella",
+      "Black Mesa",
+      "La Shinra",
+      "Aperture Science"
+    ],
+    "bonne": 2,
+    "anecdote": "Le groupe AVALANCHE s'oppose à elle tout au long de l'histoire.",
+    "source": "https://en.wikipedia.org/wiki/Final_Fantasy_VII"
+  },
+  {
+    "id": "dif-12",
+    "palier": 3,
+    "franchise": "Crash Bandicoot",
+    "question": "Quel studio a développé le premier Crash Bandicoot en 1996 ?",
+    "choix": [
+      "Insomniac Games",
+      "Naughty Dog",
+      "Rare",
+      "Core Design"
+    ],
+    "bonne": 1,
+    "anecdote": "Les cofondateurs de Naughty Dog, Andy Gavin et Jason Rubin, ont conçu Crash.",
+    "source": "https://en.wikipedia.org/wiki/Crash_Bandicoot_(video_game)"
+  },
+  {
+    "id": "dif-13",
+    "palier": 3,
+    "franchise": "Resident Evil",
+    "question": "Dans Resident Evil 2, quel frère Claire Redfield part-elle chercher ?",
+    "choix": [
+      "Leon",
+      "Barry",
+      "Albert",
+      "Chris"
+    ],
+    "bonne": 3,
+    "anecdote": "Chris était déjà l'un des héros du premier jeu.",
+    "source": "https://en.wikipedia.org/wiki/Resident_Evil_2"
+  },
+  {
+    "id": "dif-14",
+    "palier": 3,
+    "franchise": "Super Mario",
+    "question": "Combien d'étoiles de puissance peut-on collecter au total dans Super Mario 64 ?",
+    "choix": [
+      "96",
+      "100",
+      "120",
+      "150"
+    ],
+    "bonne": 2,
+    "anecdote": "Chacun des quinze parcours cache sept étoiles, et le château de la princesse sert de hub.",
+    "source": "https://en.wikipedia.org/wiki/Super_Mario_64"
+  },
+  {
+    "id": "exp-01",
+    "palier": 4,
+    "franchise": "Donkey Kong",
+    "question": "Comment s'appelle la demoiselle enlevée dans le jeu d'arcade Donkey Kong de 1981 ?",
+    "choix": [
+      "Peach",
+      "Pauline",
+      "Zelda",
+      "Daisy"
+    ],
+    "bonne": 1,
+    "anecdote": "Elle s'appelait d'abord « Lady », avant d'être rebaptisée Pauline.",
+    "source": "https://en.wikipedia.org/wiki/Donkey_Kong_(arcade_game)"
+  },
+  {
+    "id": "exp-02",
+    "palier": 4,
+    "franchise": "Super Mario",
+    "question": "Dans Super Mario Bros. 3, quel objet donne à Mario une queue de raton laveur et lui permet de voler un court instant ?",
+    "choix": [
+      "La Fleur de feu",
+      "Le Super Champignon",
+      "L'Étoile",
+      "La Super Feuille"
+    ],
+    "bonne": 3,
+    "anecdote": "Le jeu est sorti au Japon le 23 octobre 1988.",
+    "source": "https://en.wikipedia.org/wiki/Super_Mario_Bros._3"
+  },
+  {
+    "id": "exp-03",
+    "palier": 4,
+    "franchise": "Super Mario",
+    "question": "Dans quel jeu Yoshi fait-il sa toute première apparition ?",
+    "choix": [
+      "Super Mario Bros. 3",
+      "Super Mario World",
+      "Super Mario 64",
+      "Super Mario Bros."
+    ],
+    "bonne": 1,
+    "anecdote": "Super Mario World accompagnait F-Zero au lancement de la Super Nintendo au Japon, le 21 novembre 1990.",
+    "source": "https://en.wikipedia.org/wiki/Super_Mario_World"
+  },
+  {
+    "id": "exp-04",
+    "palier": 4,
+    "franchise": "The Legend of Zelda",
+    "question": "Dans Zelda II: The Adventure of Link (1987), quel adversaire Link affronte-t-il dans l'épreuve finale ?",
+    "choix": [
+      "Ganondorf",
+      "Vaati",
+      "Dark Link, sa propre ombre",
+      "Zant"
+    ],
+    "bonne": 2,
+    "anecdote": "Ce jeu mélange une carte vue de dessus et des passages en défilement horizontal.",
+    "source": "https://en.wikipedia.org/wiki/Zelda_II:_The_Adventure_of_Link"
+  },
+  {
+    "id": "exp-05",
+    "palier": 4,
+    "franchise": "Resident Evil",
+    "question": "Dans Resident Evil 3, quelle bio-arme traque les membres de S.T.A.R.S. ?",
+    "choix": [
+      "Mr. X",
+      "Albert Wesker",
+      "Nemesis",
+      "Sherry Birkin"
+    ],
+    "bonne": 2,
+    "anecdote": "Le jeu propose des choix en direct, où il faut décider très vite entre deux actions.",
+    "source": "https://en.wikipedia.org/wiki/Resident_Evil_3:_Nemesis"
+  },
+  {
+    "id": "exp-06",
+    "palier": 4,
+    "franchise": "Resident Evil",
+    "question": "Resident Evil 3: Nemesis commence environ combien de temps avant Resident Evil 2 ?",
+    "choix": [
+      "6 heures",
+      "24 heures",
+      "3 jours",
+      "1 semaine"
+    ],
+    "bonne": 1,
+    "anecdote": "Les deux jeux se déroulent presque en même temps.",
+    "source": "https://en.wikipedia.org/wiki/Resident_Evil_3:_Nemesis"
+  },
+  {
+    "id": "exp-07",
+    "palier": 4,
+    "franchise": "Crash Bandicoot",
+    "question": "Dans Crash Bandicoot 3: Warped, qui est le frère jumeau maléfique d'Aku Aku ?",
+    "choix": [
+      "N. Tropy",
+      "Tiny Tiger",
+      "Nitrus Brio",
+      "Uka Uka"
+    ],
+    "bonne": 3,
+    "anecdote": "Crash et Coco y voyagent dans le temps pour récupérer des cristaux.",
+    "source": "https://en.wikipedia.org/wiki/Crash_Bandicoot:_Warped"
+  },
+  {
+    "id": "exp-08",
+    "palier": 4,
+    "franchise": "Pac-Man",
+    "question": "Quel est le score maximum d'une partie parfaite de Pac-Man ?",
+    "choix": [
+      "999 999",
+      "1 000 000",
+      "3 333 360",
+      "9 999 990"
+    ],
+    "bonne": 2,
+    "anecdote": "Pac-Man est considéré comme le jeu d'arcade le plus vendu de tous les temps.",
+    "source": "https://en.wikipedia.org/wiki/Pac-Man"
+  },
+  {
+    "id": "exp-09",
+    "palier": 4,
+    "franchise": "Pac-Man",
+    "question": "Quel niveau de Pac-Man est devenu injouable à cause d'un dépassement de nombre (le « kill screen ») ?",
+    "choix": [
+      "Le niveau 100",
+      "Le niveau 128",
+      "Le niveau 255",
+      "Le niveau 256"
+    ],
+    "bonne": 3,
+    "anecdote": "Cette fameuse erreur vient d'un dépassement d'entier dans le programme.",
+    "source": "https://en.wikipedia.org/wiki/Pac-Man"
+  },
+  {
+    "id": "exp-10",
+    "palier": 4,
+    "franchise": "Tetris",
+    "question": "Quelle chanson folklorique russe est la « Musique A » de Tetris sur Game Boy ?",
+    "choix": [
+      "Kalinka",
+      "Katioucha",
+      "Korobeiniki",
+      "Les Bateliers de la Volga"
+    ],
+    "bonne": 2,
+    "anecdote": "C'est un air populaire russe qui date des années 1860.",
+    "source": "https://en.wikipedia.org/wiki/Tetris"
+  },
+  {
+    "id": "exp-11",
+    "palier": 4,
+    "franchise": "Metroid",
+    "question": "Quelle révélation attend le joueur dans certaines fins du Metroid original (1986) ?",
+    "choix": [
+      "Samus est un robot",
+      "Samus est un enfant",
+      "Samus est un Metroid",
+      "Samus est une femme"
+    ],
+    "bonne": 3,
+    "anecdote": "Dans ces fins, Samus apparaît sans sa combinaison.",
+    "source": "https://en.wikipedia.org/wiki/Metroid_(video_game)"
+  },
+  {
+    "id": "exp-12",
+    "palier": 4,
+    "franchise": "Street Fighter",
+    "question": "Dans Street Fighter II, de quel pays vient Dhalsim ?",
+    "choix": [
+      "Le Brésil",
+      "L'Inde",
+      "La Chine",
+      "L'Union soviétique"
+    ],
+    "bonne": 1,
+    "anecdote": "Blanka vient du Brésil, Zangief d'Union soviétique et Chun-Li de Chine.",
+    "source": "https://en.wikipedia.org/wiki/Street_Fighter_II"
+  },
+  {
+    "id": "exp-13",
+    "palier": 4,
+    "franchise": "Final Fantasy",
+    "question": "Selon le compositeur Nobuo Uematsu, pourquoi le premier jeu s'appelle-t-il « Final » Fantasy ?",
+    "choix": [
+      "Square, au bord de la faillite, craignait que ce soit son dernier jeu",
+      "Il devait être le dernier jeu sorti sur la Famicom",
+      "Square voulait imiter le titre d'un film de science-fiction",
+      "Il devait être le dernier jeu d'une série de Nintendo"
+    ],
+    "bonne": 0,
+    "anecdote": "Hironobu Sakaguchi a ensuite relativisé cette explication.",
+    "source": "https://en.wikipedia.org/wiki/Final_Fantasy_(video_game)"
+  },
+  {
+    "id": "exp-14",
+    "palier": 4,
+    "franchise": "Tomb Raider",
+    "question": "Quel artefact Lara Croft cherche-t-elle dans le Tomb Raider original de 1996 ?",
+    "choix": [
+      "Le Saint Graal",
+      "Le Scion de l'Atlantide",
+      "L'Arche d'alliance",
+      "L'épée Excalibur"
+    ],
+    "bonne": 1,
+    "anecdote": "Le jeu a été développé par Core Design et édité par Eidos Interactive.",
+    "source": "https://en.wikipedia.org/wiki/Tomb_Raider_(1996_video_game)"
+  },
+  {
+    "id": "exp-15",
+    "palier": 4,
+    "franchise": "Spyro",
+    "question": "Dans Spyro the Dragon (1998), que montre la couleur de la libellule Sparx ?",
+    "choix": [
+      "Le nombre de gemmes",
+      "La santé de Spyro",
+      "Le niveau de magie",
+      "Le temps restant"
+    ],
+    "bonne": 1,
+    "anecdote": "Sparx change de couleur à mesure que Spyro encaisse des coups.",
+    "source": "https://en.wikipedia.org/wiki/Spyro_the_Dragon_(video_game)"
+  },
+  {
+    "id": "exp-16",
+    "palier": 4,
+    "franchise": "Pokémon Rouge/Bleu",
+    "question": "Comment s'appelle le célèbre « Pokémon » bug de Rouge et Bleu, numéro 000 du Pokédex ?",
+    "choix": [
+      "Mew",
+      "Porygon",
+      "MissingNo.",
+      "Ditto"
+    ],
+    "bonne": 2,
+    "anecdote": "Le magazine Nintendo Power avait prévenu en 1999 que le croiser pouvait effacer ta sauvegarde ou perturber l'affichage.",
+    "source": "https://en.wikipedia.org/wiki/MissingNo."
+  }
+]

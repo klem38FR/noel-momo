@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le Grand Emballage - Noël Momo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../shared/noel.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--neige);font-family:var(--f-texte);-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(ellipse at 50% 0%,#1d3560 0%,var(--nuit) 70%)}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:10px;z-index:1;pointer-events:none;
+ background:radial-gradient(circle at 12px 5px,var(--rouge) 0 3px,transparent 4px) 0 0/48px 10px,radial-gradient(circle at 24px 5px,var(--or) 0 3px,transparent 4px) 0 0/48px 10px,radial-gradient(circle at 36px 5px,#7be3a8 0 3px,transparent 4px) 0 0/48px 10px;opacity:.85}
+#bench{position:fixed;left:0;right:0;bottom:0;height:12px;z-index:1;background:linear-gradient(180deg,#a06c47,var(--bois));border-top:2px solid #5c3a25;pointer-events:none}
+button{font-family:var(--f-texte)}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--neige);outline-offset:2px}
+#app{position:fixed;inset:0;z-index:2;display:grid;gap:8px;padding:14px 12px 18px;
+ grid-template-columns:minmax(0,1fr) 168px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hud hud" "board side" "lutin side"}
+#hud{grid-area:hud;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#hud h1{font-family:var(--f-titre);color:var(--or);font-size:34px;line-height:1;margin:0;text-shadow:0 2px 0 #000a}
+#hud .sub{font-weight:800;color:var(--gris);font-size:15px}
+#stats{display:flex;gap:16px;align-items:center;font-weight:800}
+#stats b{color:var(--or);font-variant-numeric:tabular-nums}
+#boardWrap{grid-area:board;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden}
+#board{position:relative;display:grid;gap:2px;padding:var(--pad,12px);background:linear-gradient(180deg,#1b3157,#142544);border:2px solid var(--or);border-radius:16px;box-shadow:0 14px 40px #000a,0 0 30px #f4c95d22;user-select:none;-webkit-user-select:none;touch-action:none}
+#board::before{content:"";position:absolute;left:8px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--nuit);border:2px solid var(--or)}
+.cell{width:var(--s);height:var(--s);border-radius:max(3px,calc(var(--s)*.14));background:var(--neige);position:relative;transition:background .35s;touch-action:none}
+.cell.f{background:var(--or);box-shadow:inset 0 -3px 0 #c9a13f}
+.cell.x{background:#c3d0e4}
+.cell.x::after,.cell.bad::after{content:"";position:absolute;inset:22%;background:linear-gradient(45deg,transparent 44%,#4d6a94 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#4d6a94 44% 56%,transparent 56%)}
+.cell.bad{animation:bad .9s}
+.cell.bad::after{background:linear-gradient(45deg,transparent 40%,var(--rouge) 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,var(--rouge) 40% 60%,transparent 60%)}
+@keyframes bad{0%,40%,80%{background:#ffb3bd}20%,60%,100%{background:#c3d0e4}}
+.cell.hl:not(.f):not(.x){background:#dfe7f3}
+.cell.lsat:not(.f){filter:brightness(.93)}
+.cell.tuto{box-shadow:0 0 0 3px var(--rouge);animation:tuto 1.2s infinite}
+@keyframes tuto{50%{box-shadow:0 0 0 3px #ff7a8a,0 0 12px #ff7a8a}}
+.cell.hint{animation:hint 1.3s}
+@keyframes hint{0%,100%{box-shadow:0 0 0 0 #f4c95d00}30%,70%{box-shadow:0 0 0 4px var(--or),0 0 22px 6px var(--or)}}
+#board.kbd .cell.cur{outline:4px solid var(--rouge);outline-offset:-2px;z-index:2}
+#board.solved::before{display:none}
+#board.solved .cell:not(.f){background:transparent;box-shadow:none}
+#board.solved .cell{box-shadow:none;border-radius:0}
+.cell.x::after{transition:opacity .3s}
+#board.solved .cell.x::after,#board.solved .cell.bad::after{opacity:0}
+.rclue,.cclue{display:flex;font-weight:800;color:var(--neige);font-size:var(--f);line-height:1;transition:opacity .4s,color .2s}
+.rclue{justify-content:flex-end;align-items:center;gap:6px;padding-right:4px}
+.cclue{flex-direction:column;justify-content:flex-end;align-items:center;gap:calc(var(--f)*.3);padding-bottom:4px}
+.rclue.hl,.cclue.hl{color:var(--or);background:#ffffff14;border-radius:6px}
+.rclue.sat,.cclue.sat{color:#6f84a6;text-decoration:line-through;text-decoration-thickness:2px}
+#board.fadeclues .rclue,#board.fadeclues .cclue{opacity:0}
+#lutin{grid-area:lutin;display:flex;align-items:flex-end;gap:10px;min-width:0}
+#lutin svg{width:60px;height:60px;flex:none;filter:drop-shadow(0 3px 0 #0006)}
+#bubble{position:relative;background:var(--neige);color:var(--nuit);border-radius:14px;padding:9px 14px;font-weight:700;font-size:16px;line-height:1.35;max-width:640px;box-shadow:0 4px 0 #0005}
+#bubble::before{content:"";position:absolute;left:-8px;bottom:14px;border:8px solid transparent;border-left:0;border-right-color:var(--neige)}
+#bubble small{display:block;font-weight:800;color:var(--vert);font-size:12px}
+#side{grid-area:side;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+#tools{display:flex;flex-direction:column;gap:8px}
+.tb{min-height:44px;min-width:44px;font:800 15px var(--f-texte);color:var(--neige);background:var(--nuit-2);border:1px solid var(--ligne);border-radius:10px;padding:6px 10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.tb:hover{filter:brightness(1.2)}
+.tb[disabled]{opacity:.45;cursor:default}
+.tb.primary{background:var(--or);color:var(--nuit);border:0}
+.seg{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--ligne)}
+.seg .tb{flex:1;border-radius:0;border:0}
+.seg .tb[aria-pressed=true]{background:var(--or);color:var(--nuit)}
+.glyph{display:inline-block;width:16px;height:16px;border-radius:3px;border:2px solid currentColor;position:relative}
+.glyph.sq{background:currentColor}
+.glyph.cr{border:0}
+.glyph.cr::before,.glyph.cr::after{content:"";position:absolute;left:50%;top:-1px;width:3px;height:18px;margin-left:-1.5px;background:currentColor;transform:rotate(45deg)}
+.glyph.cr::after{transform:rotate(-45deg)}
+#pileBox{flex:1;min-height:0;background:#ffffff0d;border:1px dashed var(--ligne);border-radius:12px;padding:8px;overflow:hidden}
+#pileBox h2{margin:0 0 6px;font-size:14px;color:var(--gris);font-weight:800}
+#pile{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.gift{width:30px;height:30px;border-radius:4px;position:relative;box-shadow:0 2px 0 #0006;background:var(--p)}
+.gift::before{content:"";position:absolute;left:42%;top:0;bottom:0;width:16%;background:var(--r)}
+.gift::after{content:"";position:absolute;top:42%;left:0;right:0;height:16%;background:var(--r)}
+.gift.pop{animation:pop .5s}
+@keyframes pop{0%{transform:scale(.2)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.pk{position:fixed;z-index:60;pointer-events:none}
+.pk>*{position:absolute}
+#toast{position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:70;pointer-events:none;background:var(--nuit-2);border:2px solid var(--or);border-radius:12px;padding:8px 16px;font-weight:800;opacity:0;transition:opacity .3s}
+@media (orientation:portrait),(max-width:760px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"hud" "board" "side" "lutin";padding:12px 8px 16px;gap:6px}
+ #hud h1{font-size:26px} #hud .sub{font-size:13px}
+ #stats{gap:10px;font-size:14px}
+ #side{flex-direction:column}
+ #tools{flex-direction:row;flex-wrap:wrap}
+ #tools .seg{flex:1 1 140px} #tools .tb:not(.seg .tb){flex:1 1 auto}
+ #pileBox{flex:none;padding:4px 8px;display:flex;align-items:center;gap:8px}
+ #pileBox h2{margin:0;white-space:nowrap}
+ .gift{width:24px;height:24px}
+ #lutin svg{width:48px;height:48px} #bubble{font-size:14px;padding:7px 11px}
+}
+@media (orientation:landscape) and (max-height:520px){
+ #app{grid-template-columns:170px minmax(0,1fr) 200px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hud board side" "lutin board side";padding:12px 8px 14px}
+ #hud{flex-direction:column;align-items:flex-start;gap:4px}
+ #hud h1{font-size:24px}
+ #stats{flex-wrap:wrap;gap:6px 12px;font-size:13px}
+ #lutin{flex-direction:column;align-items:flex-start;align-self:end} #lutin svg{width:42px;height:42px}
+ #bubble{font-size:13px;padding:6px 9px} #bubble::before{display:none}
+ #side{flex-direction:column} #tools{display:grid;grid-template-columns:1fr 1fr;gap:5px} #tools .seg{grid-column:1/-1} .tb{min-height:44px;font-size:13px;padding:4px 6px}
+ #pileBox{padding:4px 6px;display:block} .gift{width:22px;height:22px}
+}
+@media (prefers-reduced-motion:reduce){.cell.tuto,.cell.hint,.cell.bad,.gift.pop{animation:none}.cell.hint{box-shadow:0 0 0 4px var(--or)}}
+</style>
+</head>
+<body>
+<div id="bench"></div>
+<div id="app">
+ <header id="hud">
+  <div><h1>Le Grand Emballage</h1><div class="sub" id="gridInfo">Grille 1/7</div></div>
+  <div id="stats"><span>Temps <b id="chrono">0:00</b></span><span>Indices utilisés <b id="hintsUsed">0</b></span></div>
+ </header>
+ <div id="boardWrap"><div id="board" role="application" aria-label="Grille de picross. Flèches pour déplacer le curseur, Espace pour remplir, X pour marquer une croix, H pour un indice."></div></div>
+ <aside id="side">
+  <div id="tools">
+   <div class="seg" role="group" aria-label="Outil">
+    <button class="tb" id="toolFill" aria-pressed="true" title="Remplir (clic gauche, Espace)"><span class="glyph sq"></span>Carré</button>
+    <button class="tb" id="toolCross" aria-pressed="false" title="Croix (clic droit, X)"><span class="glyph cr"></span>Croix</button>
+   </div>
+   <button class="tb primary" id="btnHint">Indice (3)</button>
+   <button class="tb" id="btnUndo">Annuler</button>
+   <button class="tb" id="btnCheck" hidden>Vérifier</button>
+   <button class="tb" id="btnPause">Pause</button>
+   <button class="tb" id="btnSound">Son : oui</button>
+  </div>
+  <div id="pileBox"><h2 id="pileTitle">Cadeaux 0/7</h2><div id="pile"></div></div>
+ </aside>
+ <footer id="lutin">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 36 Q28 -4 52 6 Q40 10 50 36Z" fill="#1f7a4d"/><circle cx="53" cy="7" r="5" fill="#f4c95d"/><circle cx="53" cy="7" r="1.6" fill="#8a5a3b"/><circle cx="15" cy="42" r="5" fill="#f2c6a0"/><circle cx="49" cy="42" r="5" fill="#f2c6a0"/><circle cx="32" cy="42" r="17" fill="#f2c6a0"/><rect x="13" y="30" width="38" height="9" rx="4.5" fill="#f5f7fb"/><circle cx="25" cy="45" r="2.2" fill="#0d1b2e"/><circle cx="39" cy="45" r="2.2" fill="#0d1b2e"/><path d="M25 51 Q32 58 39 51" stroke="#0d1b2e" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="32" cy="48" r="2.4" fill="#d7263d"/></svg>
+  <div id="bubble" aria-live="polite"><small>Lutin Emballeur</small><span id="bubbleText"></span></div>
+ </footer>
+</div>
+<div id="toast" role="status"></div>
+<script src="../../shared/core.js"></script>
+<script>
+const GRILLES_DATA = {"version":1,"chapitre":"03-emballage","legende":{"#":"case remplie",".":"case vide"},"grilles":[{"id":"etoile","nom":"Étoile dorée","largeur":5,"hauteur":5,"bonus":false,"solution":["..#..","#####",".###.",".#.#.","#...#"],"couleurs":["..y..","yyyyy",".yyy.",".y.y.","y...y"],"palette":{"y":"#f4c95d"},"papier":{"couleur":"#d7263d","ruban":"#f4c95d"},"indices":{"lignes":[[1],[5],[3],[1,1],[1,1]],"colonnes":[[1,1],[3],[3],[3],[1,1]]},"difficulte":"facile"},{"id":"cloche","nom":"Cloche de Noël","largeur":5,"hauteur":5,"bonus":false,"solution":["..#..",".###.",".###.","#####","..#.."],"couleurs":["..y..",".yyy.",".yyy.","yyyyy","..b.."],"palette":{"y":"#f4c95d","b":"#8a5a3b"},"papier":{"couleur":"#1f7a4d","ruban":"#d7263d"},"indices":{"lignes":[[1],[3],[3],[5],[1]],"colonnes":[[1],[3],[5],[3],[1]]},"difficulte":"facile"},{"id":"sapin","nom":"Sapin scintillant","largeur":7,"hauteur":7,"bonus":false,"solution":["...#...","..###..",".#####.","..###..",".#####.","#######","...#..."],"couleurs":["...y...","..ggg..",".gggrg.","..ggg..",".grggg.","ggggggr","...b..."],"palette":{"y":"#f4c95d","g":"#1f7a4d","r":"#d7263d","b":"#8a5a3b"},"papier":{"couleur":"#f5f7fb","ruban":"#1f7a4d"},"indices":{"lignes":[[1],[3],[5],[3],[5],[7],[1]],"colonnes":[[1],[1,2],[5],[7],[5],[1,2],[1]]},"difficulte":"moyen"},{"id":"canne","nom":"Canne en sucre d'orge","largeur":8,"hauteur":8,"bonus":false,"solution":["..####..",".##..##.",".##..##.",".....##.","....##..","...##...","..##....",".##....."],"couleurs":["..rwrw..",".rw..rw.",".wr..wr.",".....rw.","....wr..","...rw...","..wr....",".rw....."],"palette":{"r":"#d7263d","w":"#f5f7fb"},"papier":{"couleur":"#1f7a4d","ruban":"#f5f7fb"},"indices":{"lignes":[[4],[2,2],[2,2],[2],[2],[2],[2],[2]],"colonnes":[[0],[2,1],[3,2],[1,2],[1,2],[5],[3],[0]]},"difficulte":"moyen"},{"id":"bonhomme","nom":"Bonhomme de neige","largeur":8,"hauteur":8,"bonus":false,"solution":["..####..",".######.","..####..","...##...",".######.","########","########",".######."],"couleurs":["..kkkk..",".wwwwww.","..wowo..","...oo...",".wrrrrw.","wwwkwwww","wwwkwwww",".wwwwww."],"palette":{"w":"#f5f7fb","k":"#0d1b2e","o":"#e8833a","r":"#d7263d"},"papier":{"couleur":"#d7263d","ruban":"#f4c95d"},"indices":{"lignes":[[4],[6],[4],[2],[6],[8],[8],[6]],"colonnes":[[2],[1,4],[3,4],[8],[8],[3,4],[1,4],[2]]},"difficulte":"moyen"},{"id":"ours","nom":"Ours en peluche","largeur":10,"hauteur":10,"bonus":false,"solution":[".##....##.","###....###",".########.",".########.",".##.##.##.",".########.","..######..",".########.",".##.##.##.",".###..###."],"couleurs":[".nn....nn.","nnn....nnn",".nnnnnnnn.",".nnnnnnnn.",".nn.nn.nn.",".nnnnnnnn.","..nnrrnn..",".nnnrrnnn.",".nn.nn.nn.",".nnn..nnn."],"palette":{"n":"#b07a4f","r":"#d7263d"},"papier":{"couleur":"#f4c95d","ruban":"#d7263d"},"indices":{"lignes":[[2,2],[3,3],[8],[8],[2,2,2],[8],[6],[8],[2,2,2],[3,3]],"colonnes":[[1],[6,3],[10],[2,3,1],[7],[7],[2,3,1],[10],[6,3],[1]]},"difficulte":"difficile"},{"id":"soldat","nom":"Soldat de plomb","largeur":10,"hauteur":10,"bonus":false,"solution":["...####...","..######..","...####...","...####...","..######..",".########.",".##.##.##.",".########.","..##..##..","..##..##.."],"couleurs":["...kkkk...","..rrrrrr..","...pppp...","...pppp...","..rrrrrr..",".rrrrrrrr.",".rr.yy.rr.",".rrrrrrrr.","..bb..bb..","..kk..kk.."],"palette":{"k":"#0d1b2e","r":"#d7263d","p":"#f2c6a0","y":"#f4c95d","b":"#2d5fa8"},"papier":{"couleur":"#1f7a4d","ruban":"#f4c95d"},"indices":{"lignes":[[4],[6],[4],[4],[6],[8],[2,2,2],[8],[2,2],[2,2]],"colonnes":[[0],[3],[1,6],[6,3],[8],[8],[6,3],[1,6],[3],[0]]},"difficulte":"difficile"},{"id":"rodolphe","nom":"Rodolphe, le renne au nez rouge","largeur":12,"hauteur":12,"bonus":true,"solution":["#..#....#...","#.##....##.#",".##.....#.#.","..###..###..","...######...",".#########..","..##.##.##..","..########..","..###..###..","...######...","....####....",".....##....."],"couleurs":["b..b....b...","b.bb....bb.b",".bb.....b.b.","..bbb..bbb..","...bbbbbb...",".bbbbbbbbb..","..bb.bb.bb..","..bbbbbbbb..","..bbb..bbb..","...bbrrbb...","....bbbb....",".....bb....."],"palette":{"b":"#8a5a3b","r":"#d7263d"},"papier":{"couleur":"#d7263d","ruban":"#f4c95d"},"indices":{"lignes":[[1,1,1],[1,2,2,1],[2,1,1],[3,3],[6],[9],[2,2,2],[8],[3,3],[6],[4],[2]],"colonnes":[[2],[1,1],[3,4],[2,7],[3,4],[4,3],[4,3],[3,4],[10],[1,1,4],[1],[1]]},"difficulte":"difficile"}]};
+(function(){
+'use strict';
+const ID='03-emballage', GR=GRILLES_DATA.grilles, MAIN=GR.filter(g=>!g.bonus), BONUS=GR.find(g=>g.bonus);
+const N=MAIN.length;
+const $=s=>document.querySelector(s);
+const board=$('#board'), bubbleText=$('#bubbleText');
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ART={etoile:['Une étoile dorée',1],cloche:['Une cloche de Noël',1],sapin:['Un sapin scintillant',0],canne:["Une canne en sucre d'orge",1],bonhomme:['Un bonhomme de neige',0],ours:['Un ours en peluche',0],soldat:['Un soldat de plomb',0],rodolphe:['Rodolphe',0]};
+const PRAISE=['Superbe nœud !','Le papier te va bien !','Ho ho ho, quel talent !'];
+const OOPS=['Oups, pas cette case-là !','Presque ! Essaie la case d\'à côté.','Même les lutins se trompent.'];
+const GRID_MSG=[null,'Les cases du milieu sont toujours sûres quand un gros nombre prend presque toute la ligne.','Regarde les lignes et les colonnes en même temps : elles se complètent !','Un petit coup de pouce ? Le bouton indice est là pour ça.','Ce bonhomme a un joli nez. Il va tenir chaud à quelqu\'un.','Les grandes grilles, c\'est comme les petites, mais avec plus de patience.','Dernier cadeau ! Les enfants vont adorer !'];
+const HINTS=[3,3,3,3,3,3,4];
+
+let gi=0, g=null, S=[], undo=[], tool='fill', phase='intro', paused=false, chronoOn=false, cur={r:0,c:0};
+let T=0, hintsUsed=0, errors=0, clean=0, gridErr=false, hintsLeft=3, isBonus=false, strict=false;
+let satSet=new Set(), rowEls=[], colEls=[], cellEls=[], gifts=[], idleT=0, idleShown=false, tutoStep=0, pauseOv=null, geo=null, skipAnim=null;
+try{ strict=!!(NM.load().settings||{}).picrossStrict; }catch(e){}
+
+function say(t){ bubbleText.textContent=t; idleT=0; idleShown=false; }
+function toast(t){ const el=$('#toast'); el.textContent=t; el.style.opacity=1; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.opacity=0,1800); }
+function fmt(s){ s=Math.floor(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function saveSettings(patch){ const st=Object.assign({},NM.load().settings||{},patch); NM.save({settings:st}); }
+
+/* ---------- solveur de ligne (indices et vérification) ---------- */
+function solveLine(cl,kn){
+  cl=cl.filter(x=>x>0); const n=kn.length, c1=Array(n).fill(false), c0=Array(n).fill(false), cu=Array(n); let any=false;
+  const rest=[]; let acc=0; for(let k=cl.length-1;k>=0;k--){ rest[k]=acc; acc+=cl[k]+1; }
+  function rec(i,k){
+    if(k===cl.length){ for(let j=i;j<n;j++) if(kn[j]===1) return; for(let j=i;j<n;j++) cu[j]=0; any=true; for(let j=0;j<n;j++){ if(cu[j]===1) c1[j]=true; else c0[j]=true; } return; }
+    const len=cl[k];
+    for(let s=i;s+len+rest[k]<=n;s++){
+      let ok=true; for(let j=i;j<s;j++) if(kn[j]===1){ok=false;break;} if(!ok) break;
+      for(let j=i;j<s;j++) cu[j]=0;
+      for(let j=s;j<s+len;j++) if(kn[j]===0){ok=false;break;} if(!ok) continue;
+      for(let j=s;j<s+len;j++) cu[j]=1;
+      let ni=s+len; if(k<cl.length-1){ if(kn[ni]===1) continue; cu[ni]=0; ni++; }
+      rec(ni,k+1);
+    }
+  }
+  rec(0,0); if(!any) return null;
+  return kn.map((_,j)=> c1[j]&&!c0[j]?1 : c0[j]&&!c1[j]?0 : -1);
+}
+
+/* ---------- construction de la grille ---------- */
+const sepOn=()=>g.largeur>=10;
+const trk=(i)=>2+i+(sepOn()?Math.floor(i/5):0);
+function build(){
+  board.innerHTML=''; board.className=''; cellEls=[]; rowEls=[]; colEls=[]; satSet=new Set();
+  const W=g.largeur,H=g.hauteur;
+  for(let c=0;c<W;c++){ const d=document.createElement('div'); d.className='cclue'; d.style.gridColumn=trk(c); d.style.gridRow=1; d.innerHTML=g.indices.colonnes[c].map(n=>'<span>'+n+'</span>').join(''); board.appendChild(d); colEls.push(d); }
+  for(let r=0;r<H;r++){ const d=document.createElement('div'); d.className='rclue'; d.style.gridRow=trk(r); d.style.gridColumn=1; d.innerHTML=g.indices.lignes[r].map(n=>'<span>'+n+'</span>').join(''); board.appendChild(d); rowEls.push(d); }
+  for(let r=0;r<H;r++){ cellEls.push([]); for(let c=0;c<W;c++){ const d=document.createElement('div'); d.className='cell'; d.dataset.r=r; d.dataset.c=c; d.style.gridRow=trk(r); d.style.gridColumn=trk(c); board.appendChild(d); cellEls[r].push(d); } }
+  layout();
+}
+function layout(){
+  if(!g) return;
+  const W=g.largeur,H=g.hauteur, wr=$('#boardWrap').getBoundingClientRect();
+  const pad=innerWidth<500?6:12; board.style.setProperty('--pad',pad+'px'); const aw=wr.width-pad*2-4, ah=wr.height-pad*2-4, seps=sepOn()?Math.floor((W-1)/5):0, seph=sepOn()?Math.floor((H-1)/5):0;
+  const rowW=f=>Math.max(...g.indices.lignes.map(a=>a.reduce((t,n)=>t+String(n).length*.62*f+6,0)))+10;
+  const colH=f=>Math.max(...g.indices.colonnes.map(a=>a.length*f*1.3))+8;
+  let s=64,f=16,rcw=0,cch=0;
+  for(;s>=16;s--){ f=Math.max(11,Math.min(22,s*.5)); rcw=rowW(f); cch=colH(f);
+    const w=rcw+W*s+seps*6+(W+seps)*2, h=cch+H*s+seph*6+(H+seph)*2; if(w<=aw&&h<=ah) break; }
+  const cols=[rcw+'px'], rows=[cch+'px'];
+  for(let c=0;c<W;c++){ cols.push(s+'px'); if(sepOn()&&c%5===4&&c<W-1) cols.push('6px'); }
+  for(let r=0;r<H;r++){ rows.push(s+'px'); if(sepOn()&&r%5===4&&r<H-1) rows.push('6px'); }
+  board.style.gridTemplateColumns=cols.join(' '); board.style.gridTemplateRows=rows.join(' ');
+  board.style.setProperty('--s',s+'px'); board.style.setProperty('--f',f+'px');
+}
+addEventListener('resize',layout);
+
+/* ---------- état et rendu ---------- */
+function paintCell(r,c){ const e=cellEls[r][c], v=S[r][c]; e.classList.toggle('f',v===1); e.classList.toggle('x',v===2); }
+function lineSat(arr,cl){ const runs=[]; let n=0; for(const v of arr){ if(v===1) n++; else if(n){ runs.push(n); n=0; } } if(n) runs.push(n); const w=cl.filter(x=>x>0); return runs.length===w.length&&runs.every((x,i)=>x===w[i]); }
+function updLines(r,c,quiet){
+  const chk=(key,el,arr,cl,cells)=>{ const ok=lineSat(arr,cl); el.classList.toggle('sat',ok); cells.forEach(e=>e.classList.toggle('lsat',false));
+    if(ok&&!satSet.has(key)){ satSet.add(key); if(!quiet) NM.sfx.tone(1320,0.08,0.08,'sine'); } else if(!ok) satSet.delete(key); };
+  chk('r'+r,rowEls[r],S[r],g.indices.lignes[r],[]);
+  chk('c'+c,colEls[c],S.map(x=>x[c]),g.indices.colonnes[c],[]);
+  for(let i=0;i<g.hauteur;i++) for(let j=0;j<g.largeur;j++) cellEls[i][j].classList.toggle('lsat',satSet.has('r'+i)||satSet.has('c'+j));
+}
+function updAllLines(){ for(let r=0;r<g.hauteur;r++) updLines(r,0,true); for(let c=0;c<g.largeur;c++) updLines(0,c,true); }
+function updHL(){ for(let r=0;r<g.hauteur;r++){ rowEls[r].classList.toggle('hl',r===cur.r); for(let c=0;c<g.largeur;c++){ const e=cellEls[r][c]; e.classList.toggle('hl',r===cur.r||c===cur.c); e.classList.toggle('cur',r===cur.r&&c===cur.c); } }
+  colEls.forEach((e,c)=>e.classList.toggle('hl',c===cur.c)); }
+function setCur(r,c,kbd){ cur.r=Math.max(0,Math.min(g.hauteur-1,r)); cur.c=Math.max(0,Math.min(g.largeur-1,c)); if(kbd!==undefined) board.classList.toggle('kbd',kbd); updHL(); }
+const snap=()=>S.map(r=>r.slice());
+function solved(){ for(let r=0;r<g.hauteur;r++) for(let c=0;c<g.largeur;c++) if((S[r][c]===1)!==(g.solution[r][c]==='#')) return false; return true; }
+function hudHints(){ $('#hintsUsed').textContent=hintsUsed; const b=$('#btnHint'); b.textContent='Indice ('+hintsLeft+')'; b.disabled=false; b.setAttribute('aria-disabled',hintsLeft<=0); }
+function persist(){ saveSettings({emballage:{grille:gi+1,etat:{temps:Math.round(T),indices:hintsUsed,erreurs:errors,propres:clean}}}); }
+
+/* ---------- traits (souris, clavier, manette, tactile) ---------- */
+let stroke=null;
+function applyCell(r,c){
+  const a=stroke.action, v=S[r][c]; let ch=false;
+  if(a==='fill'&&v!==1){
+    if(!strict&&g.solution[r][c]!=='#'){ S[r][c]=2; ch=true; refuse(r,c); }
+    else { S[r][c]=1; ch=true; NM.sfx.click(); }
+  } else if(a==='erase'&&v===1){ S[r][c]=0; ch=true; NM.sfx.tone(380,0.05,0.05,'triangle'); }
+  else if(a==='cross'&&v===0){ S[r][c]=2; ch=true; NM.sfx.tone(520,0.05,0.06,'triangle'); }
+  else if(a==='uncross'&&v===2){ S[r][c]=0; ch=true; NM.sfx.tone(380,0.05,0.05,'triangle'); }
+  if(ch){ stroke.changed=true; paintCell(r,c); updLines(r,c); }
+}
+function refuse(r,c){ errors++; gridErr=true; const e=cellEls[r][c]; e.classList.remove('bad'); void e.offsetWidth; e.classList.add('bad'); NM.sfx.ko(); say(OOPS[errors%OOPS.length]); setTimeout(()=>e.classList.remove('bad'),950); }
+function ready(){ return phase==='play'&&!paused&&!document.querySelector('.nm-overlay'); }
+function touchIdle(){ idleT=0; if(idleShown) idleShown=false; }
+function strokeBegin(r,c,mode){
+  if(!ready()) return false;
+  const v=S[r][c]; let action;
+  if(mode==='fill') action=v===1?'erase':'fill'; else action=v===2?'uncross':'cross';
+  stroke={action,r0:r,c0:c,axis:null,last:0,before:snap(),changed:false};
+  if(!chronoOn&&(gi===0||!isBonus)){ chronoOn=!isBonus; }
+  startedTuto();
+  applyCell(r,c); finishCheck(); touchIdle(); return true;
+}
+function strokeMove(r,c){
+  if(!stroke) return;
+  if(!stroke.axis){ if(r===stroke.r0&&c===stroke.c0) return; stroke.axis=Math.abs(r-stroke.r0)>=Math.abs(c-stroke.c0)?'v':'h'; }
+  const idx=stroke.axis==='v'?r:c, base=stroke.axis==='v'?stroke.r0:stroke.c0;
+  const from=stroke.last||base, step=idx>=from?1:-1;
+  for(let i=from+step;(step>0?i<=idx:i>=idx);i+=step){ const rr=stroke.axis==='v'?i:stroke.r0, cc=stroke.axis==='v'?stroke.c0:i; applyCell(rr,cc); if(phase!=='play') break; }
+  stroke.last=idx; finishCheck(); touchIdle();
+}
+function strokeEnd(){ if(!stroke) return; if(stroke.changed){ undo.push(stroke.before); if(undo.length>50) undo.shift(); } stroke=null; }
+function finishCheck(){ if(phase==='play'&&solved()) onSolved(); }
+function doUndo(){ if(!ready()||!undo.length) return; S=undo.pop(); for(let r=0;r<g.hauteur;r++) for(let c=0;c<g.largeur;c++) paintCell(r,c); updAllLines(); NM.sfx.tone(380,0.05,0.05,'triangle'); }
+
+board.addEventListener('contextmenu',e=>e.preventDefault());
+function cellOf(e){ const el=document.elementFromPoint(e.clientX,e.clientY); const c=el&&el.closest&&el.closest('.cell'); return c&&board.contains(c)?{r:+c.dataset.r,c:+c.dataset.c}:null; }
+board.addEventListener('pointerdown',e=>{
+  if(e.button!==0&&e.button!==2) return; const p=cellOf(e); if(!p) return; e.preventDefault();
+  setCur(p.r,p.c,false); const mode=(e.button===2||tool==='cross')?'cross':'fill';
+  if(strokeBegin(p.r,p.c,mode)){ try{board.setPointerCapture(e.pointerId);}catch(_){} }
+});
+board.addEventListener('pointermove',e=>{ const p=cellOf(e); if(!p) return; if(e.pointerType==='mouse'||stroke){ if(p.r!==cur.r||p.c!==cur.c) setCur(p.r,p.c,false); } if(stroke) strokeMove(p.r,p.c); });
+const up=()=>strokeEnd(); board.addEventListener('pointerup',up); board.addEventListener('pointercancel',up);
+
+/* clavier */
+const DIRS={ArrowUp:[-1,0],KeyW:[-1,0],ArrowDown:[1,0],KeyS:[1,0],ArrowLeft:[0,-1],KeyA:[0,-1],ArrowRight:[0,1],KeyD:[0,1]};
+let held=null;
+addEventListener('keydown',e=>{
+  if(e.code==='Escape'){ e.preventDefault(); if(pauseOv&&document.body.contains(pauseOv)) closePause(); else if(!document.querySelector('.nm-overlay')&&(phase==='play'||phase==='anim')) openPause(); return; }
+  if(!ready()) return;
+  if(e.ctrlKey||e.metaKey){ if(e.code==='KeyZ'){ e.preventDefault(); doUndo(); } return; }
+  if(DIRS[e.code]){ e.preventDefault(); const d=DIRS[e.code]; const wasHidden=!board.classList.contains('kbd'); if(wasHidden){ setCur(cur.r,cur.c,true); } else { setCur(cur.r+d[0],cur.c+d[1],true); if(stroke) strokeMove(cur.r,cur.c); } touchIdle(); return; }
+  if(e.repeat&&(e.code==='Space'||e.code==='Enter'||e.code==='KeyX')){ e.preventDefault(); return; }
+  if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); board.classList.add('kbd'); updHL(); if(strokeBegin(cur.r,cur.c,'fill')) held=e.code; }
+  else if(e.code==='KeyX'){ e.preventDefault(); board.classList.add('kbd'); updHL(); if(strokeBegin(cur.r,cur.c,'cross')) held=e.code; }
+  else if(e.code==='Backspace'||e.code==='Delete'){ e.preventDefault(); const v=S[cur.r][cur.c]; if(v){ undo.push(snap()); S[cur.r][cur.c]=0; paintCell(cur.r,cur.c); updLines(cur.r,cur.c); NM.sfx.tone(380,0.05,0.05,'triangle'); } }
+  else if(e.code==='KeyH'){ e.preventDefault(); useHint(); }
+});
+addEventListener('keyup',e=>{ if(e.code===held){ held=null; strokeEnd(); } if((e.code==='Space'||e.code==='Enter')&&!document.querySelector('.nm-overlay')) e.preventDefault(); });
+
+/* ---------- indices ---------- */
+function useHint(){
+  if(!ready()) return;
+  if(hintsLeft<=0){ say('Plus de conseils pour cette grille, mais tu peux y arriver !'); return; }
+  // erreur en mode expert
+  for(let r=0;r<g.hauteur;r++) for(let c=0;c<g.largeur;c++) if(S[r][c]===1&&g.solution[r][c]!=='#'){ undo.push(snap()); S[r][c]=0; paintCell(r,c); updLines(r,c,true); flash(r,c,true); useOne(); say('Regarde cette case : elle était de trop, je l\'ai enlevée.'); return; }
+  const K=S.map((row,r)=>row.map((v,c)=> v===1&&g.solution[r][c]==='#'?1 : v===2&&g.solution[r][c]!=='#'?0 : -1));
+  let fill=null, cross=null;
+  const consider=(r,c,v)=>{ if(v===1&&S[r][c]!==1&&!fill) fill=[r,c,1]; else if(v===0&&S[r][c]===0&&!cross) cross=[r,c,0]; };
+  for(let r=0;r<g.hauteur;r++){ const res=solveLine(g.indices.lignes[r],K[r]); if(res) res.forEach((v,c)=>consider(r,c,v)); }
+  for(let c=0;c<g.largeur;c++){ const res=solveLine(g.indices.colonnes[c],K.map(row=>row[c])); if(res) res.forEach((v,r)=>consider(r,c,v)); }
+  let pick=fill||cross;
+  if(!pick){ outer:for(let r=0;r<g.hauteur;r++) for(let c=0;c<g.largeur;c++) if(g.solution[r][c]==='#'&&S[r][c]!==1){ pick=[r,c,1]; break outer; } }
+  if(!pick) return;
+  undo.push(snap()); const [r,c,v]=pick; S[r][c]=v?1:2; paintCell(r,c); updLines(r,c,true); setCur(r,c); flash(r,c); useOne();
+  say('Regarde cette ligne, je te chuchote la réponse.'); NM.sfx.bell(1568); finishCheck();
+}
+function useOne(){ hintsLeft--; hintsUsed++; hudHints(); persistSoft(); }
+function persistSoft(){}
+function flash(r,c,bad){ const e=cellEls[r][c]; e.classList.remove('hint'); void e.offsetWidth; e.classList.add(bad?'bad':'hint'); setTimeout(()=>e.classList.remove('hint','bad'),1400); }
+$('#btnHint').onclick=e=>{ e.currentTarget.blur(); if(!isBonus||true) useHint(); };
+$('#btnUndo').onclick=e=>{ e.currentTarget.blur(); doUndo(); };
+$('#btnCheck').onclick=e=>{ e.currentTarget.blur(); if(!ready()) return; let n=0; for(let r=0;r<g.hauteur;r++) for(let c=0;c<g.largeur;c++) if(S[r][c]===1&&g.solution[r][c]!=='#'){ n++; const el=cellEls[r][c]; el.classList.add('bad'); setTimeout(()=>el.classList.remove('bad'),1800); } say(n?('Il y a '+n+' case'+(n>1?'s':'')+' à revoir : elles clignotent !'):'Tout va bien pour l\'instant, continue !'); };
+function setTool(t){ tool=t; $('#toolFill').setAttribute('aria-pressed',t==='fill'); $('#toolCross').setAttribute('aria-pressed',t==='cross'); }
+$('#toolFill').onclick=e=>{ setTool('fill'); e.currentTarget.blur(); }; $('#toolCross').onclick=e=>{ setTool('cross'); e.currentTarget.blur(); };
+$('#btnPause').onclick=e=>{ e.currentTarget.blur(); openPause(); };
+$('#btnSound').onclick=e=>{ e.currentTarget.blur(); NM.toggleMute(); };
+function updSound(){ const m=NM.load().muted, b=$('#btnSound'); const t='Son : '+(m?'non':'oui'); if(b.textContent!==t) b.textContent=t; }
+
+/* ---------- pause ---------- */
+function openPause(){
+  if(pauseOv&&document.body.contains(pauseOv)) return; paused=true; if(stroke) strokeEnd();
+  const lab=()=>'Mode expert : '+(strict?'oui':'non');
+  pauseOv=NM.modal('<h2>Pause</h2><p>Le chrono est arrêté. Souris : clic gauche remplit, clic droit pose une croix. Clavier : flèches ou ZQSD/WASD, Espace remplit, X croix, H indice, Ctrl+Z annule. Manette : A, B, Y.</p>',[
+    {label:'Reprendre',onClick:()=>{ paused=false; pauseOv=null; }},
+    {label:'Recommencer la grille',alt:true,onClick:()=>{ paused=false; pauseOv=null; if(phase==='play') restartGrid(); }},
+    {label:lab(),alt:true,keep:true,onClick:()=>{ strict=!strict; saveSettings({picrossStrict:strict}); pauseOv.querySelectorAll('.nm-btn')[2].textContent=lab(); $('#btnCheck').hidden=!strict; }},
+    {label:'Retour au hub',alt:true,onClick:()=>NM.goHub()}]);
+}
+function closePause(){ if(pauseOv){ pauseOv.remove(); pauseOv=null; } paused=false; }
+function restartGrid(){ S=Array.from({length:g.hauteur},()=>Array(g.largeur).fill(0)); undo=[]; hintsLeft=isBonus?5:HINTS[gi]; for(let r=0;r<g.hauteur;r++) for(let c=0;c<g.largeur;c++) paintCell(r,c); satSet=new Set(); updAllLines(); hudHints(); }
+
+/* ---------- déroulé des grilles ---------- */
+function loadGrid(i,bonus){
+  isBonus=!!bonus; gi=i; g=bonus?BONUS:MAIN[i]; S=Array.from({length:g.hauteur},()=>Array(g.largeur).fill(0)); undo=[]; stroke=null; gridErr=false;
+  hintsLeft=bonus?5:HINTS[i]; build(); cur={r:0,c:0}; updHL(); updAllLines();
+  $('#gridInfo').textContent=bonus?'Bonus : Rodolphe':'Grille '+(i+1)+'/'+N;
+  $('#btnCheck').hidden=!strict; hudHints(); tutoStep=0;
+  const msg=bonus?'Un dernier cadeau pour Rodolphe ! Cette grille est facultative : prends ton temps, le chrono ne compte pas.':GRID_MSG[i];
+  if(msg) say(msg);
+  if(i===0&&!bonus){ for(let c=0;c<g.largeur;c++) cellEls[1][c].classList.add('tuto'); tutoTimer=3; }
+  board.animate([{opacity:0,filter:'blur(8px) brightness(2.2)'},{opacity:1,filter:'none'}],{duration:reduced()?1:550});
+  phase='play'; layout();
+}
+let tutoTimer=0;
+function startedTuto(){ if(gi!==0||isBonus||tutoStep) return; tutoStep=1; say('Une ligne de 5 avec un "5" ? Tout se remplit !'); setTimeout(()=>{ if(phase==='play'&&gi===0) say('Clic droit (ou X) pour marquer les cases vides.'); },6000); }
+function setPile(){ const p=$('#pile'); p.innerHTML=''; gifts.forEach(x=>p.appendChild(giftEl(x))); $('#pileTitle').textContent='Cadeaux '+Math.min(gifts.filter(x=>!x.bonus).length,N)+'/'+N+(gifts.some(x=>x.bonus)?' + bonus':''); }
+function giftEl(x){ const d=document.createElement('div'); d.className='gift'; d.style.setProperty('--p',x.p); d.style.setProperty('--r',x.r); d.title=x.nom; return d; }
+
+function onSolved(){
+  phase='anim'; chronoOn=false; strokeEnd();
+  if(!isBonus){ if(!gridErr) clean++; }
+  playWrap().then(()=>{
+    if(isBonus){ phase='done'; bonusEnd(); return; }
+    if(gi+1>=N){ phase='done'; finish(); }
+    else { persistAfter(); loadGrid(gi+1,false); }
+  });
+}
+function persistAfter(){ saveSettings({emballage:{grille:gi+1,etat:{temps:Math.round(T),indices:hintsUsed,erreurs:errors,propres:clean}}}); }
+const sleep=ms=>new Promise(res=>{ if(skipAnim&&skipAnim.on) return res(); const t=setTimeout(done,ms); function done(){ clearTimeout(t); const i=skipAnim.list.indexOf(done); if(i>=0) skipAnim.list.splice(i,1); res(); } skipAnim.list.push(done); });
+const an=(el,kf,d,o)=>el.animate(kf,Object.assign({duration:skipAnim.on?1:d,fill:'forwards',easing:'ease-out'},o||{})).finished.catch(()=>{});
+const snd=f=>{ if(!skipAnim.on) f(); };
+
+async function playWrap(){
+  const short=reduced();
+  skipAnim={on:false,list:[]}; const skip=()=>{ skipAnim.on=true; skipAnim.list.slice().forEach(f=>f()); };
+  setTimeout(()=>addEventListener('pointerdown',skip,{once:true}),150);
+  const W=g.largeur,H=g.hauteur, mid={r:(H-1)/2,c:(W-1)/2};
+  // 1. couleurs
+  board.classList.add('solved');
+  for(let r=0;r<H;r++) for(let c=0;c<W;c++){ const k=g.couleurs[r][c]; const e=cellEls[r][c]; if(k!=='.'){ e.style.transitionDelay=short?'0s':(Math.hypot(r-mid.r,c-mid.c)*0.05)+'s'; e.style.background=g.palette[k]; e.style.boxShadow='none'; } }
+  snd(()=>NM.sfx.ok()); setTimeout(()=>snd(()=>NM.sfx.bell(1320)),short?100:400);
+  say(giftText());
+  if(!short) an(board,[{transform:'scale(1)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],700,{delay:400});
+  await sleep(short?300:900);
+  // 2. réduction au dessin
+  board.classList.add('fadeclues');
+  const a=cellEls[0][0].getBoundingClientRect(), b=cellEls[H-1][W-1].getBoundingClientRect();
+  const ax=a.left,ay=a.top,aw=b.right-a.left,ah=b.bottom-a.top, P=Math.max(aw,ah)*1.3, cx=ax+aw/2, cy=ay+ah/2;
+  const pk=document.createElement('div'); pk.className='pk'; Object.assign(pk.style,{left:(cx-P/2)+'px',top:(cy-P/2)+'px',width:P+'px',height:P+'px'}); document.body.appendChild(pk);
+  const cv=document.createElement('canvas'); const px=Math.max(4,Math.floor(Math.min(aw/W,ah/H))); cv.width=W; cv.height=H; Object.assign(cv.style,{left:((P-aw)/2)+'px',top:((P-ah)/2)+'px',width:aw+'px',height:ah+'px',imageRendering:'pixelated',boxShadow:'0 8px 20px #000a'});
+  const x=cv.getContext('2d'); for(let r=0;r<H;r++) for(let c=0;c<W;c++){ const k=g.couleurs[r][c]; if(k!=='.'){ x.fillStyle=g.palette[k]; x.fillRect(c,r,1,1); } }
+  pk.appendChild(cv);
+  cellEls.forEach(row=>row.forEach(e=>e.style.visibility='hidden')); board.style.background='transparent'; board.style.border='0'; board.style.boxShadow='none';
+  await an(cv,[{transform:'scale(1)'},{transform:'scale(1.06)'}],short?200:400,{});
+  await sleep(short?100:400);
+  // 3. papier
+  const pc=g.papier.couleur, rb=g.papier.ruban, half=P/2, pat='repeating-linear-gradient(45deg,#ffffff22 0 6px,transparent 6px 14px),';
+  const quads=[[0,0,-1,-1],[half,0,1,-1],[0,half,-1,1],[half,half,1,1]].map(([l,t,dx,dy])=>{ const q=document.createElement('div'); Object.assign(q.style,{left:l+'px',top:t+'px',width:half+'px',height:half+'px',background:pat+pc,boxShadow:'inset 0 0 0 1px #0003'}); pk.appendChild(q); q.dx=dx; q.dy=dy; return q; });
+  await Promise.all(quads.map((q,i)=>{ snd(()=>setTimeout(()=>NM.sfx.noise(0.08,3000,0.1),i*150)); return an(q,[{transform:`translate(${q.dx*P}px,${q.dy*P}px) rotate(${q.dx*q.dy*25}deg)`,opacity:0},{transform:'none',opacity:1}],short?300:900,{delay:short?0:i*90}); }));
+  // 4. ruban
+  const t=P*.14, v=document.createElement('div'), h=document.createElement('div'); Object.assign(v.style,{left:(P-t)/2+'px',top:0,width:t+'px',height:P+'px',background:rb,boxShadow:'inset 0 0 0 1px #0002'}); Object.assign(h.style,{top:(P-t)/2+'px',left:0,height:t+'px',width:P+'px',background:rb,boxShadow:'inset 0 0 0 1px #0002'}); pk.append(v,h);
+  const bw=P*.34, bow=document.createElement('div'); bow.innerHTML=`<svg viewBox="0 0 60 40" width="${bw}" height="${bw*2/3}"><path d="M30 24 C8 4 2 30 18 34 C26 36 30 28 30 24Z" fill="${rb}" stroke="#0004"/><path d="M30 24 C52 4 58 30 42 34 C34 36 30 28 30 24Z" fill="${rb}" stroke="#0004"/><circle cx="30" cy="24" r="6" fill="${rb}" stroke="#0005"/></svg>`; Object.assign(bow.style,{left:(P-bw)/2+'px',top:(P/2-bw*2/3*.6)+'px'}); bow.style.opacity=0; pk.appendChild(bow);
+  snd(()=>NM.sfx.jingle());
+  await Promise.all([an(v,[{transform:'scaleY(0)'},{transform:'scaleY(1)'}],short?200:600),an(h,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],short?200:600,{delay:short?0:100})]);
+  await an(bow,[{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'scale(1.3)'},{opacity:1,transform:'scale(1)'}],short?200:500,{easing:'ease-out'});
+  // 5. étiquette puis vol
+  const tag=document.createElement('div'); tag.textContent=g.nom; Object.assign(tag.style,{right:'4%',bottom:'4%',background:'#f5f7fb',color:'#0d1b2e',font:'800 '+Math.max(11,P*.07)+'px Nunito,sans-serif',padding:'4px 9px',borderRadius:'4px',boxShadow:'0 2px 0 #0006',transform:'rotate(-6deg)',whiteSpace:'nowrap'}); tag.style.opacity=0; pk.appendChild(tag);
+  await an(tag,[{opacity:0,transform:'rotate(-6deg) scale(.4)'},{opacity:1,transform:'rotate(-6deg) scale(1)'}],short?150:300);
+  await sleep(short?200:500);
+  gifts.push({p:pc,r:rb,nom:g.nom,bonus:isBonus}); const p=$('#pile'); const ge=giftEl(gifts[gifts.length-1]); ge.style.visibility='hidden'; p.appendChild(ge);
+  const gr=ge.getBoundingClientRect(), tx=gr.left+gr.width/2-cx, ty=gr.top+gr.height/2-cy, sc=gr.width/P;
+  await an(pk,[{transform:'none'},{transform:`translate(${tx}px,${ty}px) scale(${sc})`}],short?250:700,{easing:'ease-in'});
+  pk.remove(); ge.style.visibility='visible'; ge.classList.add('pop'); setPile(); snd(()=>NM.sfx.click());
+  removeEventListener('pointerdown',skip); skipAnim=null;
+  board.style.background=board.style.border=board.style.boxShadow='';
+  if(!short) await new Promise(r=>setTimeout(r,120));
+}
+let giftIdx=0;
+function giftText(){ const a=ART[g.id]||[g.nom,0]; const t=isBonus?'Rodolphe est emballé !':a[0]+', emballé'+(a[1]?'e':'')+' !'; return t+' '+PRAISE[giftIdx++%PRAISE.length]; }
+
+/* ---------- fin ---------- */
+function stats(){ const temps=Math.round(T); let stars=1; if(temps<=540&&hintsUsed<=3) stars=3; else if(temps<=840&&hintsUsed<=8) stars=2; const score=Math.round(Math.max(0,7000-4*temps-150*hintsUsed)+100*clean); return {score,stars,temps}; }
+function finish(dbg){
+  document.querySelectorAll('.nm-overlay').forEach(o=>o.remove()); phase='done'; chronoOn=false;
+  const st=dbg?{score:5000,stars:3,temps:300}:stats();
+  saveSettings({emballage:null});
+  const ov=NM.victory(ID,st,{title:'Tous les cadeaux sont emballés !',body:'Le Lutin Emballeur a tout rangé près du traîneau. Il ne manque plus que la liste des enfants sages...<br><b style="color:#f4c95d">'+st.stars+' étoile'+(st.stars>1?'s':'')+' - '+st.score+' pts - '+fmt(st.temps)+'</b>'});
+  const row=ov.querySelector('.nm-row'); const b=document.createElement('button'); b.className='nm-btn alt'; b.textContent='Bonus : un cadeau pour Rodolphe'; b.onclick=()=>{ ov.remove(); loadGrid(0,true); }; row.insertBefore(b,row.children[1]);
+  window.__nmStats=st;
+}
+function bonusEnd(){ NM.sfx.fanfare(); const nx=NM.next(ID); NM.modal('<h2>Rodolphe est emballé !</h2><p>Son nez rouge brille à travers le papier. Merci, Père Noël !</p>',[{label:nx?'Continuer : '+nx.title:'Retour au hub',onClick:()=>nx?NM.goLevel(nx.id):NM.goHub()},{label:'Retour au hub',alt:true,onClick:()=>NM.goHub()}]); }
+NM.debugButton(()=>{ if(skipAnim){ skipAnim.on=true; skipAnim.list.slice().forEach(f=>f()); } document.querySelectorAll('.pk').forEach(e=>e.remove()); finish(true); });
+
+/* ---------- boucle : chrono, manette, inactivité ---------- */
+let last=performance.now(), padPrev={}, padRep=0;
+function loop(t){
+  const dt=Math.min(0.1,(t-last)/1000); last=t;
+  if(chronoOn&&!paused&&phase==='play'&&!document.querySelector('.nm-overlay')) T+=dt;
+  $('#chrono').textContent=isBonus?'Bonus':fmt(T);
+  if(phase==='play'&&!paused){ idleT+=dt; if(idleT>45&&!idleShown){ idleShown=true; say('Besoin d\'aide ? Les lignes avec les plus grands nombres sont les plus faciles.'); } }
+  pad(dt); updSound();
+  requestAnimationFrame(loop);
+}
+function pad(dt){
+  const gp=(navigator.getGamepads?navigator.getGamepads():[])[0]||Array.from(navigator.getGamepads?navigator.getGamepads():[]).find(Boolean); if(!gp) return;
+  const b=i=>gp.buttons[i]&&gp.buttons[i].pressed, pr=i=>b(i)&&!padPrev[i], rl=i=>!b(i)&&padPrev[i];
+  if(pr(9)){ if(pauseOv&&document.body.contains(pauseOv)) closePause(); else if(phase==='play') openPause(); }
+  if(ready()){
+    let dx=0,dy=0; const ax=gp.axes[0]||0, ay=gp.axes[1]||0;
+    if(b(14)||ax<-.5) dx=-1; else if(b(15)||ax>.5) dx=1; if(b(12)||ay<-.5) dy=-1; else if(b(13)||ay>.5) dy=1;
+    if(dx||dy){ padRep-=dt; if(padRep<=0){ padRep=padPrev.moving?0.14:0.3; padPrev.moving=true; if(!board.classList.contains('kbd')) board.classList.add('kbd'); setCur(cur.r+dy,cur.c+dx,true); if(stroke) strokeMove(cur.r,cur.c); } } else { padPrev.moving=false; padRep=0; }
+    if(pr(0)&&!stroke){ board.classList.add('kbd'); strokeBegin(cur.r,cur.c,'fill'); }
+    if(pr(1)&&!stroke){ board.classList.add('kbd'); strokeBegin(cur.r,cur.c,'cross'); }
+    if(rl(0)||rl(1)) strokeEnd();
+    if(pr(3)) useHint(); if(pr(2)) doUndo();
+  }
+  for(let i=0;i<16;i++) padPrev[i]=b(i);
+}
+
+/* ---------- démarrage ---------- */
+NM.snow({count:60,z:0});
+function startAt(i,etat,quiet){ if(etat){ T=etat.temps||0; hintsUsed=etat.indices||0; errors=etat.erreurs||0; clean=etat.propres||0; }
+  gifts=[]; for(let k=0;k<i;k++) gifts.push({p:MAIN[k].papier.couleur,r:MAIN[k].papier.ruban,nom:MAIN[k].nom}); setPile(); loadGrid(i,false);
+  if(i>0&&etat) say('On reprend à la grille '+(i+1)+' !'); else if(i===0&&!quiet) say('Allez, on commence par une étoile !'); }
+function intro(){
+  const sv=(NM.load().settings||{}).emballage; const q=/[?&]grille=(\d+)/.exec(location.search); let resume=null;
+  if(q){ const n=parseInt(q[1],10); if(n>N){ loadGrid(0,true); phase='play'; return; } startAt(Math.max(0,Math.min(N-1,n-1)),null); return; }
+  if(sv&&sv.grille>0&&sv.grille<N) resume=sv;
+  phase='intro'; startAt(0,null);
+  const btns=[{label:resume?'Reprendre à la grille '+(resume.grille+1):'Commencer',onClick:()=>{ if(resume) startAt(resume.grille,resume.etat); phase='play'; }}];
+  if(resume) btns.push({label:'Tout recommencer',alt:true,onClick:()=>{ saveSettings({emballage:null}); phase='play'; }});
+  btns.push({label:'Retour au hub',alt:true,onClick:()=>NM.goHub()});
+  phase='intro'; const ov=NM.modal('<h2>Le Grand Emballage</h2><p><b style="color:#7be3a8">Lutin Emballeur</b> : « Salut Père Noël ! Je suis le Lutin Emballeur. Le Père Fouettard a laissé tous les cadeaux tout nus ! Chaque nombre te dit combien de cases remplir d\'affilée. Allez, on commence par une étoile ! »</p><p>Clic gauche : remplir. Clic droit ou X : croix. Tactile : bouton Carré / Croix. Échap : pause.</p>',btns);
+  ov.setAttribute('role','dialog');
+  phase='intro'; const obs=new MutationObserver(()=>{ if(!document.body.contains(ov)){ obs.disconnect(); if(phase==='intro') phase='play'; } }); obs.observe(document.body,{childList:true});
+}
+intro(); requestAnimationFrame(loop);
+window.__emb={get state(){return {gi,phase,S,g,hintsUsed,errors,T};}};
+})();
+</script>
+</body>
+</html>

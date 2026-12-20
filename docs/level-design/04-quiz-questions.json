@@ -176,7 +176,7 @@
       "Une pioche en fer"
     ],
     "bonne": 3,
-    "anecdote": "Le minerai de diamant se cache profondément sous terre.",
+    "anecdote": "Le minerai de diamant se trouve surtout très bas dans le sous-sol, sous le niveau Y=16.",
     "source": "https://minecraft.wiki/w/Diamond_Ore"
   },
   {
@@ -251,7 +251,7 @@
       "Ganon"
     ],
     "bonne": 2,
-    "anecdote": "Bowser était d'abord appelé « Roi Koopa » dans la présentation du jeu.",
+    "anecdote": "À l'origine, Bowser s'appelait « King Koopa » (Roi Koopa) avant d'être rebaptisé Bowser.",
     "source": "https://en.wikipedia.org/wiki/Super_Mario_Bros."
   },
   {
@@ -401,7 +401,7 @@
       "Violet"
     ],
     "bonne": 3,
-    "anecdote": "Les créateurs l'avaient d'abord prévu vert, avant de le repeindre en violet.",
+    "anecdote": "Spyro devait d'abord être vert, mais l'équipe craignait qu'il se confonde avec l'herbe.",
     "source": "https://en.wikipedia.org/wiki/Spyro_the_Dragon_(video_game)"
   },
   {
@@ -800,7 +800,7 @@
     "franchise": "Final Fantasy",
     "question": "Selon le compositeur Nobuo Uematsu, pourquoi le premier jeu s'appelle-t-il « Final » Fantasy ?",
     "choix": [
-      "Square, au bord de la faillite, pensait que ce serait peut-être son dernier jeu",
+      "Square, au bord de la faillite, craignait que ce soit son dernier jeu",
       "Il devait être le dernier jeu sorti sur la Famicom",
       "Square voulait imiter le titre d'un film de science-fiction",
       "Il devait être le dernier jeu d'une série de Nintendo"
@@ -851,7 +851,7 @@
       "Ditto"
     ],
     "bonne": 2,
-    "anecdote": "Nintendo avait même mis en garde contre le risque d'abîmer sa sauvegarde en le rencontrant.",
+    "anecdote": "Le magazine Nintendo Power avait prévenu en 1999 que le croiser pouvait effacer ta sauvegarde ou perturber l'affichage.",
     "source": "https://en.wikipedia.org/wiki/MissingNo."
   }
 ]

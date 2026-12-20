@@ -63,3 +63,12 @@ Les modèles du chapitre 6 sont générés par des scripts Blender (`tools/blend
 ```
 
 Ce format correspond directement au tampon de sommets de `ciel-libre.html` (position, normale, couleur, triangles à facettes).
+
+### Modèles produits (Blender 5.3, `tools/blender/build_models.py`)
+
+`traineau`, `renne`, `rodolphe`, `pere-noel`, `maison-a`, `maison-b`, `maison-c`, `immeuble`, `eglise`, `sapin`, `sapin-geant`, `cadeau`, `lampadaire`.
+
+- Repère du jeu : +Y en haut, l'avant du modèle regarde -Z, unité = mètre, origine au sol.
+- `data` : triangles normaux. `glow` (facultatif) : second tampon de triangles lumineux (fenêtres, lanternes, étoile, nez de Rodolphe) à dessiner avec une émission forte (`uEmit` ≈ 1).
+- `anchors` : points locaux utiles. `cheminee` = centre de la bouche de cheminée des bâtiments ; `siege`, `attelage`, `lancer` pour le traîneau ; `harnais` pour les rennes.
+- Aperçu : `tools/model-viewer.html` (servir le dépôt en HTTP local), capture dans `docs/images/modeles-blender.png`.

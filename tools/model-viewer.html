@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Noël Momo - visionneuse de modèles</title>
+<style>html,body{margin:0;background:#0d1b2e;color:#fff;font:13px system-ui}canvas{display:block;width:100vw;height:100vh}#l{position:fixed;left:8px;top:6px}</style></head>
+<body><div id="l">Visionneuse des modèles Blender (assets/models). Glisser pour tourner.</div><canvas id="c"></canvas>
+<script>
+'use strict';
+const NAMES=['traineau','renne','rodolphe','pere-noel','cadeau','lampadaire','sapin','maison-a','maison-b','maison-c','eglise','immeuble','sapin-geant'];
+const cv=document.getElementById('c'),gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o;}
+const pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec3 p,n,c;uniform mat4 VP;uniform vec3 off;uniform float s;varying vec3 vn,vc;void main(){vn=n;vc=c;gl_Position=VP*vec4(p*s+off,1.);}'));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 vn,vc;uniform float e;void main(){vec3 L=normalize(vec3(.45,.72,.35));float d=max(dot(normalize(vn),L),0.);vec3 a=mix(vec3(.3,.28,.26),vec3(.52,.6,.74),vn.y*.5+.5);gl_FragColor=vec4(mix(vc*(a+d*.85),vc,e),1.);}'));
+gl.linkProgram(pr);gl.useProgram(pr);
+const U=n=>gl.getUniformLocation(pr,n),A=n=>gl.getAttribLocation(pr,n);
+function dec(b64){const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Float32Array(u.buffer);}
+function buf(f){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);return {b,n:f.length/9};}
+const models=[];let yaw=0.6,ready=false;
+Promise.all(NAMES.map(n=>fetch('../assets/models/'+n+'.json').then(r=>r.json()))).then(ds=>{
+  ds.forEach((d,i)=>{const sz=Math.max(...d.bounds.max.map((v,k)=>v-d.bounds.min[k]));
+    models.push({d,base:buf(dec(d.data)),glow:d.glow?buf(dec(d.glow.data)):null,s:2.2/sz,col:i%5,row:Math.floor(i/5)});});
+  ready=true;window.__ready=true;draw();});
+function persp(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
+function mul(a,b){const o=new Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;}
+function look(e,t){const f=norm(sub(t,e)),r=norm(cross(f,[0,1,0])),u=cross(r,f);return [r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1];}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);};
+function bind(m){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);for(const [nm,o] of [['p',0],['n',12],['c',24]]){gl.enableVertexAttribArray(A(nm));gl.vertexAttribPointer(A(nm),3,gl.FLOAT,false,36,o);}}
+function draw(){
+  cv.width=innerWidth;cv.height=innerHeight;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.05,.1,.18,1);gl.clear(16640);gl.enable(gl.DEPTH_TEST);
+  const VP=mul(persp(0.7,cv.width/cv.height,.1,200),look([6+Math.sin(yaw)*14,9,-4+Math.cos(yaw)*14],[6,0.5,-4]));
+  gl.uniformMatrix4fv(U('VP'),false,new Float32Array(VP));
+  for(const m of models){const off=[m.col*3,0,-m.row*3.2];gl.uniform3fv(U('off'),off);gl.uniform1f(U('s'),m.s);
+    gl.uniform1f(U('e'),0);bind(m.base);gl.drawArrays(gl.TRIANGLES,0,m.base.n);
+    if(m.glow){gl.uniform1f(U('e'),1);bind(m.glow);gl.drawArrays(gl.TRIANGLES,0,m.glow.n);}}
+}
+let drag=null;cv.onpointerdown=e=>drag=e.clientX;onpointerup=()=>drag=null;onpointermove=e=>{if(drag!==null){yaw+=(e.clientX-drag)*0.01;drag=e.clientX;if(ready)draw();}};onresize=()=>ready&&draw();
+window.setYaw=v=>{yaw=v;draw();};
+</script></body></html>

@@ -2,7 +2,7 @@
 'use strict';
 const PLATES = { '^': { x: 66, y: 40, f: 523, col: '#d7263d' }, '>': { x: 69, y: 42, f: 659, col: '#f4c95d' }, 'v': { x: 66, y: 44, f: 784, col: '#2fb36f' }, '<': { x: 63, y: 42, f: 880, col: '#4aa3ff' } };
 const SEQS = [['^', '>', 'v'], ['<', '^', '>', '^'], ['v', '<', '^', '>', '<']];
-const COMPL = ['Quelle ramure magnifique !', 'Votre pelage brille comme la neige !', 'Un vrai prince de la forêt !'];
+const COMPL = ['Quelle ramure magnifique !', 'Ton pelage brille comme la neige !', 'Un vrai prince de la forêt !'];
 const RODO_PTS = [[44, 7], [32, 7], [52, 6], [48, 11], [40, 10]];
 const setDir = (r, dx, dy) => { if (Math.abs(dx) > Math.abs(dy)) r.dir = dx < 0 ? 2 : 3; else if (dy) r.dir = dy < 0 ? 1 : 0; };
 function nearestWalk(tx, ty) { for (let k = 0; k < 5; k++) for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) if (walk(tx + dx, ty + dy)) return { x: tx + dx, y: ty + dy }; return { x: tx, y: ty }; }

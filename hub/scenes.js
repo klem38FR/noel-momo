@@ -42,8 +42,8 @@ window.HubText = (function () {
       ['noel', `Merci ! Allons atteler les rennes au traîneau... Mais l'enclos est vide !`],
       ['mere', `La barrière est grande ouverte. Le Père Fouettard s'est vengé encore une fois.`],
       ['lutin', `Les neuf rennes sont partis dans la forêt. Tornade, Danseur, Furie, Fringant, Comète, Cupidon, Éclair, Tonnerre... et Rodolphe.`],
-      ['noel', `Suivons les empreintes ! Rodolphe nous guidera avec son nez rouge.`],
-      ['rodolphe', `*Prrr ! Prrr !* (Il a l'air très content de servir de lampe.)`]
+      ['noel', `Suivons les empreintes ! Et si on entend un *Prrr* dans le brouillard, c'est Rodolphe.`],
+      ['lutin', `On voit déjà une petite lumière rouge clignoter tout au nord, dans le brouillard...`]
     ] },
     'interlude-6': { before: '06-tournee', icon: 6, lines: [
       ['mere', `Les neuf rennes sont là, le traîneau est chargé, la liste est dans ta poche. Il est presque minuit.`],

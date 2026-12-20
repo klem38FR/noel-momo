@@ -5,10 +5,10 @@
   const KEY = 'noel-momo-v1';
   const CHAPTERS = [
     { id: '01-tennis',   n: 1, title: 'Le Défi du Père Fouettard',     sub: 'Un set de tennis pour sauver Noël' },
-    { id: '02-atelier',  n: 2, title: "L'Atelier sens dessus dessous", sub: 'Récupérez les cadeaux éparpillés' },
-    { id: '03-emballage',n: 3, title: 'Le Grand Emballage',            sub: 'Picross : emballez chaque cadeau' },
+    { id: '02-atelier',  n: 2, title: "L'Atelier sens dessus dessous", sub: 'Récupère les cadeaux éparpillés' },
+    { id: '03-emballage',n: 3, title: 'Le Grand Emballage',            sub: 'Picross : emballe chaque cadeau' },
     { id: '04-quiz',     n: 4, title: 'Le Coffre du Lutin Archiviste', sub: 'Quiz jeux vidéo : la liste des enfants sages' },
-    { id: '05-rennes',   n: 5, title: 'La Traque des Rennes',          sub: 'Retrouvez les neuf rennes dans la forêt' },
+    { id: '05-rennes',   n: 5, title: 'La Traque des Rennes',          sub: 'Retrouve les neuf rennes dans la forêt' },
     { id: '06-tournee',  n: 6, title: 'La Tournée',                    sub: 'En traîneau au-dessus de la ville' },
   ];
   const defaults = () => ({ done: {}, muted: false, settings: {} });
@@ -31,13 +31,19 @@
     complete(id, stats) {
       const prev = data.done[id];
       const s = Object.assign({ at: Date.now() }, stats || {});
-      if (prev && prev.score != null && s.score != null && prev.score > s.score) s.score = prev.score;
+      if (prev) {
+        if (prev.score != null && s.score != null && prev.score > s.score) s.score = prev.score;
+        if (prev.stars != null && s.stars != null && prev.stars > s.stars) s.stars = prev.stars;
+        if (prev.temps != null && s.temps != null && prev.temps < s.temps) s.temps = prev.temps;
+      }
       data.done[id] = s; NM.save();
       try { window.dispatchEvent(new CustomEvent('nm:complete', { detail: { id, stats: s } })); } catch (e) {}
       return s;
     },
     next(id) { const i = CHAPTERS.findIndex(c => c.id === id); return CHAPTERS[i + 1] || null; },
     goHub() { location.href = root + 'index.html'; },
+    /* Chapitre suivant : passe par le hub pour jouer l'interlude avant de lancer le chapitre. */
+    goNext(id) { location.href = root + 'index.html?play=' + encodeURIComponent(id) + (NM.debug ? '&debug=1' : ''); },
     goLevel(id) { location.href = root + 'levels/' + id + '/index.html' + (NM.debug ? '?debug=1' : ''); },
     setMuted(m) { data.muted = !!m; NM.save(); if (NM.sfx._g) NM.sfx._g.gain.value = m ? 0 : 0.6; },
     toggleMute() { NM.setMuted(!data.muted); return data.muted; },
@@ -103,7 +109,7 @@
       NM.complete(id, stats); NM.sfx.fanfare();
       const nx = NM.next(id);
       const btns = nx
-        ? [{ label: 'Continuer : ' + nx.title, onClick: () => NM.goLevel(nx.id) }, { label: 'Retour au hub', alt: true, onClick: () => NM.goHub() }]
+        ? [{ label: 'Continuer : ' + nx.title, onClick: () => NM.goNext(nx.id) }, { label: 'Retour au hub', alt: true, onClick: () => NM.goHub() }]
         : [{ label: 'Retour au hub', onClick: () => NM.goHub() }];
       return NM.modal('<h2>' + (text && text.title || 'Bravo !') + '</h2><p>' + (text && text.body || '') + '</p>', btns);
     },
@@ -115,7 +121,7 @@
       b.onclick = onFinish; document.body.appendChild(b);
     },
   };
-  addEventListener('keydown', e => { if (e.code === 'KeyM' && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) NM.toggleMute(); });
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) NM.toggleMute(); });
   addEventListener('pointerdown', () => NM.sfx.ctx(), { once: true });
   addEventListener('keydown', () => NM.sfx.ctx(), { once: true });
   window.NM = NM;

@@ -771,7 +771,7 @@ function onBounce() {
     } else {
       const tol = C.R + ghost;
       const inC = Math.sign(b.y) === recv && Math.abs(b.y) <= C.bl + tol && Math.abs(b.x) <= C.hw + tol;
-      if (!inC) return endPoint(recv, (b.netBlocked || Math.sign(b.y) !== recv) ? 'Filet' : 'Faute', hitter === -1 ? 'Votre balle est dehors' : 'Balle dehors');
+      if (!inC) return endPoint(recv, (b.netBlocked || Math.sign(b.y) !== recv) ? 'Filet' : 'Faute', hitter === -1 ? 'Ta balle est dehors' : 'Balle dehors');
       if (ghost && (Math.abs(b.y) > C.bl + C.R || Math.abs(b.x) > C.hw + C.R)) floatText(b.x, b.y, 0.6, 'Coup de pouce du lutin', '#f4c95d');
     }
     if (b.special && b.lastHitBy === -1) spawnDust(b.x, b.y, 16, { col: '#f5f7fb', lifeMul: 1.5 });
@@ -928,7 +928,7 @@ function tutoRender(force) {
   el._k = key;
   const S = TUTO_STEPS[T.step], L = tutoLabels();
   const txt = (T.step === 4 && T.sub === 'b' ? S.x2 : S.x).replace(/\{(\w+)\}/g, (m, k) => L[k] || m);
-  el.innerHTML = '<span class="pill">Étape ' + T.step + '/6</span><b>' + esc(S.t) + '</b><p>' + esc(txt) + '</p>';
+  el.innerHTML = '<span class="pill">Étape ' + T.step + '/6</span><b>' + esc(S.t) + '</b><p>' + esc(txt) + '</p><small style="opacity:.7">Déjà une pro ? Échap puis « Passer le tutoriel ».</small>';
   el.hidden = false; el.classList.remove('pulse');
 }
 function tutoNext() {
@@ -1611,10 +1611,10 @@ const Screens = {
       <div class="ctrl-wrap"><table class="ctrl"><thead><tr><th>Action</th><th>Clavier + souris</th><th>Clavier seul</th><th>Manette</th></tr></thead><tbody>
       ${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <div class="cards">
-        <div class="card"><span class="rar">Frapper</span><p>Appuyez sur un coup <b>avant</b> que la balle arrive : vous frappez automatiquement quand elle passe à portée. Maintenez pour charger (plus de puissance, mais vous ralentissez). Appuyez au dernier moment, bien placé, pour un timing <b>parfait</b>.</p></div>
-        <div class="card"><span class="rar">Servir</span><p>Un premier appui lance la balle, un second la frappe. Frappez près du sommet du lancer. Frappe = service à plat, Lob = lifté (plus sûr), Slice = slicé.</p></div>
-        <div class="card"><span class="rar">Magie</span><p>Chaque frappe remplit la jauge de Magie. Pleine, elle permet la Boule de neige : un coup très rapide que le Père Fouettard lit mal. Les balles dehors de l'adversaire : laissez-les rebondir !</p></div>
-        <div class="card"><span class="rar">L'équipement du Père Noël</span><ul><li>Bonne étoile : la bande du filet est toujours pour vous.</li><li>Coup de pouce du lutin : les balles à 12 cm de la ligne sont bonnes.</li><li>Second souffle : chaque point rend du Souffle et de la Magie.</li><li>Chocolat chaud : après chaque jeu, Souffle plein et un peu de Magie.</li><li>Cadeau de bienvenue : retours de service plus puissants.</li></ul></div>
+        <div class="card"><span class="rar">Frapper</span><p>Appuie sur un coup <b>avant</b> que la balle arrive : tu frappes automatiquement quand elle passe à portée. Maintiens pour charger (plus de puissance, mais tu ralentis). Appuie au dernier moment, bien placé, pour un timing <b>parfait</b>.</p></div>
+        <div class="card"><span class="rar">Servir</span><p>Un premier appui lance la balle, un second la frappe. Frappe près du sommet du lancer. Frappe = service à plat, Lob = lifté (plus sûr), Slice = slicé.</p></div>
+        <div class="card"><span class="rar">Magie</span><p>Chaque frappe remplit la jauge de Magie. Pleine, elle permet la Boule de neige : un coup très rapide que le Père Fouettard lit mal. Les balles dehors de l'adversaire : laisse-les rebondir !</p></div>
+        <div class="card"><span class="rar">L'équipement du Père Noël</span><ul><li>Bonne étoile : la bande du filet est toujours pour toi.</li><li>Coup de pouce du lutin : les balles à 12 cm de la ligne sont bonnes.</li><li>Second souffle : chaque point rend du Souffle et de la Magie.</li><li>Chocolat chaud : après chaque jeu, Souffle plein et un peu de Magie.</li><li>Cadeau de bienvenue : retours de service plus puissants.</li></ul></div>
       </div>
       <div class="row-btns"><button class="btn" data-act="back" data-to="${d.from || 'title'}" data-back>Retour</button></div></div>`;
   },
@@ -1629,7 +1629,7 @@ const Screens = {
       <button class="btn" data-act="hub">Retour au hub</button></div></div>`;
   },
   confirmRestart() {
-    return `<div class="wrap" style="max-width:480px"><h2>Recommencer le set&nbsp;?</h2><p class="lead">Le score repart à 0–0. Votre progression du hub n'est pas touchée.</p>
+    return `<div class="wrap" style="max-width:480px"><h2>Recommencer le set&nbsp;?</h2><p class="lead">Le score repart à 0–0. Ta progression du hub n'est pas touchée.</p>
       <div class="row-btns"><button class="btn" data-act="restartYes">Recommencer</button><button class="btn primary" data-act="back" data-to="pause" data-back data-default>Continuer à jouer</button></div></div>`;
   },
   cine(d) {

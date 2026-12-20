@@ -126,3 +126,15 @@ body.contrast #village,body.contrast #garland{opacity:.5}
   .detail{min-height:150px}
   .decor{top:70px;width:min(30vh,60vw);height:min(30vh,60vw)}
 }
+/* écrans bas (mobile en paysage) : tout le menu titre tient sans défilement */
+@media (max-height:520px){
+  #title{padding-top:10px}
+  h1{font-size:clamp(40px,14vh,72px)}
+  .sub{margin:.2rem 0 8px;font-size:1rem}
+  #menu{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:8px;justify-content:center}
+  .big{min-height:44px;width:100%;font-size:1.05rem}
+  .tip{margin-top:8px}
+  #map{padding-top:6px}
+  .track{--R:30px;margin:6px 0 4px}
+  .node{padding-top:30px}
+}

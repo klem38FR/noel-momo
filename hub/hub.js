@@ -418,7 +418,14 @@
       show('title');
       const extra = NM.snow({ count: 200, z: 1 }); setTimeout(() => extra.stop(), 5000);
       playScene('epilogue', false, () => showRecap());
-    } else show('title', '#b-main');
+    } else {
+      show('title', '#b-main');
+      const play = new URLSearchParams(location.search).get('play');
+      if (play && NM.CHAPTERS.some(c => c.id === play) && NM.isUnlocked(play)) {
+        history.replaceState(null, '', location.pathname + (NM.debug ? '?debug=1' : ''));
+        lancer(play);
+      }
+    }
   }
   addEventListener('pageshow', e => { if (e.persisted) refreshTitle(); });
   addEventListener('nm:complete', () => refreshTitle());

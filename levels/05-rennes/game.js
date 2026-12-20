@@ -24,10 +24,10 @@ G.pickups = [{ id: 'lanterne', x: MARK.l.x, y: MARK.l.y, text: 'Tu prends la lan
 
 /* panneaux / lutins / décors interactifs */
 const SIGNS = {
-  '22,14': ['P7', 'Des empreintes de sabots mènent vers le nord-ouest. Ne vous trompez pas de piste !', [10, 6]],
+  '22,14': ['P7', 'Des empreintes de sabots mènent vers le nord-ouest. Ne te trompe pas de piste !', [10, 6]],
   '38,15': ['P6', 'Nord : le brouillard est épais. On n\'y voit même pas son nez... sauf un.', [44, 7]],
   '30,24': ['P5', 'Petits coeurs dans les sapins... suivez-les à travers le bois.', [41, 19]],
-  '26,30': ['P3', 'Grotte de l\'ouest. Danger : mauvaise humeur. Prévoyez une lanterne.', [11, 17]],
+  '26,30': ['P3', 'Grotte de l\'ouest. Danger : mauvaise humeur. Prévois une lanterne.', [11, 17]],
   '60,35': ['P4', 'Attention : bêtes jumelles au sommet de la colline. Elles n\'écoutent qu\'un grelot.', [66, 17]],
   '41,38': ['P2', 'Sud-est : une clairière où quatre dalles chantent. Quelqu\'un y danse chaque nuit.', [66, 42]],
   '37,43': ['P1', 'Village du Pôle. Enclos : ici. Rennes trouvés : ramenez-les ! Sentiers : lac et grotte à l\'ouest, colline à l\'est, bois et brouillard au nord.', null],

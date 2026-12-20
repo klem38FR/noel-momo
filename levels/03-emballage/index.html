@@ -420,7 +420,7 @@ function finish(dbg){
   const row=ov.querySelector('.nm-row'); const b=document.createElement('button'); b.className='nm-btn alt'; b.textContent='Bonus : un cadeau pour Rodolphe'; b.onclick=()=>{ ov.remove(); loadGrid(0,true); }; row.insertBefore(b,row.children[1]);
   window.__nmStats=st;
 }
-function bonusEnd(){ NM.sfx.fanfare(); const nx=NM.next(ID); NM.modal('<h2>Rodolphe est emballé !</h2><p>Son nez rouge brille à travers le papier. Merci, Père Noël !</p>',[{label:nx?'Continuer : '+nx.title:'Retour au hub',onClick:()=>nx?NM.goLevel(nx.id):NM.goHub()},{label:'Retour au hub',alt:true,onClick:()=>NM.goHub()}]); }
+function bonusEnd(){ NM.sfx.fanfare(); const nx=NM.next(ID); NM.modal('<h2>Rodolphe est emballé !</h2><p>Son nez rouge brille à travers le papier. Merci, Père Noël !</p>',[{label:nx?'Continuer : '+nx.title:'Retour au hub',onClick:()=>nx?NM.goNext(nx.id):NM.goHub()},{label:'Retour au hub',alt:true,onClick:()=>NM.goHub()}]); }
 NM.debugButton(()=>{ if(skipAnim){ skipAnim.on=true; skipAnim.list.slice().forEach(f=>f()); } document.querySelectorAll('.pk').forEach(e=>e.remove()); finish(true); });
 
 /* ---------- boucle : chrono, manette, inactivité ---------- */

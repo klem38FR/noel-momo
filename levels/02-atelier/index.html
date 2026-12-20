@@ -49,7 +49,7 @@ const qs = new URLSearchParams(location.search);
 /* ------------------------------ Méta niveaux ------------------------------ */
 const LV = [
   { name: "L'Entrepôt", theme: 0, gifts: 5, candies: 24, par: 80, title: 'Retrouve les 5 cadeaux',
-    words: ["Cher Père Noël, j'ai un peu rangé ton entrepôt. Bonne chance pour retrouver quoi que ce soit !", "Les soldats de plomb sont très disciplinés. Ils marchent droit. Pas toi."],
+    words: ["Cher Père Noël, j'ai un peu rangé ton entrepôt. Bonne chance pour retrouver quoi que ce soit !", "Les soldats de plomb sont très disciplinés. Ils marchent droit. Toi, tu sautilles."],
     end: 'Bah… tu as trouvé la porte.', movers: [] },
   { name: 'La Chaîne de montage', theme: 1, gifts: 6, candies: 24, par: 100, title: '6 cadeaux à rattraper',
     words: ['La chaîne de montage tourne à l\'envers. Tes cadeaux aussi.', 'Les casse-noix ont du caractère : ils lancent des noisettes quand on les regarde.'],
@@ -57,7 +57,7 @@ const LV = [
     movers: [{ c: 103, r: 15, o: 'h', range: 9, speed: 64 }] },
   { name: 'La Salle des jouets', theme: 2, gifts: 6, candies: 20, par: 110, title: '6 cadeaux, attention aux biscuits',
     words: ['Les jouets s\'ennuyaient. Je leur ai donné des idées.', 'Les biscuits de la fosse sont délicieux. Mais pas très solides.'],
-    end: 'Mes jouets te détestent. Moi aussi.',
+    end: 'Mes jouets sont un peu fâchés. Moi aussi... enfin, un tout petit peu.',
     movers: [{ c: 73, r: 15, o: 'v', range: 8, speed: 80 }] },
   { name: "Le Toit de l'atelier", theme: 3, gifts: 7, candies: 20, par: 130, title: '7 cadeaux avant le grand départ',
     words: ['Le toit est glissant. Je ne dis pas ça pour ton bien.', 'Tu n\'as quand même pas cru que ce serait aussi facile ?'],

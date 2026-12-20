@@ -8,7 +8,7 @@ const TEXTS={
   momoToast:'Quota atteint ! La maison de Momo t\'attend avec un cadeau doré.',
   endCards:[
     'Dans toute la ville, des fenêtres s\'allument. Les enfants dorment encore, mais les cheminées chantent.',
-    'Le Père Fouettard, perché sur une colline, regarde passer le traîneau. Pour la première fois de l\'année, il sourit un tout petit peu.',
+    'Derrière toi, le Père Fouettard serre le sac de cadeaux contre lui. Pour la première fois de l\'année, il sourit un tout petit peu.',
     'Rodolphe ralentit. Les neuf rennes soufflent des nuages de buée. Le Père Noël s\'étire : « Ho ho ho ! Tout est livré. »',
     null, // carte Momo (voir ci-dessous)
     'Au Pôle Nord, les lutins ont préparé le chocolat chaud. Le traîneau tourne, le soleil se lève sur les glaces.',
@@ -271,7 +271,7 @@ function momoNear(){
 }
 function throwGift(){
   const special=momoNear();
-  if(!special&&game.ammo<=0){addMsg('Plus de cadeaux !','Cherche un nuage magique ou le sapin',1.6,'#ffb0a0');const s=sfx();if(s)s.click();return false;}
+  if(!special&&game.ammo<=0){if(game.msgs&&game.msgs.some(m=>m.txt==='Plus de cadeaux !'))return false;addMsg('Plus de cadeaux !','Cherche un nuage magique ou le sapin',1.6,'#ffb0a0');const s=sfx();if(s)s.click();return false;}
   const sp=giftSpawn();
   const cols=[[1.0,0.35,0.35],[0.35,0.9,0.5],[0.4,0.6,1.0],[1.0,0.85,0.35],[0.9,0.5,1.0]];
   gifts.push({p:sp.p,v:sp.v,prev:[...sp.p],state:'fall',age:0,tint:special?[1.7,1.2,0.35]:cols[game.throws%cols.length],spin:Math.random()*6,special,bounces:0,fade:3});

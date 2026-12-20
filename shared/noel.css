@@ -1,0 +1,15 @@
+@import url('https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap');
+:root{
+  --nuit:#0d1b2e; --nuit-2:#16294a; --ligne:#2c4570;
+  --rouge:#d7263d; --vert:#1f7a4d; --or:#f4c95d; --neige:#f5f7fb; --bois:#8a5a3b; --gris:#a9b8cf;
+  --f-titre:"Mountains of Christmas","Georgia",serif; --f-texte:"Nunito","Segoe UI",system-ui,sans-serif;
+}
+.nm-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(5,12,24,.6);backdrop-filter:blur(2px);padding:16px;box-sizing:border-box}
+.nm-panel{background:linear-gradient(180deg,var(--nuit-2),var(--nuit));color:var(--neige);border:2px solid var(--or);border-radius:16px;padding:24px 28px;max-width:560px;width:100%;box-shadow:0 20px 60px #000a;font-family:var(--f-texte);text-align:center;box-sizing:border-box;max-height:100%;overflow:auto}
+.nm-panel h2{font-family:var(--f-titre);color:var(--or);font-size:40px;margin:0 0 8px;line-height:1}
+.nm-panel p{color:var(--gris);line-height:1.5}
+.nm-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.nm-btn{font:800 16px var(--f-texte);color:var(--nuit);background:var(--or);border:0;border-radius:10px;padding:11px 18px;cursor:pointer}
+.nm-btn.alt{background:var(--nuit-2);color:var(--neige);border:1px solid var(--ligne)}
+.nm-btn:hover{filter:brightness(1.08)}
+.nm-btn:focus-visible{outline:3px solid var(--neige);outline-offset:2px}

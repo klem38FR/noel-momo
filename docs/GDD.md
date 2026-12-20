@@ -1,0 +1,65 @@
+# Noël Momo - Game Design Document
+
+## Vision
+
+Un jeu web d'ambiance Noël, en français, jouable dans un navigateur (clavier + souris, manette, tactile quand c'est raisonnable). Durée cible : **40 minutes à 1 heure** pour une première partie complète. Ton : chaleureux, drôle, familial ; difficulté progressive mais jamais punitive (pas de game over définitif : on recommence le niveau, on garde sa progression).
+
+## Histoire
+
+La veille de Noël, le **Père Fouettard** débarque au Pôle Nord, jaloux. Il défie le **Père Noël** au tennis : s'il gagne, Noël est annulé. Le Père Noël l'emporte... mais le mauvais perdant a eu le temps de tout saboter :
+
+- il a éparpillé les cadeaux dans l'atelier ;
+- les cadeaux récupérés ne sont pas emballés ;
+- il a caché la **liste des enfants sages** derrière le coffre-fort du Lutin Archiviste, protégé par un quiz de jeux vidéo ;
+- il a ouvert l'enclos des **rennes**, qui se sont dispersés dans la forêt.
+
+Une fois tout réparé, le Père Noël s'envole avec son traîneau et lance les cadeaux dans les cheminées de la ville endormie.
+
+## Structure et budget de temps
+
+| # | Chapitre | Dossier | Gameplay | Base technique | Durée cible |
+|---|---|---|---|---|---|
+| 1 | Le Défi du Père Fouettard | `levels/01-tennis/` | Tennis (1 set) | `reference/balle-de-break.html` | 8-10 min |
+| 2 | L'Atelier sens dessus dessous | `levels/02-atelier/` | Plateformer 2D, collecte de cadeaux | Canvas 2D, nouveau | 8-10 min |
+| 3 | Le Grand Emballage | `levels/03-emballage/` | Picross (nonogrammes) | DOM ou Canvas, nouveau | 7-9 min |
+| 4 | Le Coffre du Lutin Archiviste | `levels/04-quiz/` | Quiz jeux vidéo (4 paliers) | DOM, nouveau | 6-8 min |
+| 5 | La Traque des Rennes | `levels/05-rennes/` | Exploration top-down dans la forêt enneigée | Canvas 2D, nouveau | 6-8 min |
+| 6 | La Tournée | `levels/06-tournee/` | Vol du traîneau en 3D, lancer de cadeaux dans les cheminées | `reference/ciel-libre.html` + modèles Blender | 8-10 min |
+
+Total visé : 43 à 55 minutes.
+
+Le hub (`index.html`) raconte l'histoire, affiche la carte de progression et lance les chapitres dans l'ordre. Un chapitre terminé débloque le suivant ; on peut rejouer les chapitres déjà débloqués.
+
+## Direction artistique
+
+- Palette commune (voir `shared/noel.css`) : nuit bleu profond `#0d1b2e`, rouge Noël `#d7263d`, vert sapin `#1f7a4d`, or `#f4c95d`, neige `#f5f7fb`, bois `#8a5a3b`.
+- Typographies : `Mountains of Christmas` (titres) et `Nunito` (texte), via Google Fonts, avec repli système.
+- Personnages récurrents : Père Noël (rouge et blanc), Père Fouettard (manteau noir et brun, barbe noire, fouet de brindilles), lutins (vert), rennes (brun, Rodolphe au nez rouge).
+- Les 9 rennes (noms français) : Tornade, Danseur, Furie, Fringant, Comète, Cupidon, Éclair, Tonnerre et Rodolphe.
+- Neige qui tombe en surimpression sur les écrans de menu (`NM.snow()`).
+
+## Conventions techniques (obligatoires pour chaque chapitre)
+
+- Chaque chapitre est **une page autonome** `levels/NN-nom/index.html` (HTML + CSS + JS dans le fichier, ou fichiers locaux à côté). Aucun build, aucune dépendance npm, aucun CDN en dehors de Google Fonts.
+- Chaque page charge `../../shared/noel.css` et `../../shared/core.js`, qui exposent l'objet global `NM`.
+- À la fin du chapitre réussi : `NM.complete('NN-nom', { score, stars, temps })` puis bouton « Continuer » qui appelle `NM.goHub()`.
+- Un bouton/touche « Retour au hub » est toujours disponible (pause).
+- Texte du jeu **en français**. Touches lues par `e.code` (fonctionne en AZERTY et QWERTY) ; afficher les deux libellés quand c'est utile (ZQSD / WASD).
+- Manette prise en charge via l'API Gamepad quand le gameplay s'y prête.
+- Le son est synthétisé avec WebAudio (`NM.sfx.*`), coupable avec la touche M ; préférence enregistrée.
+- Sauvegarde dans `localStorage` sous la clé `noel-momo-v1` uniquement via `NM.save` / `NM.load`, entourée de try/catch.
+- Mode test : `?debug=1` dans l'URL affiche un bouton « Terminer le niveau » pour les tests automatisés.
+- Le jeu doit tourner à 60 i/s sur un portable moyen, et s'adapter à toute taille de fenêtre.
+
+## Modèles 3D
+
+Les modèles du chapitre 6 sont générés par des scripts Blender (`tools/blender/`) et exportés au format JSON maison `assets/models/<nom>.json` :
+
+```json
+{ "name": "traineau", "vertexCount": 1234, "stride": 9,
+  "layout": "x y z nx ny nz r g b (float32, little-endian)",
+  "bounds": { "min": [..], "max": [..] },
+  "data": "<base64 d'un Float32Array>" }
+```
+
+Ce format correspond directement au tampon de sommets de `ciel-libre.html` (position, normale, couleur, triangles à facettes).

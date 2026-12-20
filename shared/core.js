@@ -102,9 +102,10 @@
     victory(id, stats, text) {
       NM.complete(id, stats); NM.sfx.fanfare();
       const nx = NM.next(id);
-      return NM.modal('<h2>' + (text && text.title || 'Bravo !') + '</h2><p>' + (text && text.body || '') + '</p>',
-        [{ label: nx ? 'Continuer : ' + nx.title : 'Retour au hub', onClick: () => nx ? NM.goLevel(nx.id) : NM.goHub() },
-         { label: 'Retour au hub', alt: true, onClick: () => NM.goHub() }]);
+      const btns = nx
+        ? [{ label: 'Continuer : ' + nx.title, onClick: () => NM.goLevel(nx.id) }, { label: 'Retour au hub', alt: true, onClick: () => NM.goHub() }]
+        : [{ label: 'Retour au hub', onClick: () => NM.goHub() }];
+      return NM.modal('<h2>' + (text && text.title || 'Bravo !') + '</h2><p>' + (text && text.body || '') + '</p>', btns);
     },
     /* Bouton de test (?debug=1) pour terminer instantanément le niveau. */
     debugButton(onFinish) {

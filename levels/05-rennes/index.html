@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>La Traque des Rennes - Noël Momo</title>
+<link rel="stylesheet" href="../../shared/noel.css">
+<style>
+html,body{margin:0;height:100%;background:#0d1b2e;overflow:hidden;font-family:var(--f-texte);-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#pauseBtn{position:fixed;top:6px;right:6px;width:44px;height:44px;border-radius:12px;border:2px solid var(--or);background:rgba(13,27,46,.85);color:var(--or);font:800 22px var(--f-texte);cursor:pointer;z-index:20}
+#touch{display:none}
+body.touch #touch{display:block}
+#joy{position:fixed;left:18px;bottom:18px;width:130px;height:130px;border-radius:50%;background:rgba(245,247,251,.14);border:2px solid rgba(245,247,251,.4);z-index:20;touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:rgba(244,201,93,.65);border:2px solid #f4c95d}
+.tb{position:fixed;z-index:20;border-radius:50%;border:2px solid var(--or);background:rgba(13,27,46,.75);color:var(--neige);font:800 20px var(--f-texte);display:flex;align-items:center;justify-content:center;touch-action:none}
+#tbA{right:18px;bottom:30px;width:74px;height:74px;background:rgba(215,38,61,.8)}
+#tbB{right:104px;bottom:18px;width:60px;height:60px}
+#tbF{right:18px;bottom:116px;width:56px;height:56px;font-size:12px;border-radius:14px}
+#tbC{right:84px;bottom:92px;width:56px;height:56px;font-size:12px;border-radius:14px}
+body.debug #tbA{bottom:70px}body.debug #tbB{bottom:58px}body.debug #tbF{bottom:156px}body.debug #tbC{bottom:132px}
+.nm-panel{max-width:600px}
+.nm-panel h2{font-size:34px}
+.nm-panel ul{text-align:left;color:var(--gris);line-height:1.6;padding-left:20px;margin:8px 0}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<button id="pauseBtn" aria-label="Pause">&#9776;</button>
+<div id="touch">
+ <div id="joy"><div id="knob"></div></div>
+ <div class="tb" id="tbA">A</div><div class="tb" id="tbB">B</div>
+ <div class="tb" id="tbF">Siffler</div><div class="tb" id="tbC">Carte</div>
+</div>
+<script src="../../shared/core.js"></script>
+<script src="map.js"></script>
+<script src="sprites.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+<script src="wild.js"></script>
+<script src="render.js"></script>
+<script src="hud.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

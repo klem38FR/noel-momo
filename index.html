@@ -22,17 +22,20 @@
     <div id="menu" tabindex="-1">
       <button class="nm-btn big" id="b-main" type="button">Commencer</button>
       <button class="nm-btn alt big" id="b-map" type="button">Chapitres</button>
-      <button class="nm-btn alt big" id="b-opt" type="button">Options</button>
+      <button class="nm-btn alt big" id="b-sec" type="button">Objectifs secrets</button>
+      <button class="nm-btn alt big" id="b-opt" type="button">Paramètres</button>
       <button class="nm-btn alt big" id="b-cred" type="button">Crédits</button>
     </div>
-    <p class="tip" id="tip">Astuce&nbsp;: appuie sur M pour couper le son. · v1</p>
+    <p class="tip" id="tip">Astuce&nbsp;: appuie sur M pour couper le son. · v2</p>
+    <p class="hint" data-for="title"></p>
   </section>
 
   <section id="map" class="screen" aria-label="Carte de progression" hidden>
     <div class="maphead"><h2 id="maptitle">Ton voyage au Pôle Nord</h2><div class="total" id="total"></div></div>
     <div class="track" id="track"></div>
     <div class="detail" id="detail"></div>
-    <div class="mapfoot"><button class="nm-btn alt btn-sm" id="b-back" type="button">Menu principal</button></div>
+    <div class="mapfoot"><button class="nm-btn alt btn-sm" id="b-back" type="button">Menu principal</button><button class="nm-btn alt btn-sm" id="b-sec2" type="button">Objectifs secrets</button><button class="nm-btn alt btn-sm" id="b-set2" type="button">Paramètres</button></div>
+    <p class="hint" data-for="map"></p>
   </section>
 
   <section id="scene" class="screen" aria-label="Histoire" hidden>
@@ -50,6 +53,7 @@
         </div>
       </div>
     </div>
+    <p class="hint" data-for="scene"></p>
   </section>
 </main>
 

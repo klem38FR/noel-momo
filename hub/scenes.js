@@ -45,10 +45,17 @@ window.HubText = (function () {
       ['noel', `Suivons les empreintes ! Et si on entend un *Prrr* dans le brouillard, c'est Rodolphe.`],
       ['lutin', `On voit déjà une petite lumière rouge clignoter tout au nord, dans le brouillard...`]
     ] },
-    'interlude-6': { before: '07-tournee', icon: 6, lines: [
-      ['mere', `Les neuf rennes sont là, le traîneau est chargé, la liste est dans ta poche. Il est presque minuit.`],
-      ['noel', `Ho ho ho ! Tout est prêt. Il ne reste plus qu'à faire le tour du monde.`],
-      ['fouettard', `Attendez ! Je... je voulais juste dire... désolé pour le désordre. J'ai été un peu jaloux.`],
+    'interlude-6': { before: '06-bataille', icon: 6, lines: [
+      ['rodolphe', `*Prrr, prrr !* (Les neuf rennes sont rentrés à l'enclos, couverts de givre et très fiers d'eux.)`],
+      ['noel', `Ho ho ho ! Bravo, Momo, tu as retrouvé tout l'attelage ! Il ne reste qu'à charger le traîneau et...`],
+      ['lutin', `Père Noël ! Père Noël ! Les lutins rebelles du Père Fouettard attaquent le village ! Ils lancent des boules de neige sur tout ce qui bouge !`],
+      ['mere', `Même sur mes biscuits qui refroidissent ? Alors là, c'en est trop. Ils n'ont pas idée de ce que je peux faire avec une pelle à neige.`],
+      ['noel', `Momo, le village a besoin de toi ! Ramasse de la neige, vise bien... et n'oublie pas de te baisser.`]
+    ] },
+    'interlude-7': { before: '07-tournee', icon: 7, lines: [
+      ['fouettard', `Aïe ! Stop ! J'abandonne ! Mes lutins n'ont plus une seule boule de neige, et moi, j'en ai plein les bottes.`],
+      ['mere', `Les rebelles sont rentrés au chaud, le village est sauvé, les neuf rennes sont attelés. Il est presque minuit.`],
+      ['fouettard', `Je... je voulais juste dire... désolé pour le désordre. J'ai été jaloux, et j'ai fait n'importe quoi.`],
       ['noel', `Aucun problème, mon ami. Viens avec nous ! Tu tiens le sac de cadeaux, moi je conduis.`],
       ['fouettard', `Moi ? Dans le traîneau ? Bon... d'accord. Mais je ne chante pas.`],
       ['mere', `Bon vol ! Visez bien les cheminées, mes chéris. Joyeux Noël !`]
@@ -56,13 +63,13 @@ window.HubText = (function () {
     epilogue: { after: '07-tournee', icon: 'ville', lines: [
       ['fouettard', `Alors... on a livré tous les cadeaux ? Même ceux du dernier immeuble ?`],
       ['noel', `Tous, mon ami. Tu as une visée extraordinaire.`],
-      ['fouettard', `Ah bon ? Moi qui croyais être mauvais perdant. Je suis peut-être un bon livreur.`],
+      ['fouettard', `Ah bon ? Moi qui croyais être mauvais perdant. Je suis peut-être un bon livreur... et un bien meilleur lanceur de boules de neige que de balles de tennis.`],
       ['mere', `(au loin, par radio de traîneau) Le chocolat chaud est prêt ! Il y en a pour tout le monde, y compris pour les rennes.`],
       ['rodolphe', `*Prrr ! Prrr !* (Il a déjà la tête dans la tasse.)`],
       ['noel', `Joyeux Noël, Momo, et à tous les enfants, petits et grands. Ho ho ho !`]
     ] }
   };
-  const DUREES = ['environ 4 à 6 min', 'environ 8 à 10 min', 'environ 7 à 9 min', 'environ 6 à 8 min', 'environ 6 à 8 min', 'environ 8 à 10 min'];
+  const DUREES = ['environ 4 à 6 min', 'environ 8 à 10 min', 'environ 7 à 9 min', 'environ 6 à 8 min', 'environ 6 à 8 min', 'environ 8 à 10 min', 'environ 6 à 8 min'];
   const CREDITS = [
     ['NOËL MOMO', 'Un jeu de Noël fait avec amour'],
     ['Dédié à', 'Momo, notre joueuse préférée'],
@@ -71,14 +78,16 @@ window.HubText = (function () {
     ['Musique et sons', 'Synthétisés en direct avec WebAudio'],
     ['Modèles 3D', 'Créés avec Blender, exportés en JSON'],
     ['Polices', 'Mountains of Christmas et Nunito (Google Fonts)'],
-    ['Merci à', 'Les lutins, les rennes, Mère Noël,|et toi, Momo, qui as joué jusqu\'au bout.'],
+    ['Merci à', 'Les lutins (même les rebelles), les rennes, Mère Noël,|le Père Fouettard, qui a fini par monter dans le traîneau,|et toi, Momo, qui as joué jusqu\'au bout.'],
     ['Joyeux Noël !', '']
   ];
-  const MSG = [[0, 8, `Bravo Momo ! Tu as sauvé Noël. Pourquoi ne pas rejouer pour décrocher plus d'étoiles ?`],
-    [9, 15, `Super boulot ! Presque toutes les étoiles sont à toi.`],
-    [16, 17, `Quasi parfait ! Il ne manque que quelques étoiles.`],
-    [18, 18, `Incroyable ! Toutes les étoiles sont à toi. Tu es un vrai lutin de légende.`]];
+  const MSG = [[0, 9, `Bravo Momo ! Tu as sauvé Noël. Pourquoi ne pas rejouer pour décrocher plus d'étoiles ?`],
+    [10, 17, `Super boulot ! Beaucoup d'étoiles sont à toi.`],
+    [18, 20, `Quasi parfait ! Il ne manque que quelques étoiles.`],
+    [21, 21, `Incroyable ! Toutes les étoiles sont à toi. Tu es un vrai lutin de légende.`]];
   /* Adresses directes à Momo (joueuse), regroupées ici pour être faciles à modifier. */
-  const MOMO = { titreSous: `Sauve Noël, une épreuve après l'autre`, dedicace: `Un jeu de Noël pour Momo`, carteTitre: `Ton voyage au Pôle Nord, Momo`, mission: `Mission accomplie, Momo !` };
+  const MOMO = { titreSous: `Sauve Noël, une épreuve après l'autre`, dedicace: `Un jeu de Noël pour Momo`, carteTitre: `Ton voyage au Pôle Nord, Momo`, mission: `Mission accomplie, Momo !`,
+    cent: `Momo, tu as tout vu, tout trouvé, tout fini. Même les lutins du Père Fouettard n'en reviennent pas. Joyeux Noël !`,
+    centTitre: `Tu es à 100 %, Momo !` };
   return { MOMO, WHO, SCENES, DUREES, CREDITS, MSG };
 })();

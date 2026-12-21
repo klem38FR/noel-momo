@@ -13,3 +13,22 @@
 .nm-btn.alt{background:var(--nuit-2);color:var(--neige);border:1px solid var(--ligne)}
 .nm-btn:hover{filter:brightness(1.08)}
 .nm-btn:focus-visible{outline:3px solid var(--neige);outline-offset:2px}
+/* paramètres, notifications, confort */
+.nm-settings{text-align:left;display:grid;gap:8px;margin-top:6px}
+.nm-settings h3{margin:10px 0 0;color:var(--or);font:800 14px var(--f-texte);text-transform:uppercase;letter-spacing:.08em}
+.nm-set{display:grid;grid-template-columns:1fr minmax(120px,180px) 52px;align-items:center;gap:10px;color:var(--neige);font:600 15px var(--f-texte)}
+.nm-set.nm-chk{grid-template-columns:1fr auto}
+.nm-set input[type=range]{accent-color:var(--or);width:100%}
+.nm-set input[type=checkbox]{accent-color:var(--or);width:22px;height:22px}
+.nm-set select{grid-column:2/4;font:600 14px var(--f-texte);background:var(--nuit-2);color:var(--neige);border:1px solid var(--ligne);border-radius:8px;padding:6px}
+.nm-set output{text-align:right;color:var(--gris);font-size:13px}
+.nm-set :focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.nm-small{font-size:12px;color:var(--gris)!important}
+.nm-settings-overlay .nm-panel{max-width:520px}
+#nm-toasts{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2000;display:grid;gap:8px;pointer-events:none}
+.nm-toast{background:#16294af2;color:var(--or);border:2px solid var(--or);border-radius:12px;padding:8px 16px;font:800 15px var(--f-texte);box-shadow:0 8px 24px #0008;animation:nmToast .35s ease-out}
+.nm-toast.out{opacity:0;transform:translateY(-8px);transition:.35s}
+@keyframes nmToast{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+html.nm-contraste .nm-panel{border-color:#fff;background:#000}
+html.nm-contraste .nm-panel p{color:#fff}
+html.nm-reduit *{animation-duration:.001s!important;transition-duration:.001s!important}

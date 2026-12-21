@@ -45,7 +45,7 @@ tests/smoke.js            test de fumée Playwright (hub + chapitres)
 
 ## Personnaliser
 
-- Les textes qui s'adressent à Momo se trouvent dans `hub/scenes.js` (bloc `MOMO`) et dans `levels/06-tournee/game.js` (constante `TEXTS`).
+- Les textes qui s'adressent à Momo se trouvent dans `hub/scenes.js` (bloc `MOMO`) et dans `levels/07-tournee/game.js` (constante `TEXTS`).
 - Les questions du quiz se trouvent dans `levels/04-quiz/questions.json`, au même format que `docs/level-design/04-quiz-questions.json`. La vérification de chaque réponse est consignée dans `docs/level-design/04-quiz-verification.md`.
 - Le mode test : ajouter `?debug=1` à l'URL d'un chapitre affiche un bouton « Terminer le niveau ».
 

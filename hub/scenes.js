@@ -45,7 +45,7 @@ window.HubText = (function () {
       ['noel', `Suivons les empreintes ! Et si on entend un *Prrr* dans le brouillard, c'est Rodolphe.`],
       ['lutin', `On voit déjà une petite lumière rouge clignoter tout au nord, dans le brouillard...`]
     ] },
-    'interlude-6': { before: '06-tournee', icon: 6, lines: [
+    'interlude-6': { before: '07-tournee', icon: 6, lines: [
       ['mere', `Les neuf rennes sont là, le traîneau est chargé, la liste est dans ta poche. Il est presque minuit.`],
       ['noel', `Ho ho ho ! Tout est prêt. Il ne reste plus qu'à faire le tour du monde.`],
       ['fouettard', `Attendez ! Je... je voulais juste dire... désolé pour le désordre. J'ai été un peu jaloux.`],
@@ -53,7 +53,7 @@ window.HubText = (function () {
       ['fouettard', `Moi ? Dans le traîneau ? Bon... d'accord. Mais je ne chante pas.`],
       ['mere', `Bon vol ! Visez bien les cheminées, mes chéris. Joyeux Noël !`]
     ] },
-    epilogue: { after: '06-tournee', icon: 'ville', lines: [
+    epilogue: { after: '07-tournee', icon: 'ville', lines: [
       ['fouettard', `Alors... on a livré tous les cadeaux ? Même ceux du dernier immeuble ?`],
       ['noel', `Tous, mon ami. Tu as une visée extraordinaire.`],
       ['fouettard', `Ah bon ? Moi qui croyais être mauvais perdant. Je suis peut-être un bon livreur.`],

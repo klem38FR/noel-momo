@@ -159,7 +159,7 @@
     add(st === 'done' ? 'Rejouer' : 'Jouer', () => lancer(c.id), false, 'b-play');
     const sc0 = sceneBefore(c.id);
     if (sc0 && seen(sc0)) add('Revoir l\'histoire', () => playScene(sc0, true), true, 'b-replay');
-    if (c.id === '06-tournee' && st === 'done') add('Épilogue', () => playScene('epilogue', true, () => showRecap()), true, 'b-epi');
+    if (c.id === '07-tournee' && st === 'done') add('Épilogue', () => playScene('epilogue', true, () => showRecap()), true, 'b-epi');
   }
   function select(i) {
     if (i === sel && $('#detail').children.length) return;
@@ -416,7 +416,7 @@
   /* ---------- démarrage ---------- */
   function boot() {
     applySettings(); refreshTitle();
-    if (isDone('06-tournee') && !seen('epilogue')) {
+    if (isDone('07-tournee') && !seen('epilogue')) {
       show('title');
       const extra = NM.snow({ count: 200, z: 1 }); setTimeout(() => extra.stop(), 5000);
       playScene('epilogue', false, () => showRecap());

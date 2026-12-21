@@ -227,7 +227,7 @@ const UI={
     const d=NM.load().done||{},stars=n=>n?'★'.repeat(n):'';
     const row=(i)=>{const c=NM.CHAPTERS[i],r=d[c.id];return '<div class="cr">Chapitre '+c.n+' : '+escapeHtml(c.title)+' <span>'+(r&&r.score!=null?r.score:'—')+' '+(r&&r.stars?stars(r.stars):'')+'</span></div>';};
     const cur={score:game.score,stars:totalStars()};
-    let rows='';for(let i=0;i<6;i++){if(i===5&&!(d['06-tournee']))rows+='<div class="cr">Chapitre 6 : La Tournée <span>'+cur.score+' '+stars(cur.stars)+'</span></div>';else rows+=row(i);}
+    let rows='';for(let i=0;i<6;i++){if(i===5&&!(d['07-tournee']))rows+='<div class="cr">Chapitre 6 : La Tournée <span>'+cur.score+' '+stars(cur.stars)+'</span></div>';else rows+=row(i);}
     const el=$('credits');el.classList.remove('hidden');
     el.innerHTML='<div id="crIn"><h1>NOËL MOMO</h1><p>Un jeu de Noël, fait avec amour.</p><br>'+rows+'<br><p>'+escapeHtml(TEXTS.creditsIdea)+'</p><p>Game design et level design : l\'équipe de rédaction</p><p>Programmation : l\'équipe de développement</p><p>Modèles 3D : Blender (scripts maison)</p><p>Musique et sons : synthèse WebAudio, composition originale</p><p>Moteur de vol : Ciel Libre ; moteur de tennis : Balle de Break</p><br><p>Remerciements : le Père Noël, Rodolphe, Tornade, Danseur, Furie, Fringant, Comète, Cupidon, Éclair, Tonnerre, et le Père Fouettard (bon joueur).</p><br><h2>'+escapeHtml(TEXTS.creditsThanks)+'</h2><p class="hint">Appuie sur Entrée pour continuer</p></div>';
     game.creditsY=H;UI.creditsStep(0);
@@ -236,7 +236,7 @@ const UI={
     if(game.creditsY<-inn.offsetHeight-20)endCredits();},
   hideCredits(){$('credits').classList.add('hidden');},
   victory(o){
-    const m=NM.victory('06-tournee',o,{title:TEXTS.victoryTitle,body:'Tous les cadeaux sont livrés. Score : '+o.score+' · '+'★'.repeat(o.stars)+' · '+fmtTime(o.temps)});
+    const m=NM.victory('07-tournee',o,{title:TEXTS.victoryTitle,body:'Tous les cadeaux sont livrés. Score : '+o.score+' · '+'★'.repeat(o.stars)+' · '+fmtTime(o.temps)});
     modals.push(m);
   },
   audioUpdate(dt){

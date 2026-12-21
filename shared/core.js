@@ -9,9 +9,18 @@
     { id: '03-emballage',n: 3, title: 'Le Grand Emballage',            sub: 'Picross : emballe chaque cadeau' },
     { id: '04-quiz',     n: 4, title: 'Le Coffre du Lutin Archiviste', sub: 'Quiz jeux vidéo : la liste des enfants sages' },
     { id: '05-rennes',   n: 5, title: 'La Traque des Rennes',          sub: 'Retrouve les neuf rennes dans la forêt' },
-    { id: '06-tournee',  n: 6, title: 'La Tournée',                    sub: 'En traîneau au-dessus de la ville' },
+    { id: '06-bataille', n: 6, title: 'La Bataille de Boules de Neige', sub: 'Repousse les lutins du Père Fouettard' },
+    { id: '07-tournee',  n: 7, title: 'La Tournée',                    sub: 'En traîneau au-dessus de la ville' },
   ];
-  const defaults = () => ({ done: {}, muted: false, settings: {} });
+  const defaults = () => ({ done: {}, muted: false, settings: {}, secrets: {} });
+  /* Paramètres personnalisables (communs à tous les chapitres). */
+  const SETTINGS_DEFAULTS = {
+    volGeneral: 0.8, volMusique: 0.7, volEffets: 1,      // 0..1
+    sensibilite: 1, inverserY: false,                     // souris / stick de visée (0.3..2.5)
+    vibration: true, difficulte: 'normal',                // 'facile' | 'normal' | 'difficile'
+    aideVisee: true,                                      // aides de visée (tennis, tournée, bataille)
+    texte: 1, mouvement: 'auto', contraste: false,        // confort (utilisés par le hub et les chapitres)
+  };
   let data = defaults();
   try { const r = localStorage.getItem(KEY); if (r) data = Object.assign(defaults(), JSON.parse(r)); } catch (e) {}
 
@@ -45,7 +54,57 @@
     /* Chapitre suivant : passe par le hub pour jouer l'interlude avant de lancer le chapitre. */
     goNext(id) { location.href = root + 'index.html?play=' + encodeURIComponent(id) + (NM.debug ? '&debug=1' : ''); },
     goLevel(id) { location.href = root + 'levels/' + id + '/index.html' + (NM.debug ? '?debug=1' : ''); },
-    setMuted(m) { data.muted = !!m; NM.save(); if (NM.sfx._g) NM.sfx._g.gain.value = m ? 0 : 0.6; },
+    setMuted(m) { data.muted = !!m; NM.save(); NM.applyAudio(); },
+    applyAudio() {
+      const s = NM.settings(), x = NM.sfx;
+      if (x._m) x._m.gain.value = data.muted ? 0 : s.volGeneral;
+      if (x._g) x._g.gain.value = 0.6 * s.volEffets;
+      if (x._mus) x._mus.gain.value = s.volMusique;
+    },
+    /* ---------- paramètres ---------- */
+    SETTINGS_DEFAULTS,
+    settings() { return Object.assign({}, SETTINGS_DEFAULTS, data.settings || {}); },
+    setSetting(k, v) {
+      data.settings = Object.assign({}, data.settings || {}, { [k]: v }); NM.save(); NM.applyAudio();
+      try { window.dispatchEvent(new CustomEvent('nm:settings', { detail: { key: k, value: v, settings: NM.settings() } })); } catch (e) {}
+    },
+    /* ---------- objectifs secrets ---------- */
+    _secretDefs: {},
+    loadSecrets(id) {
+      if (!NM._secretDefs[id]) NM._secretDefs[id] = fetch(root + 'levels/' + id + '/secrets.json').then(r => r.ok ? r.json() : []).catch(() => []);
+      return NM._secretDefs[id];
+    },
+    secretsFound(id) { return Object.assign({}, (data.secrets || {})[id] || {}); },
+    hasSecret(id, sid) { return !!((data.secrets || {})[id] || {})[sid]; },
+    /* Valide un objectif secret : sauvegarde immédiate et petite notification (une seule fois). */
+    findSecret(id, sid, titre) {
+      data.secrets = data.secrets || {}; const ch = data.secrets[id] = data.secrets[id] || {};
+      if (ch[sid]) return false;
+      ch[sid] = Date.now(); NM.save();
+      const show = t => { NM.toast('★ Objectif secret : ' + t); NM.sfx.bell(1568); };
+      if (titre) show(titre); else NM.loadSecrets(id).then(l => { const d = l.find(x => x.id === sid); show(d ? d.titre : 'trouvé !'); });
+      try { window.dispatchEvent(new CustomEvent('nm:secret', { detail: { id, sid } })); } catch (e) {}
+      return true;
+    },
+    /* Progression globale pour le 100 % : chapitres terminés + secrets trouvés. */
+    completion() {
+      return Promise.all(CHAPTERS.map(c => NM.loadSecrets(c.id))).then(lists => {
+        let tot = CHAPTERS.length, got = CHAPTERS.filter(c => NM.isDone(c.id)).length, per = {};
+        CHAPTERS.forEach((c, i) => { const f = NM.secretsFound(c.id); const n = lists[i].filter(d => f[d.id]).length; per[c.id] = { found: n, total: lists[i].length, list: lists[i] }; tot += lists[i].length; got += n; });
+        return { pct: Math.floor(100 * got / Math.max(1, tot)), got, tot, per };
+      });
+    },
+    toast(msg, ms = 2600) {
+      let box = document.getElementById('nm-toasts');
+      if (!box) { box = document.createElement('div'); box.id = 'nm-toasts'; document.body.appendChild(box); }
+      const t = document.createElement('div'); t.className = 'nm-toast'; t.textContent = msg; t.setAttribute('role', 'status'); box.appendChild(t);
+      setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms);
+    },
+    /* Vibration de la manette (si autorisée dans les paramètres). */
+    rumble(strength = 0.5, ms = 150) {
+      if (!NM.settings().vibration) return;
+      try { for (const g of (navigator.getGamepads ? navigator.getGamepads() : [])) { const a = g && g.vibrationActuator; if (a && a.playEffect) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.7 }).catch(() => {}); } } catch (e) {}
+    },
     toggleMute() { NM.setMuted(!data.muted); return data.muted; },
 
     /* Sons synthétisés (WebAudio). Le contexte démarre au premier geste. */
@@ -55,7 +114,11 @@
         if (this._c) { if (this._c.state === 'suspended') this._c.resume().catch(() => {}); return this._c; }
         try {
           const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-          const c = this._c = new AC(); this._g = c.createGain(); this._g.gain.value = data.muted ? 0 : 0.6; this._g.connect(c.destination);
+          const c = this._c = new AC();
+          this._m = c.createGain(); this._m.connect(c.destination);          // volume général (+ touche M)
+          this._g = c.createGain(); this._g.connect(this._m);                // effets sonores
+          this._mus = c.createGain(); this._mus.connect(this._m);            // musique
+          NM.applyAudio();
           const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this._n = b;
           return c;
         } catch (e) { return null; }
@@ -121,6 +184,75 @@
       b.onclick = onFinish; document.body.appendChild(b);
     },
   };
+  /* ---------- fenêtre « Paramètres » commune (souris, clavier, manette) ---------- */
+  NM.openSettings = function (onClose) {
+    const S = NM.settings(), pct = v => Math.round(v * 100) + ' %';
+    const range = (k, label, min, max, step, fmt) => '<label class="nm-set"><span>' + label + '</span><input type="range" data-k="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + S[k] + '"><output>' + fmt(S[k]) + '</output></label>';
+    const check = (k, label) => '<label class="nm-set nm-chk"><span>' + label + '</span><input type="checkbox" data-k="' + k + '"' + (S[k] ? ' checked' : '') + '></label>';
+    const choice = (k, label, opts) => '<label class="nm-set"><span>' + label + '</span><select data-k="' + k + '">' + opts.map(o => '<option value="' + o[0] + '"' + (String(S[k]) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>';
+    const FMT = { volGeneral: pct, volMusique: pct, volEffets: pct, sensibilite: v => (+v).toFixed(1) + '×' };
+    const o = NM.modal('<h2>Paramètres</h2><div class="nm-settings">' +
+      '<h3>Son</h3>' + range('volGeneral', 'Volume général', 0, 1, 0.05, pct) + range('volMusique', 'Musique', 0, 1, 0.05, pct) + range('volEffets', 'Effets sonores', 0, 1, 0.05, pct) +
+      check('_muted', 'Couper tout le son (touche M)') +
+      '<h3>Contrôles</h3>' + range('sensibilite', 'Sensibilité de la visée', 0.3, 2.5, 0.1, FMT.sensibilite) + check('inverserY', 'Inverser l\'axe vertical') +
+      check('vibration', 'Vibrations de la manette') + check('aideVisee', 'Aide à la visée') +
+      '<h3>Jeu</h3>' + choice('difficulte', 'Difficulté', [['facile', 'Facile'], ['normal', 'Normale'], ['difficile', 'Difficile']]) +
+      choice('texte', 'Taille du texte', [[1, 'Normale'], [1.25, 'Grande'], [1.5, 'Très grande']]) +
+      choice('mouvement', 'Animations réduites', [['auto', 'Auto'], ['oui', 'Oui'], ['non', 'Non']]) + check('contraste', 'Contraste renforcé') +
+      '<p class="nm-small">Manette : croix pour choisir, gauche/droite pour régler, A pour cocher, B pour fermer.</p></div>',
+      [{ label: 'Fermer', onClick: () => onClose && onClose() }]);
+    o.classList.add('nm-settings-overlay');
+    o.querySelectorAll('[data-k]').forEach(el => {
+      const k = el.dataset.k;
+      if (k === '_muted') { el.checked = !!data.muted; el.onchange = () => NM.setMuted(el.checked); return; }
+      const upd = () => {
+        let v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+        if (k === 'texte') v = +v;
+        NM.setSetting(k, v); const out = el.parentNode.querySelector('output'); if (out && FMT[k]) out.textContent = FMT[k](v);
+      };
+      el.addEventListener(el.type === 'range' ? 'input' : 'change', upd);
+    });
+    const f = o.querySelector('[data-k]'); if (f) setTimeout(() => f.focus(), 40);
+    return o;
+  };
+  /* Applique taille de texte / contraste / animations réduites à la page (classes sur <html>). */
+  function applyComfort() {
+    const s = NM.settings(), h = document.documentElement;
+    h.style.setProperty('--nm-texte', s.texte);
+    h.classList.toggle('nm-contraste', !!s.contraste);
+    const red = s.mouvement === 'oui' || (s.mouvement === 'auto' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    h.classList.toggle('nm-reduit', !!red); NM.reducedMotion = !!red;
+  }
+  applyComfort(); addEventListener('nm:settings', applyComfort);
+
+  /* ---------- navigation à la manette dans les fenêtres NM (.nm-overlay) ---------- */
+  const padPrev = {}; let padRep = 0;
+  function focusables(root) { return [...root.querySelectorAll('button:not([disabled]),input,select,a[href]')].filter(e => e.offsetParent !== null); }
+  function padLoop(t) {
+    requestAnimationFrame(padLoop);
+    const ov = [...document.querySelectorAll('.nm-overlay')].pop(); if (!ov) return;
+    let gp = null; try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g && g.connected) { gp = g; break; } } catch (e) {}
+    if (!gp) return;
+    const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes || [];
+    const st = { up: b(12) || ax[1] < -0.6, down: b(13) || ax[1] > 0.6, left: b(14) || ax[0] < -0.6, right: b(15) || ax[0] > 0.6, a: b(0), b: b(1) };
+    const edge = k => st[k] && !padPrev[k];
+    const rep = k => st[k] && (!padPrev[k] || t > padRep);
+    const list = focusables(ov), cur = document.activeElement, i = list.indexOf(cur);
+    const move = d => { const n = list[(Math.max(0, i) + d + list.length) % list.length]; if (n) n.focus(); padRep = t + (padPrev.up || padPrev.down ? 140 : 380); };
+    if (rep('down')) move(1); else if (rep('up')) move(-1);
+    else if ((rep('left') || rep('right')) && cur && list.includes(cur)) {
+      const d = st.right ? 1 : -1;
+      if (cur.type === 'range') { cur.value = +cur.value + d * +cur.step; cur.dispatchEvent(new Event('input', { bubbles: true })); padRep = t + 120; }
+      else if (cur.tagName === 'SELECT') { cur.selectedIndex = Math.max(0, Math.min(cur.options.length - 1, cur.selectedIndex + d)); cur.dispatchEvent(new Event('change', { bubbles: true })); padRep = t + 300; }
+      else move(d);
+    }
+    if (edge('a') && cur && list.includes(cur)) { if (cur.type === 'checkbox') { cur.checked = !cur.checked; cur.dispatchEvent(new Event('change', { bubbles: true })); } else if (cur.tagName !== 'SELECT' && cur.type !== 'range') cur.click(); }
+    if (edge('b')) { const btns = [...ov.querySelectorAll('.nm-row > button')]; const back = btns.find(x => x.classList.contains('alt')) || btns[btns.length - 1]; if (back) back.click(); }
+    if (!list.includes(cur) && list[0] && (st.up || st.down || st.a)) list[0].focus();
+    Object.assign(padPrev, st);
+  }
+  requestAnimationFrame(padLoop);
+
   addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) NM.toggleMute(); });
   addEventListener('pointerdown', () => NM.sfx.ctx(), { once: true });
   addEventListener('keydown', () => NM.sfx.ctx(), { once: true });

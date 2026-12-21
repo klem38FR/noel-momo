@@ -73,7 +73,7 @@
   function start() {
     if (on || !enabled()) return;
     ctx = NM.sfx.ctx(); if (!ctx) return;
-    if (!out) { out = ctx.createGain(); out.gain.value = 0; out.connect(NM.sfx._g); }
+    if (!out) { out = ctx.createGain(); out.gain.value = 0; out.connect(NM.sfx._mus || NM.sfx._g); }
     on = true; nextBar = ctx.currentTime + 0.1; barIdx = 0;
     out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(0.45, ctx.currentTime, 0.4);
     if (!timer) timer = setInterval(tick, 40);

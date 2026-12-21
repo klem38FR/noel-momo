@@ -26,7 +26,8 @@ Une fois tout réparé, le Père Noël s'envole avec son traîneau et lance les 
 | 3 | Le Grand Emballage | `levels/03-emballage/` | Picross (nonogrammes) | DOM ou Canvas, nouveau | 7-9 min |
 | 4 | Le Coffre du Lutin Archiviste | `levels/04-quiz/` | Quiz jeux vidéo (4 paliers) | DOM, nouveau | 6-8 min |
 | 5 | La Traque des Rennes | `levels/05-rennes/` | Exploration top-down dans la forêt enneigée | Canvas 2D, nouveau | 6-8 min |
-| 6 | La Tournée | `levels/06-tournee/` | Vol du traîneau en 3D, lancer de cadeaux dans les cheminées | `reference/ciel-libre.html` + modèles Blender | 8-10 min |
+| 6 | La Bataille de Boules de Neige | `levels/06-bataille/` | FPS : 3 niveaux enneigés contre les lutins du Père Fouettard, boules de neige | `reference/soleil-rouge.html` (inspiration), moteur WebGL maison | 8-10 min |
+| 7 | La Tournée | `levels/07-tournee/` | Simulateur de vol du traîneau (2 quartiers), lancer de cadeaux dans les cheminées | `reference/ciel-libre.html` + modèles Blender | 6-8 min |
 
 Total visé : environ 40 à 50 minutes.
 
@@ -74,3 +75,30 @@ Ce format correspond directement au tampon de sommets de `ciel-libre.html` (posi
 - `data` : triangles normaux. `glow` (facultatif) : second tampon de triangles lumineux (fenêtres, lanternes, étoile, nez de Rodolphe) à dessiner avec une émission forte (`uEmit` ≈ 1).
 - `anchors` : points locaux utiles. `cheminee` = centre de la bouche de cheminée des bâtiments ; `siege`, `attelage`, `lancer` pour le traîneau ; `harnais` pour les rennes.
 - Aperçu : `tools/model-viewer.html` (servir le dépôt en HTTP local), capture dans `docs/images/modeles-blender.png`.
+
+
+## Conventions ajoutées (v2)
+
+### Objectifs secrets (100 %)
+
+On peut finir l'histoire en « any% » ; le 100 % demande de terminer les 7 chapitres ET de trouver tous les objectifs secrets.
+
+- Chaque chapitre déclare 3 à 5 objectifs secrets dans `levels/<id>/secrets.json` : `[{ "id": "sucres", "titre": "Gourmande", "indice": "Il ne doit rester aucun sucre d'orge." }]`. Le hub affiche « ??? » + l'indice tant que le secret n'est pas trouvé, puis le titre.
+- Les secrets ne sont jamais annoncés en jeu avant d'être trouvés (pas de liste, pas de compteur dans le chapitre) : ils récompensent l'exploration, la maîtrise ou la curiosité (tout ramasser, ne rien rater, un passage caché, un exploit, un clin d'œil).
+- Dès qu'un secret est accompli : `NM.findSecret('<id>', '<secretId>', '<titre>')` (sauvegarde immédiate, notification, une seule fois). Un secret peut être validé même si le chapitre n'est pas fini.
+- `NM.completion()` renvoie `{ pct, got, tot, per }` pour le hub.
+
+### Paramètres personnalisables
+
+`NM.settings()` renvoie : `volGeneral`, `volMusique`, `volEffets`, `sensibilite` (0,3 à 2,5), `inverserY`, `vibration`, `difficulte` (`facile` | `normal` | `difficile`), `aideVisee`, `texte`, `mouvement`, `contraste`. L'événement `nm:settings` est émis à chaque changement. `NM.openSettings(onClose)` ouvre la fenêtre commune (souris, clavier, manette).
+
+- Chaque chapitre propose un bouton « Paramètres » dans sa pause, applique la sensibilité / l'inversion à sa visée, la difficulté à son équilibrage, et route ses sons vers `NM.sfx._g` (effets) et `NM.sfx._mus` (musique) ou applique `volGeneral × volEffets` / `volGeneral × volMusique` à son propre contexte audio.
+- Vibrations : `NM.rumble(force, ms)` (respecte le paramètre).
+
+### Contrôles obligatoires
+
+Tout le jeu (hub, menus, pauses, chapitres, fins de chapitre) doit être jouable entièrement **au clavier + souris** ET **entièrement à la manette** (mapping standard : A valider, B retour, Start pause, croix/stick gauche naviguer). Les fenêtres `NM.modal` / `NM.openSettings` sont déjà navigables à la manette par le socle. Le texte d'aide affiche les touches du périphérique utilisé en dernier.
+
+### Design intuitif
+
+Le level design doit guider la joueuse (lumière, composition, chemins, sons) plutôt que des pancartes ou des textes d'aide en surnombre.

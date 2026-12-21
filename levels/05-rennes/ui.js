@@ -14,6 +14,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') edge.act = true;
   else if (e.code === 'KeyF') edge.whistle = true; else if (e.code === 'Tab' || e.code === 'KeyC') edge.map = true;
 });
+addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') G.input = 'kb'; });
+cv.addEventListener('click', e => { if (G.mode === 'play' && e.button === 0) edge.act = true; });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 /* tactile */
 if (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
@@ -33,16 +35,21 @@ if (NM.debug) document.body.classList.add('debug');
   btn(document.getElementById('tbC'), () => { if (G.mode === 'play' || G.mode === 'map') edge.map = true; });
   document.getElementById('pauseBtn').addEventListener('click', () => { if (G.mode === 'play' || G.mode === 'map') edge.pause = true; });
 })();
+let ovPrev = false;
 function pollPad() {
-  const gps = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null; for (const x of gps) if (x) { gp = x; break; }
+  const ovNow = !!document.querySelector('.nm-overlay'), blocked = ovPrev || ovNow; ovPrev = ovNow;   /* fenêtres NM : gérées par le socle (croix, A, B) */
+  const gps = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null; for (const x of gps) if (x && x.connected !== false) { gp = x; break; }
   pad.x = pad.y = 0; pad.sprint = false; if (!gp) return;
   const b = i => gp.buttons[i] && gp.buttons[i].pressed, ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
   let x = Math.abs(ax) > 0.25 ? ax : 0, y = Math.abs(ay) > 0.25 ? ay : 0; if (b(14)) x = -1; if (b(15)) x = 1; if (b(12)) y = -1; if (b(13)) y = 1;
-  pad.x = x; pad.y = y; pad.sprint = b(1) || b(6) || b(7);
-  const press = i => b(i) && !pad.prev[i]; if (x || y || b(0)) G.input = 'pad';
-  if (press(0)) { if (G.mode === 'pause') { const a = document.activeElement; if (a && a.click) a.click(); } else edge.act = true; }
-  if (press(2)) edge.whistle = true; if (press(3)) edge.map = true; if (press(9)) edge.pause = true;
-  if (G.mode === 'pause' && (press(12) || press(13))) { const bs = [...document.querySelectorAll('.nm-overlay .nm-btn')], i = bs.indexOf(document.activeElement); if (bs.length) bs[(i + (press(13) ? 1 : bs.length - 1)) % bs.length].focus(); }
+  pad.x = x; pad.y = y; pad.sprint = !blocked && (b(1) || b(6) || b(7));
+  const press = i => b(i) && !pad.prev[i];
+  if (x || y || gp.buttons.some(q => q.pressed)) { G.input = 'pad'; if (!pad.kick) { pad.kick = 1; NM.sfx.ctx(); window.NM_MUSIC && NM_MUSIC.start(); } }
+  if (press(9)) edge.pause = true;
+  if (!blocked) {
+    if (G.mode === 'play') { if (press(0)) edge.act = true; if (press(2)) edge.whistle = true; if (press(3)) edge.map = true; }
+    else if (G.mode === 'map') { if (press(3) || press(1) || press(0)) edge.map = true; }
+  }
   pad.prev = gp.buttons.map(x => x.pressed);
 }
 
@@ -54,7 +61,7 @@ function stepPlayer(dt) {
   const want = l > 0.05, tile0 = tileAtPx(p.x, p.y), ice = tile0 === '~', deep = tile0 === ',';
   const sprintKey = anyKey(['ShiftLeft', 'ShiftRight']) || pad.sprint || tin.sprint;
   if (p.locked && p.stam >= 0.3) p.locked = false;
-  p.sprint = sprintKey && want && !p.locked && p.stam > 0;
+  p.sprint = sprintKey && want && !p.locked && p.stam > 0; if (p.sprint) G.sprinted = true;
   if (p.sprint) { p.stam -= dt / 2.5; if (p.stam <= 0) { p.stam = 0; p.locked = true; p.sprint = false; } }
   else p.stam = Math.min(1, p.stam + dt / (want ? 3 : 1.5));
   const sp = (p.sprint ? 240 : 160) * (deep ? 0.55 : 1), tx = mx * sp, ty = my * sp;
@@ -75,7 +82,7 @@ function stepPlayer(dt) {
 }
 function update(dt) {
   G.time += dt; pollPad();
-  if (edge.pause) { edge.pause = false; if (G.mode === 'pause') resumeGame(); else if (G.mode === 'play' || G.mode === 'map') showPause(); }
+  if (edge.pause) { edge.pause = false; const st = document.querySelector('.nm-settings-overlay'); if (st) st.querySelector('.nm-row .nm-btn').click(); else if (G.mode === 'pause') resumeGame(); else if (G.mode === 'play' || G.mode === 'map') showPause(); }
   if (edge.map) { edge.map = false; if (G.mode === 'map') G.mode = 'play'; else if (G.mode === 'play' && !G.dlg) { G.mode = 'map'; G.mapDirty = true; } }
   if (G.mode === 'play') {
     if (edge.act) { edge.act = false; action(); } edge.act = false;
@@ -85,7 +92,7 @@ function update(dt) {
     if (G.started && !G.dlg) G.clock += dt;
     updateQueue(dt); updateWild(dt);
     G.target = G.dlg ? null : (interTargets()[0] || null);
-    for (const pr of G.prints) { const near = Math.hypot(pr.x - G.p.x, pr.y - G.p.y) < 4 * TS; pr.vis = pr.vis || 0; if (near) { pr.vis = Math.min(1, pr.vis + dt / 0.4); if (!pr.fake && !pr.mem) { pr.mem = true; G.mapDirty = true; } if (!pr.fake && Math.random() < dt * 0.6) part({ x: pr.x, y: pr.y - 2, vy: -10, life: 1, r: 1.5, col: '#f4c95d', kind: 'spark' }); } else pr.vis = Math.max(pr.mem ? 0.5 : 0, pr.vis - dt / 0.4); }
+    for (const pr of G.prints) { const dpr = Math.hypot(pr.x - G.p.x, pr.y - G.p.y), near = dpr < 5.5 * TS; if (!pr.fake && dpr < 10 * TS && Math.random() < dt * 0.05) part({ x: pr.x, y: pr.y - 2, vy: -8, life: 1.1, r: 1.5, col: '#f4c95d', kind: 'spark' }); pr.vis = pr.vis || 0; if (near) { pr.vis = Math.min(1, pr.vis + dt / 0.4); if (!pr.fake && !pr.mem) { pr.mem = true; G.mapDirty = true; } if (!pr.fake && Math.random() < dt * 0.6) part({ x: pr.x, y: pr.y - 2, vy: -10, life: 1, r: 1.5, col: '#f4c95d', kind: 'spark' }); } else pr.vis = Math.max(pr.mem ? 0.5 : 0, pr.vis - dt / 0.4); }
     G.explT -= dt; if (G.explT <= 0) { G.explT = 0.3; updateExplore(); }
     G.saveT += dt; if (G.saveT >= 10) { G.saveT = 0; save(); }
     for (const b of G.bubbles) b.t -= dt; G.bubbles = G.bubbles.filter(b => b.t > 0);
@@ -101,22 +108,32 @@ function update(dt) {
 
 /* ---------- pause, briefing, victoire ---------- */
 function showPause() {
-  G.mode = 'pause'; keys.clear(); tin.x = tin.y = 0;
-  NM.modal('<h2>Pause</h2><p>La forêt t\'attend, Père Noël. Rennes livrés : ' + G.delivered + '/9.</p>', [
-    { label: 'Reprendre', onClick: resumeGame }, { label: 'Aide (contrôles)', alt: true, onClick: showHelp }, { label: 'Retour au hub', alt: true, onClick: () => { save(); NM.goHub(); } }]);
+  G.mode = 'pause'; keys.clear(); tin.x = tin.y = 0; window.NM_MUSIC && NM_MUSIC.duck(true);
+  const o = NM.modal('<h2>Pause</h2><p>La forêt t\'attend, Momo. Rennes livrés : ' + G.delivered + '/9.</p>', [
+    /* tous « alt » : B (manette) = Reprendre, le premier bouton « alt » */
+    { label: 'Reprendre', alt: true, onClick: resumeGame },
+    { label: 'Paramètres', alt: true, keep: true, onClick: () => NM.openSettings(() => setTimeout(() => { const f = o.querySelector('.nm-row .nm-btn'); f && f.focus(); }, 30)) },
+    { label: 'Aide (contrôles)', alt: true, onClick: showHelp }, { label: 'Retour au hub', alt: true, onClick: () => { save(); NM.goHub(); } }]);
 }
-function resumeGame() { document.querySelectorAll('.nm-overlay').forEach(o => o.remove()); G.mode = 'play'; }
+function resumeGame() { document.querySelectorAll('.nm-overlay').forEach(o => o.remove()); G.mode = 'play'; window.NM_MUSIC && NM_MUSIC.duck(false); }
+const HELPS = {
+  kb: ['Se déplacer : ZQSD, WASD ou flèches', 'Action (parler, lire, prendre) : E, Espace, Entrée ou clic', 'Sprint : Maj (jauge d\'endurance limitée)', 'Siffler (les rennes en file rentrent seuls) : F', 'Carte et boussole : Tab ou C', 'Pause : Échap ou P. Son : M'],
+  pad: ['Se déplacer : stick gauche ou croix', 'Action (parler, lire, prendre) : A', 'Sprint : B ou gâchettes (jauge d\'endurance limitée)', 'Siffler (les rennes en file rentrent seuls) : X', 'Carte et boussole : Y (B pour fermer)', 'Pause : Start. Dans les menus : croix, A valider, B retour'],
+  touch: ['Se déplacer : joystick à gauche', 'Action : bouton A', 'Sprint : bouton B', 'Siffler : bouton Siffler', 'Carte : bouton Carte', 'Pause : bouton menu en haut à droite'] };
 function showHelp() {
-  NM.modal('<h2>Contrôles</h2><ul><li>Se déplacer : ZQSD, WASD ou flèches ; stick / croix ; joystick tactile</li><li>Action (parler, lire, prendre) : E, Espace, Entrée ; A ; bouton A</li><li>Sprint : Maj ; B ; bouton B (jauge d\'endurance limitée)</li><li>Siffler (les rennes en file rentrent seuls) : F ; X ; bouton Siffler</li><li>Carte et boussole : Tab ou C ; Y ; bouton Carte</li><li>Pause : Échap ou P ; Start ; bouton menu. Son : M</li></ul><p>Ramène les neuf rennes à l\'enclos du village, au sud. Aucun danger : on peut toujours réessayer !</p>', [{ label: 'Retour', onClick: showPause }]);
+  const l = HELPS[G.input === 'pad' ? 'pad' : G.input === 'touch' ? 'touch' : 'kb'];
+  NM.modal('<h2>Contrôles</h2><ul>' + l.map(t => '<li>' + t + '</li>').join('') + '</ul><p>Ramène les neuf rennes à l\'enclos, au sud. Aucun danger : on peut toujours réessayer !</p>', [{ label: 'Retour', onClick: showPause }]);
 }
 function startGame() { G.mode = 'play'; G.snap = true; updateExplore(); }
 function briefing() {
-  NM.modal('<h2>La Traque des Rennes</h2><p>Le Père Fouettard a ouvert l\'enclos pendant ton sommeil ! Les neuf rennes se sont dispersés dans la forêt. Retrouve-les, un par un, et ramène-les avant le départ.</p><p style="font-size:14px">Déplacement : ZQSD / WASD / flèches. Action : E. Sprint : Maj. Siffler : F. Carte : Tab.</p>', [{ label: 'C\'est parti !', onClick: startGame }]);
+  const mini = { kb: 'Déplacement : ZQSD ou flèches. Action : E. Sprint : Maj. Siffler : F. Carte : Tab.', pad: 'Stick : se déplacer. A : action. B : sprint. X : siffler. Y : carte. Start : pause.', touch: 'Joystick : se déplacer. Boutons A, B, Siffler et Carte.' }[G.input === 'pad' ? 'pad' : G.input === 'touch' ? 'touch' : 'kb'];
+  NM.modal('<h2>La Traque des Rennes</h2><p>Le Père Fouettard a ouvert l\'enclos pendant ton sommeil ! Les neuf rennes se sont dispersés dans la forêt. Retrouve-les, un par un, et ramène-les avant le départ.</p><p style="font-size:14px">' + mini + '</p>', [{ label: 'C\'est parti !', onClick: startGame }]);
 }
 function win() {
   if (G.finished) return; G.finished = true; G.mode = 'won';
   const temps = Math.round(G.clock), stars = temps <= 420 ? 3 : temps <= 600 ? 2 : 1, pct = pctExplored(), score = 3600 + Math.max(0, 600 - temps) * 5 + Math.round(pct) * 10;
-  NM.save({ c5: null });
+  NM.save({ c5: null }); NM.rumble(0.9, 600);
+  if (!G.debugFin && !G.sprinted) NM.findSecret('05-rennes', 'pas-de-course', 'Marcheuse');
   NM.victory('05-rennes', { score, stars, temps }, { title: 'Les neuf rennes sont là !', body: '<span style="font-size:28px;color:#f4c95d">' + '\u2605'.repeat(stars) + '<span style="color:#2c4570">' + '\u2605'.repeat(3 - stars) + '</span></span><br>Tornade, Danseur, Furie, Fringant, Comète, Cupidon, Éclair, Tonnerre et Rodolphe attendent devant le traîneau. En route pour la tournée !<br><b>Temps : ' + fmt(temps) + ' &nbsp;|&nbsp; Forêt explorée : ' + Math.round(pct) + ' %</b>' });
 }
 
@@ -128,12 +145,12 @@ function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now
   const c = NM.load().c5;
   if (c && !NM.isDone('05-rennes') && (c.delivered && c.delivered.length || c.t || (c.explored))) {
     NM.modal('<h2>La Traque des Rennes</h2><p>Une partie est en cours : ' + (c.delivered || []).length + '/9 rennes livrés.</p>', [
-      { label: 'Reprendre', onClick: () => { restore(c); startGame(); } }, { label: 'Recommencer', alt: true, onClick: () => { NM.save({ c5: null }); briefing(); } }]);
+      { label: 'Reprendre', alt: true, onClick: () => { restore(c); startGame(); } }, { label: 'Recommencer', alt: true, onClick: () => { NM.save({ c5: null }); briefing(); } }]);
   } else briefing();
   NM.debugButton(() => finishDebug());
   requestAnimationFrame(frame);
 })();
-function finishDebug() { if (G.finished) return; for (let i = 1; i <= 9; i++) { const r = G.rennes[i]; r.state = 'HOME'; if (!r.counted) { r.counted = true; G.delivered++; } } G.queue = []; document.querySelectorAll('.nm-overlay').forEach(o => o.remove()); win(); }
+function finishDebug() { if (G.finished) return; G.debugFin = true; for (let i = 1; i <= 9; i++) { const r = G.rennes[i]; r.state = 'HOME'; if (!r.counted) { r.counted = true; G.delivered++; } } G.queue = []; document.querySelectorAll('.nm-overlay').forEach(o => o.remove()); win(); }
 if (NM.debug) window.NM5 = {
   state: () => ({ delivered: G.delivered, following: totalFollow(), items: G.items.slice(), pos: { x: G.p.x / TS, y: G.p.y / TS }, t: G.clock, mode: G.mode }),
   teleport: (x, y) => { G.p.x = (x + 0.5) * TS; G.p.y = (y + 0.5) * TS; G.p.vx = G.p.vy = 0; G.snap = true; },

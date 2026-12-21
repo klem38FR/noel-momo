@@ -17,16 +17,16 @@ const RACT = {
   4: (r, go) => { if (r.d.ring) return null; if (!go) return 'Complimenter'; r.d.ring = { t: 0, n: 0 }; bubble(r, COMPL[0], 2.4); },
   5: (r, go) => { if (!go) return 'Attraper'; if (!G.p.sprint) capture(5); },
   6: (r, go) => { if (r.d.eat) return null; if (!go) return hasItem('carotte') ? 'Donner la carotte' : 'Parler';
-    if (hasItem('carotte')) { r.d.eat = 2; r.d.crocs = 0; bubble(r, 'Miam...', 2); } else { bubble(r, 'Cupidon fait la tête, le ventre vide.', 3); for (let i = 0; i < 4; i++) part({ x: r.x + (Math.random() - .5) * 20, y: r.y - 24, vy: -20, life: 1, kind: 'heart', col: '#8a97a8', r: 5 }); } },
+    if (hasItem('carotte')) { r.d.eat = 2; r.d.crocs = 0; bubble(r, 'Miam...', 2); } else { NM.rumble(0.15, 80); for (let i = 0; i < 4; i++) part({ x: r.x + (Math.random() - .5) * 20, y: r.y - 24, vy: -20, life: 1, kind: 'heart', col: '#8a97a8', r: 5 }); } },
   7: (r, go) => twinTalk(r, go, 'On ne se sépare jamais.'),
   8: (r, go) => twinTalk(r, go, 'Même pas sans notre cloche.'),
   9: (r, go) => { if (!go) return 'Attraper'; capture(9); }
 };
-function twinTalk(r, go, line) { if (hasItem('cloche')) return null; if (!go) return 'Parler'; bubble(r, line, 3); say('Éclair et Tonnerre', ['Ils ne bougent pas, ils attendent un son familier.']); }
+function twinTalk(r, go, line) { if (hasItem('cloche')) return null; if (!go) return 'Parler'; bubble(r, line, 3); }
 function fringantJudge(f) {
-  const rg = f.d.ring, ok = Math.abs(rg.t - 1.2) <= 0.25;
+  const rg = f.d.ring, ok = Math.abs(rg.t - 1.2) <= DF().win;
   if (ok) { NM.sfx.ok(); if (++rg.n >= 3) { f.d.ring = null; capture(4); } else { rg.t = 0; bubble(f, COMPL[rg.n], 2.4); } }
-  else { NM.sfx.ko(); bubble(f, 'Hum, tu peux mieux faire.', 2); rg.t = 0; }
+  else { NM.sfx.ko(); rg.t = 0; }
 }
 
 /* ----- Tornade ----- */
@@ -36,7 +36,7 @@ function tornadePick(r) {
     const a = k * Math.PI / 8, dx = Math.cos(a), dy = Math.sin(a); let n = 0;
     while (n < 10 && boxFree(r.x + dx * (n + 1) * 16, r.y + dy * (n + 1) * 16)) n++;
     if (n === 0) continue;
-    const run = Math.min(172.8 * 0.5, n * 16), nd = Math.hypot(r.x + dx * run - G.p.x, r.y + dy * run - G.p.y), sc = nd / TS + 0.3 * (n / 2);
+    const run = Math.min(172.8 * DF().tor * 0.5, n * 16), nd = Math.hypot(r.x + dx * run - G.p.x, r.y + dy * run - G.p.y), sc = nd / TS + 0.3 * (n / 2);
     if (sc > bs) { bs = sc; best = [dx, dy]; bd = nd; }
   }
   r.d.stuck = !best || bd - cur < 6; r.d.v = best || [0, 0];
@@ -51,7 +51,7 @@ UP[1] = (r, dt) => {
   if (dd < 8) { if (d.first == null) d.first = G.clock; d.st = 'run'; } else if (dd > 11) d.st = 'idle';
   if (d.st === 'run') {
     d.dt = (d.dt || 0) - dt; if (d.dt <= 0 || !d.v) { d.dt = 0.15; tornadePick(r); }
-    const m = moveBox(r, d.v[0] * 172.8 * dt, d.v[1] * 172.8 * dt); if (m.hx || m.hy) d.dt = 0;
+    const m = moveBox(r, d.v[0] * 172.8 * DF().tor * dt, d.v[1] * 172.8 * DF().tor * dt); if (m.hx || m.hy) d.dt = 0;
     setDir(r, d.v[0], d.v[1]); r.moving = true; r.run = true; r.step = Math.floor(G.time * 12) & 1; d.run += dt;
     if (Math.random() < dt * 10) part({ x: r.x, y: r.y + 8, vx: -d.v[0] * 20, vy: -10, life: 0.5, r: 3, col: '#f5f7fb', kind: 'puff' });
     if (d.stuck && dd * TS < TS) { capture(1); return; }
@@ -70,7 +70,7 @@ UP[2] = (r, dt) => {
     light(cur); tone(PLATES[cur].f, 0.3, 0.12, 'triangle');
     if (z && z.mode === 'input') {
       if (cur === SEQS[z.round][z.idx]) { if (++z.idx >= SEQS[z.round].length) { NM.sfx.ok(); if (z.round >= 2) { capture(2); return; } z.round++; z.mode = 'between'; z.t = 1.2; } }
-      else { NM.sfx.ko(); for (const k in PLATES) light(k, '#d7263d'); z.mode = 'fail'; z.t = 1.0; bubble(r, 'Oups, un faux pas ! On reprend.'); }
+      else { NM.sfx.ko(); NM.rumble(0.4, 160); for (const k in PLATES) light(k, '#d7263d'); z.mode = 'fail'; z.t = 1.0; }
     }
   }
   lastPlate = cur;
@@ -78,7 +78,7 @@ UP[2] = (r, dt) => {
   if (z.mode === 'between' || z.mode === 'fail') { z.t -= dt; if (z.t <= 0) { z.mode = 'demo'; z.t = 0.4; z.step = -1; z.idx = 0; } }
   else if (z.mode === 'demo') {
     z.t -= dt; const seq = SEQS[z.round];
-    if (z.t <= 0) { z.step++; if (z.step >= seq.length) { z.mode = 'input'; z.idx = 0; r.hop = null; } else { const k = seq[z.step]; light(k); tone(PLATES[k].f, 0.35, 0.14, 'triangle'); z.t = 0.6; r.hop = { from: { x: r.x, y: r.y }, to: { x: px(PLATES[k].x), y: px(PLATES[k].y) }, t: 0 }; } }
+    if (z.t <= 0) { z.step++; if (z.step >= seq.length) { z.mode = 'input'; z.idx = 0; r.hop = null; } else { const k = seq[z.step]; light(k); tone(PLATES[k].f, 0.35, 0.14, 'triangle'); z.t = DF().dance; r.hop = { from: { x: r.x, y: r.y }, to: { x: px(PLATES[k].x), y: px(PLATES[k].y) }, t: 0 }; } }
   }
   if (r.hop) { r.hop.t += dt / 0.4; const h = Math.min(1, r.hop.t); r.x = r.hop.from.x + (r.hop.to.x - r.hop.from.x) * h; r.y = r.hop.from.y + (r.hop.to.y - r.hop.from.y) * h; r.z = Math.sin(h * Math.PI) * 14; if (h >= 1) r.hop = null; }
   else { const k = 1 - Math.exp(-6 * dt); r.x += (r.ox - r.x) * k; r.y += (r.oy - r.y) * k; }
@@ -88,22 +88,22 @@ UP[2] = (r, dt) => {
 UP[3] = (r, dt) => {
   const d = r.d, pd = dist(r, G.p) / TS; d.st = d.st || 'idle'; d.imp = d.imp || 0; r.shake = 0;
   if (d.st === 'calm') { r.sit = true; return; }
-  if (d.st === 'idle') { if (pd < 9) { d.st = 'ann'; d.t = 0.9; noise(0.4, 250, 0.2); bubble(r, 'GRRRR !', 1); } }
+  if (d.st === 'idle') { if (pd < 9) { d.st = 'ann'; d.t = 0.9; noise(0.4, 250, 0.2); } }
   else if (d.st === 'ann') {
     d.t -= dt; r.shake = 1; if (Math.random() < dt * 14) part({ x: r.x + (Math.random() - .5) * 16, y: r.y - 6, vy: -25, life: 0.6, r: 4, col: 'rgba(215,38,61,.7)', kind: 'puff' });
     if (d.t <= 0) { const a = Math.atan2(G.p.y - r.y, G.p.x - r.x); d.cx = Math.cos(a); d.cy = Math.sin(a); d.st = 'charge'; d.ct = 0; setDir(r, d.cx, d.cy); }
   } else if (d.st === 'charge') {
     d.ct += dt; r.moving = true; r.run = true; r.step = Math.floor(G.time * 14) & 1;
-    const m = moveBox(r, d.cx * 352 * dt, d.cy * 352 * dt);
+    const m = moveBox(r, d.cx * DF().furie * dt, d.cy * DF().furie * dt);
     if (Math.random() < dt * 20) part({ x: r.x, y: r.y + 6, life: 0.4, r: 3, col: '#f5f7fb', kind: 'puff' });
-    if (G.p.hit <= 0 && dist(r, G.p) < 30) { moveBox(G.p, d.cx * 64, d.cy * 64); G.p.hit = 1; NM.sfx.ko(); }
+    if (G.p.hit <= 0 && dist(r, G.p) < 30) { moveBox(G.p, d.cx * 64, d.cy * 64); G.p.hit = 1; NM.sfx.ko(); NM.rumble(0.9, 260); }
     if (m.hx || m.hy || d.ct > 4) {
-      tone(110, 0.3, 0.15, 'square'); noise(0.15, 300, 0.2); d.imp++; r.moving = false; r.run = false;
+      tone(110, 0.3, 0.15, 'square'); noise(0.15, 300, 0.2); NM.rumble(0.6, 200); d.imp++; r.moving = false; r.run = false;
       for (let i = 0; i < 10; i++) part({ x: r.x + d.cx * 14, y: r.y - 8, vx: (Math.random() - .5) * 120, vy: -50 * Math.random(), g: 120, life: 0.5, r: 2, col: '#f5f7fb' });
       if (d.imp >= 3) { d.st = 'calm'; bubble(r, 'Bon... je me suis un peu emportée.', 3); } else { d.st = 'stun'; d.t = 3.5; bubble(r, 'Aïe... mes bois...', 2.5); }
     }
   } else if (d.st === 'stun') { d.t -= dt; if (d.t <= 0) { d.st = 'pause'; d.t = 1.2; } }
-  else if (d.st === 'pause') { d.t -= dt; if (d.t <= 0) { d.st = pd < 9 ? 'ann' : 'idle'; d.t = 0.9; if (d.st === 'ann') { noise(0.4, 250, 0.2); bubble(r, 'GRRRR !', 1); } } }
+  else if (d.st === 'pause') { d.t -= dt; if (d.t <= 0) { d.st = pd < 9 ? 'ann' : 'idle'; d.t = 0.9; if (d.st === 'ann') { noise(0.4, 250, 0.2); } } }
 };
 /* ----- Fringant ----- */
 UP[4] = (r, dt) => {
@@ -152,7 +152,7 @@ UP[9] = (r, dt) => {
   const d = r.d; d.pi = d.pi || 0; d.pause = d.pause == null ? 3 : d.pause; d.pt = (d.pt || 0) - dt;
   if (d.pt <= 0) { d.pt = 3; pouet(r); }
   if (d.pause > 0) { d.pause -= dt; r.moving = false; if (d.pause <= 0) { d.pi = (d.pi + 1) % RODO_PTS.length; const t = RODO_PTS[d.pi]; d.path = astar(Math.floor(r.x / TS), Math.floor(r.y / TS), t[0], t[1]); d.k = 0; } return; }
-  const t = d.path[Math.min(d.k, d.path.length - 1)], dx = t.x - r.x, dy = t.y - r.y, l = Math.hypot(dx, dy), sp = 51.2 * dt;
+  const t = d.path[Math.min(d.k, d.path.length - 1)], dx = t.x - r.x, dy = t.y - r.y, l = Math.hypot(dx, dy), sp = DF().rod * dt;
   if (l <= sp) { r.x = t.x; r.y = t.y; if (++d.k >= d.path.length) { d.pause = 3; r.moving = false; } } else { r.x += dx / l * sp; r.y += dy / l * sp; setDir(r, dx, dy); r.moving = true; r.step = Math.floor(G.time * 4) & 1; }
 };
 function pouet(r) {
@@ -163,6 +163,21 @@ function pouet(r) {
     o.connect(g); out.connect(NM.sfx._g); o.start(t); o.stop(t + 0.15);
   });
   part({ x: r.x, y: r.y - 26, vy: -14, life: 0.9, kind: 'note', col: '#d7263d', r: 6 });
+}
+/* cris des rennes : spatialisés (stéréo) et de plus en plus forts quand on s'approche */
+function callAt(r, id) {
+  const c = NM.sfx.ctx(); if (!c || !NM.sfx._g) return; const dx = (r.x - G.p.x) / TS, d = Math.hypot(dx, (r.y - G.p.y) / TS), vol = 0.14 * Math.pow(Math.max(0, 1 - d / 28), 1.6); if (vol < 0.004) return;
+  const pan = Math.max(-1, Math.min(1, dx / 14)), t = c.currentTime;
+  const note = (f, f2, dur, type, when) => {
+    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + when); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + when + dur);
+    g.gain.setValueAtTime(0.0001, t + when); g.gain.exponentialRampToValueAtTime(vol, t + when + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + when + dur);
+    o.connect(g); let out = g; if (c.createStereoPanner) { const sp = c.createStereoPanner(); sp.pan.value = pan; g.connect(sp); out = sp; } out.connect(NM.sfx._g); o.start(t + when); o.stop(t + when + dur + 0.05);
+  };
+  if (id === 1) { note(300, 170, 0.09, 'sawtooth', 0); note(300, 170, 0.09, 'sawtooth', 0.12); note(280, 150, 0.12, 'sawtooth', 0.24); }
+  else if (id === 4) { note(880, 1250, 0.3, 'sine', 0); note(1250, 980, 0.25, 'sine', 0.3); }
+  else if (id === 5) [2093, 2637, 3136].forEach((f, i) => note(f, 0, 0.18, 'sine', i * 0.08));
+  else if (id === 6) note(500, 720, 0.3, 'triangle', 0);
+  else { note(1568, 0, 0.45, 'sine', 0); note(1568 * 1.5, 0, 0.3, 'sine', 0.25); }
 }
 function updateWild(dt) {
   for (let i = 1; i <= 9; i++) { const r = G.rennes[i]; if (r.state === 'WILD' && UP[i]) UP[i](r, dt); }
@@ -177,6 +192,8 @@ function ambient(dt) {
   if (G.rennes[3].state === 'WILD' && Math.hypot(tx - 11.5, ty - 26) < 10) tk('gr', 4, () => noise(0.5, 140, 0.12, 'lowpass'));
   if (G.rennes[7].state === 'WILD' && Math.hypot(tx - 66, ty - 28) < 22) tk('th', 7 + Math.random() * 3, () => { G.bolt = 0.25; noise(0.7, 120, 0.1, 'lowpass'); });
   if (G.bolt > 0) G.bolt -= dt;
+  for (const i of [1, 4, 5, 6, 7, 8]) { const r = G.rennes[i]; if (r.state === 'WILD') tk('c' + i, 6 + (i % 3) * 1.7 + Math.random() * 2, () => callAt(r, i)); }
+  if (Math.hypot(tx - 72.5, ty - 4) < 20) tk('smk', 0.7, () => part({ x: 72.4 * TS + Math.random() * 6, y: 2.7 * TS, vx: 5 + Math.random() * 4, vy: -15, life: 2.6, r: 3.2, col: 'rgba(214,220,232,.85)', kind: 'puff' }));
   if (G.rennes[6].state === 'WILD' && Math.hypot(tx - 40, ty - 27) < 8) tk('ht', 0.4, () => part({ x: (35 + Math.random() * 8) * TS, y: (22 + Math.random() * 6) * TS, vy: -18, life: 1.6, kind: 'heart', col: '#ff6f91', r: 5 }));
   if (G.rennes[1].state === 'WILD' && G.rennes[1].run && Math.hypot(tx - G.rennes[1].x / TS, ty - G.rennes[1].y / TS) < 12) tk('hf', 0.22, () => noise(0.04, 600, 0.05));
 }

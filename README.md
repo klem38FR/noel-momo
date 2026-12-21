@@ -1,8 +1,8 @@
 # Noël Momo
 
-Un jeu de Noël pour Momo, dans le navigateur, en français. Six chapitres, de 40 minutes à 1 heure de jeu.
+Un jeu de Noël pour Momo, dans le navigateur, en français. Sept chapitres, 45 minutes à 1 heure de jeu, et des objectifs secrets pour viser le 100 %.
 
-La veille de Noël, le Père Fouettard défie le Père Noël au tennis. Ensuite, il faut réparer ses sabotages : récupérer les cadeaux dans l'atelier, les emballer, ouvrir le coffre qui contient la liste des enfants sages, et retrouver les neuf rennes. Pour finir, on part en traîneau au-dessus de la ville pour lancer les cadeaux dans les cheminées.
+La veille de Noël, le Père Fouettard défie le Père Noël au tennis. Ensuite, il faut réparer ses sabotages : récupérer les cadeaux dans l'atelier, les emballer, ouvrir le coffre qui contient la liste des enfants sages, et retrouver les neuf rennes. Il faut aussi repousser les lutins rebelles du Père Fouettard dans une bataille de boules de neige. Pour finir, on part en traîneau au-dessus de la ville pour lancer les cadeaux dans les cheminées.
 
 | # | Chapitre | Gameplay |
 |---|---|---|
@@ -11,7 +11,8 @@ La veille de Noël, le Père Fouettard défie le Père Noël au tennis. Ensuite,
 | 3 | Le Grand Emballage | Picross, 7 grilles + 1 bonus, toutes à solution unique |
 | 4 | Le Coffre du Lutin Archiviste | Quiz de jeux vidéo à 4 paliers, de Minecraft aux classiques rétro, avec réponses sourcées |
 | 5 | La Traque des Rennes | Exploration en vue de dessus, 9 rennes à capturer, chacun à sa manière |
-| 6 | La Tournée | Vol de nuit en traîneau en WebGL, cadeaux à lancer dans les cheminées (inspiré de *Ciel Libre*) |
+| 6 | La Bataille de Boules de Neige | FPS familial en 3 niveaux enneigés contre les lutins rebelles (inspiré de *Soleil Rouge*) |
+| 7 | La Tournée | Simulateur de vol de nuit en traîneau sur 2 quartiers, cadeaux à lancer dans les cheminées (inspiré de *Ciel Libre*) |
 
 ## Jouer
 
@@ -20,7 +21,11 @@ Le jeu se compose de pages statiques, sans build ni dépendance.
 - **En ligne (GitHub Pages)** : dans les *Settings* du dépôt, ouvrir *Pages*, puis choisir *Source : Deploy from a branch*, *Branch : main* et le dossier */ (root)*. Le jeu est alors disponible à `https://klem38fr.github.io/noel-momo/`.
 - **En local** : depuis la racine du dépôt, lancer `python3 -m http.server 8000`, puis ouvrir `http://localhost:8000`. Un serveur est nécessaire, car certains chapitres chargent leurs données avec `fetch`.
 
-Contrôles : clavier (AZERTY ou QWERTY, ZQSD/WASD et flèches) et souris, manette, et tactile sur la plupart des chapitres. La touche **M** coupe le son et **Échap** met en pause. La progression est enregistrée dans le navigateur.
+Contrôles : tout le jeu se joue au **clavier + souris** (AZERTY ou QWERTY) ou entièrement à la **manette** (A valider, B retour, Start pause). Le tactile est disponible sur la plupart des chapitres. La touche **M** coupe le son et **Échap** met en pause. La progression est enregistrée dans le navigateur.
+
+**Paramètres** (hub et pause de chaque chapitre) : volumes général, musique et effets ; sensibilité et inversion de la visée ; vibrations ; aide à la visée ; difficulté (facile, normale, difficile) ; taille du texte, animations réduites, contraste.
+
+**Objectifs secrets** : chaque chapitre cache 4 ou 5 objectifs (tout ramasser, ne rien rater, un passage caché, un exploit…). L'histoire se termine sans eux. L'écran « Objectifs secrets » du hub affiche un indice pour chacun et le pourcentage de complétion.
 
 ## Organisation du dépôt
 

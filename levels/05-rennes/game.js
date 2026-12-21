@@ -15,27 +15,27 @@ const G = {
   items: [], queue: [], buf: [], bufT: 0, delivered: 0, snowmanNose: true,
   expl: new Uint8Array(MW * MH), explT: 0, explCount: 0, mapDirty: true, hints: [], prints: [],
   dlg: null, bubbles: [], floaters: [], parts: [], foot: [], banner: null, target: null, rennes: [], pickups: [], saveT: 0, ambient: { t: {} },
-  twin: { calm: 0, touched: {}, cool: 0 }, compass: { a: 0, on: true }, winAt: 0, seen: {}
+  twin: { calm: 0, max: 8, touched: {}, cool: 0 }, compass: { a: 0, on: true }, winAt: 0, seen: {}
 };
 G.rennes = [null];
+G.sprinted = false;
 for (let i = 1; i <= 9; i++) G.rennes.push({ id: i, name: NAMES[i], x: px(MARK[i].x), y: px(MARK[i].y), ox: px(MARK[i].x), oy: px(MARK[i].y), dir: 0, step: 0, state: 'WILD', counted: false, d: {}, run: false });
-G.pickups = [{ id: 'lanterne', x: MARK.l.x, y: MARK.l.y, text: 'Tu prends la lanterne de Pipo. Elle éclaire dans le noir et le brouillard.' },
+G.pickups = [{ id: 'lanterne', x: MARK.l.x, y: MARK.l.y, text: 'La lanterne de Pipo.' },
              { id: 'cloche', x: MARK.b.x, y: MARK.b.y, text: 'Un grelot tinte doucement.' }];
 
 /* panneaux / lutins / décors interactifs */
 const SIGNS = {
-  '22,14': ['P7', 'Des empreintes de sabots mènent vers le nord-ouest. Ne te trompe pas de piste !', [10, 6]],
-  '38,15': ['P6', 'Nord : le brouillard est épais. On n\'y voit même pas son nez... sauf un.', [44, 7]],
-  '30,24': ['P5', 'Petits coeurs dans les sapins... suivez-les à travers le bois.', [41, 19]],
-  '26,30': ['P3', 'Grotte de l\'ouest. Danger : mauvaise humeur. Prévois une lanterne.', [11, 17]],
-  '60,35': ['P4', 'Attention : bêtes jumelles au sommet de la colline. Elles n\'écoutent qu\'un grelot.', [66, 17]],
-  '41,38': ['P2', 'Sud-est : une clairière où quatre dalles chantent. Quelqu\'un y danse chaque nuit.', [66, 42]],
-  '37,43': ['P1', 'Village du Pôle. Enclos : ici. Rennes trouvés : ramenez-les ! Sentiers : lac et grotte à l\'ouest, colline à l\'est, bois et brouillard au nord.', null],
-  '22,46': ['P8', 'Quelqu\'un tourne en rond par ici, très vite. Rabattez-le vers l\'enclos de fortune.', [14, 48]] };
+  '12,28': ['P3', 'Grotte. Il y fait noir, et quelqu\'un y est de mauvaise humeur.', null] };
 const ELVES = {
-  '42,44': ['E1', 'Pipo', ['Ho ho... enfin, c\'est moi qui le dis d\'habitude !', 'Le Père Fouettard a ouvert l\'enclos. Il manque neuf rennes ! Ramène-les et siffle (F) pour qu\'ils rentrent seuls.', 'J\'ai laissé ma lanterne contre la cabane, prends-la : elle aide dans le noir et le brouillard.'], null],
-  '31,40': ['E2', 'Grelot', ['Au bord du lac, Fringant se mire dans la glace, sur son île. Il adore les compliments.', 'Passe par l\'ouest, en ligne droite, la glace te portera. J\'ai aussi vu des grelots briller sur la rive.'], [19, 35]],
-  '55,30': ['E3', 'Frimas', ['Cupidon a le coeur tendre et l\'estomac vide : une carotte, et il te suit n\'importe où.', 'Le bonhomme de neige à l\'ouest du lac n\'a pas l\'air d\'y tenir tant que ça.'], [6, 37]] };
+  '42,44': ['E1', 'Pipo', ['Ho ho... enfin, c\'est moi qui le dis d\'habitude !', 'Neuf rennes se sont enfuis ! Lac et grotte à l\'ouest, colline à l\'est, brouillard au nord. Écoute bien : ils font du bruit.', 'Ramène-les, ou siffle ({sif}) pour qu\'ils rentrent seuls. Ma lanterne est restée contre la cabane.'], null],
+  '31,40': ['E2', 'Grelot', ['Fringant se mire dans la glace, sur son île. Il adore les compliments.', 'Passe par l\'ouest, la glace te portera. J\'ai vu des grelots briller sur la rive.'], [19, 35]],
+  '55,30': ['E3', 'Frimas', ['Cupidon a le coeur tendre et l\'estomac vide : une carotte, et il te suit.', 'Prends celle du bonhomme de neige, à l\'ouest du lac. Et là-haut, deux jumeaux n\'écoutent qu\'un grelot.'], [[6, 37], [66, 17]]] };
+const SECRET_SPOT = { x: 72, y: 6 };
+/* difficulté : les rennes vont plus ou moins vite, les fenêtres de réussite sont plus ou moins larges */
+const DIFFS = { facile: { tor: 0.8, win: 0.36, twin: 11, dance: 0.8, furie: 300, rod: 40 }, normal: { tor: 1, win: 0.25, twin: 8, dance: 0.6, furie: 352, rod: 51.2 }, difficile: { tor: 1.15, win: 0.17, twin: 6, dance: 0.45, furie: 400, rod: 64 } };
+const DF = () => DIFFS[NM.settings().difficulte] || DIFFS.normal;
+const SEC = (id, t) => NM.findSecret('05-rennes', id, t);
+const devKey = a => { const m = G.input; return ({ act: ['E', 'A', 'Toucher'], whistle: ['F', 'X', 'Siffler'], map: ['Tab ou C', 'Y', 'Carte'] }[a])[m === 'pad' ? 1 : m === 'touch' ? 2 : 0]; };
 const DECOYS = [[50, 4], [30, 5], [36, 9], [54, 10], [40, 12]];
 const SNOWMAN = { x: MARK.N ? 0 : 6, y: 37 };
 /* piste de Comète */
@@ -65,10 +65,15 @@ function interTargets() {
   const out = [], p = G.p, near = (tx, ty) => Math.hypot(px(tx) - p.x, px(ty) - p.y) <= 1.4 * TS;
   const push = (tx, ty, label, fn) => { if (near(tx, ty)) out.push({ x: px(tx), y: px(ty), fn, label, d: Math.hypot(px(tx) - p.x, px(ty) - p.y) }); };
   for (const k in SIGNS) { const [x, y] = k.split(',').map(Number), s = SIGNS[k]; push(x, y, 'Lire', () => { NM.sfx.ok(); say('Panneau', [s[1]]); hint(s[2]); }); }
-  for (const k in ELVES) { const [x, y] = k.split(',').map(Number), s = ELVES[k]; push(x, y, 'Parler', () => { NM.sfx.click(); const seen = G.seen[s[0]]; G.seen[s[0]] = 1; say(s[1], seen ? [s[2][s[2].length - 1]] : s[2]); hint(s[3]); }); }
-  push(6, 37, 'Prendre le nez', () => {
+  for (const k in ELVES) { const [x, y] = k.split(',').map(Number), s = ELVES[k]; push(x, y, 'Parler', () => { NM.sfx.click(); const seen = G.seen[s[0]]; G.seen[s[0]] = 1; say(s[1], (seen ? [s[2][s[2].length - 1]] : s[2]).map(l => l.replace('{sif}', devKey('whistle')))); if (s[3]) (Array.isArray(s[3][0]) ? s[3] : [s[3]]).forEach(hint); }); }
+  push(6, 37, G.snowmanNose ? 'Prendre le nez' : hasItem('carotte') ? 'Rendre le nez' : 'Regarder', () => {
     if (G.snowmanNose) { G.snowmanNose = false; giveItem('carotte'); NM.sfx.click(); say('Bonhomme de neige', ['Tu retires le nez du bonhomme de neige. Il fait la moue.']); save(); }
+    else if (hasItem('carotte')) { G.snowmanNose = true; G.items = G.items.filter(i => i !== 'carotte'); NM.sfx.ok(); NM.rumble(0.3, 120); say('Bonhomme de neige', ['Tu remets le nez en place. Le bonhomme de neige sourit.']); SEC('nez', 'Le nez retrouvé'); save(); }
     else say('Bonhomme de neige', ['Il fait la moue, sans son nez.']);
+  });
+  if (!G.seen.cabane) push(SECRET_SPOT.x, SECRET_SPOT.y, 'Fouiller', () => {
+    G.seen.cabane = 1; NM.sfx.ok(); NM.rumble(0.5, 220);
+    say('Cabane', ['Un sac de charbon, des bottes noires, un fouet de brindilles... et un mot : « Je voulais juste un câlin. » Signé P.F.']); SEC('planque', 'Planque du Fouettard'); save();
   });
   for (const [x, y] of DECOYS) push(x, y, 'Regarder', () => { NM.sfx.click(); say('Sapin', ['Ce n\'est qu\'une boule de Noël accrochée par un lutin farceur.']); });
   for (const it of G.pickups) if (!hasItem(it.id)) push(it.x, it.y, 'Prendre', () => { giveItem(it.id); NM.sfx.ok(); say('Objet', [it.text]); floater(px(it.x), px(it.y) - 20, it.id === 'cloche' ? '+ cloche' : '+ lanterne'); });
@@ -87,7 +92,7 @@ function interTargets() {
 }
 function ringBell() {
   NM.sfx.bell(1320); setTimeout(() => NM.sfx.bell(1760), 120);
-  G.twin.calm = 8; G.twin.touched = {};
+  G.twin.calm = G.twin.max = DF().twin; G.twin.touched = {}; NM.rumble(0.3, 120);
   for (const i of [7, 8]) part({ x: G.rennes[i].x, y: G.rennes[i].y - 20, life: 0.8, vy: -30, r: 6, kind: 'note', col: '#f4c95d' });
 }
 function action() {
@@ -108,7 +113,7 @@ function totalFollow() { return G.queue.reduce((n, g) => n + g.length, 0); }
 function capture(id, noSpeech) {
   if (id === 7 || id === 8) return captureTwins();
   const r = G.rennes[id]; if (!r || r.state !== 'WILD') return;
-  r.state = 'SUIT'; r.d = {}; NM.sfx.jingle(); if (!noSpeech) bubble(r, CAPTURE_LINE[id]);
+  r.state = 'SUIT'; r.d = {}; NM.sfx.jingle(); NM.rumble(0.5, 180); if (!noSpeech) bubble(r, CAPTURE_LINE[id]);
   for (let i = 0; i < 12; i++) part({ x: r.x, y: r.y - 14, vx: (Math.random() - .5) * 90, vy: -30 - Math.random() * 60, g: 80, life: 0.8, r: 2.5, col: i % 2 ? '#f4c95d' : '#f5f7fb' });
   G.queue.push([r]);
   enforce(); save();
@@ -116,7 +121,7 @@ function capture(id, noSpeech) {
 function captureTwins() {
   const a = G.rennes[7], b = G.rennes[8]; if (a.state !== 'WILD' && b.state !== 'WILD') return;
   for (const r of [a, b]) { r.state = 'SUIT'; r.d = {}; }
-  G.twin.calm = 0; NM.sfx.jingle(); bubble(a, CAPTURE_LINE[7]);
+  G.twin.calm = 0; NM.sfx.jingle(); NM.rumble(0.6, 220); bubble(a, CAPTURE_LINE[7]);
   for (let i = 0; i < 16; i++) part({ x: a.x + (i & 1) * (b.x - a.x), y: a.y - 14, vx: (Math.random() - .5) * 90, vy: -30 - Math.random() * 60, g: 80, life: 0.8, r: 2.5, col: i % 2 ? '#f4c95d' : '#f5f7fb' });
   G.queue.push([a, b]); enforce(); save();
 }
@@ -131,9 +136,9 @@ function sendHome(r, immediate) {
   if (immediate) countDelivered(r);
 }
 function countDelivered(r) {
-  if (r.counted) return; r.counted = true; G.delivered++; NM.sfx.bell(); floater(r.x, r.y - 30, '+1 renne');
+  if (r.counted) return; r.counted = true; G.delivered++; NM.sfx.bell(); NM.rumble(0.35, 150); floater(r.x, r.y - 30, '+1 renne');
   save(); if (G.delivered === 5) banner('Plus que quatre ! Le traîneau commence à avoir de la gueule.');
-  if (G.delivered >= 9) { banner('Les neuf rennes sont de retour ! Le traîneau peut décoller.', 6); G.winAt = G.time + 2.6; }
+  if (G.delivered >= 9) { NM.rumble(0.7, 400); banner('Les neuf rennes sont de retour ! Le traîneau peut décoller.', 6); G.winAt = G.time + 2.6; }
 }
 function updateQueue(dt) {
   const p = G.p; G.bufT += dt;
@@ -147,7 +152,7 @@ function updateQueue(dt) {
       if (sp > 8) { r.dir = Math.abs(mx) > Math.abs(my) ? (mx < 0 ? 2 : 3) : (my < 0 ? 1 : 0); r.step = Math.floor(G.time * 8) & 1; r.moving = true; } else r.moving = false;
     });
   });
-  if (G.queue.length && inEnclos(Math.floor(p.x / TS), Math.floor(p.y / TS))) { for (const g of G.queue) g.forEach(r => sendHome(r, true)); G.queue = []; }
+  if (G.queue.length && inEnclos(Math.floor(p.x / TS), Math.floor(p.y / TS))) { if (totalFollow() >= 4 && !G.debugFin) SEC('attelage', 'Attelage complet'); for (const g of G.queue) g.forEach(r => sendHome(r, true)); G.queue = []; }
   for (let i = 1; i <= 9; i++) {
     const r = G.rennes[i];
     if (r.state === 'GOING') {
@@ -159,14 +164,15 @@ function updateQueue(dt) {
 }
 
 /* ------------ exploration, boussole ------------ */
+const inSecret = (x, y) => x >= 63 && y <= 13;   /* le coin nord-est ne sert jamais de cible à la boussole */
 const WALKCOUNT = {};
-for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (walk(x, y)) { const s = Math.floor(x / 10) + ',' + Math.floor(y / 8); WALKCOUNT[s] = (WALKCOUNT[s] || 0) + 1; }
+for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (walk(x, y) && !inSecret(x, y)) { const s = Math.floor(x / 10) + ',' + Math.floor(y / 8); WALKCOUNT[s] = (WALKCOUNT[s] || 0) + 1; }
 function updateExplore() {
   const cx = G.p.x / TS, cy = G.p.y / TS;
   for (let y = Math.max(0, Math.floor(cy - 7)); y <= Math.min(MH - 1, Math.ceil(cy + 7)); y++) for (let x = Math.max(0, Math.floor(cx - 7)); x <= Math.min(MW - 1, Math.ceil(cx + 7)); x++)
     if (!G.expl[y * MW + x] && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= 7) { G.expl[y * MW + x] = 1; G.explCount++; G.mapDirty = true; }
   const cnt = {}; let best = null, bd = 1e9;
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.expl[y * MW + x] && walk(x, y)) { const s = Math.floor(x / 10) + ',' + Math.floor(y / 8); cnt[s] = (cnt[s] || 0) + 1; }
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G.expl[y * MW + x] && walk(x, y) && !inSecret(x, y)) { const s = Math.floor(x / 10) + ',' + Math.floor(y / 8); cnt[s] = (cnt[s] || 0) + 1; }
   for (const s in WALKCOUNT) { if ((cnt[s] || 0) >= WALKCOUNT[s] * 0.5) continue; const [i, j] = s.split(',').map(Number), d = Math.hypot(i * 10 + 5 - cx, j * 8 + 4 - cy); if (d < bd) { bd = d; best = [i * 10 + 5, j * 8 + 4]; } }
   G.compass.on = !!best && G.delivered < 9; if (best) G.compass.a = Math.atan2(best[1] - cy, best[0] - cx);
 }
@@ -178,11 +184,11 @@ function unpackBits(str, a) { try { const s = atob(str); for (let i = 0; i < a.l
 function save() {
   if (G.finished) return;
   const ids = (f) => G.rennes.filter(r => r && f(r)).map(r => r.id);
-  NM.save({ c5: { delivered: ids(r => r.counted), following: ids(r => r.state === 'SUIT'), items: G.items.slice(), explored: packBits(G.expl), t: Math.round(G.clock), snowmanNose: G.snowmanNose, hints: G.hints.slice(), prints: G.prints.filter(p => p.mem).map(p => p.k), pos: [G.p.x / TS, G.p.y / TS], seen: G.seen } });
+  NM.save({ c5: { delivered: ids(r => r.counted), following: ids(r => r.state === 'SUIT'), items: G.items.slice(), explored: packBits(G.expl), t: Math.round(G.clock), sprinted: G.sprinted, snowmanNose: G.snowmanNose, hints: G.hints.slice(), prints: G.prints.filter(p => p.mem).map(p => p.k), pos: [G.p.x / TS, G.p.y / TS], seen: G.seen } });
 }
 function restore(c) {
   try {
-    G.items = c.items || []; G.snowmanNose = c.snowmanNose !== false; G.clock = c.t || 0; G.hints = c.hints || []; G.seen = c.seen || {}; if (c.explored) unpackBits(c.explored, G.expl);
+    G.sprinted = !!c.sprinted; G.items = c.items || []; G.snowmanNose = c.snowmanNose !== false; G.clock = c.t || 0; G.hints = c.hints || []; G.seen = c.seen || {}; if (c.explored) unpackBits(c.explored, G.expl);
     G.explCount = G.expl.reduce((a, b) => a + b, 0); (c.prints || []).forEach(k => { if (G.prints[k]) G.prints[k].mem = true; });
     if (c.pos) { G.p.x = c.pos[0] * TS; G.p.y = c.pos[1] * TS; }
     (c.delivered || []).forEach(id => { const r = G.rennes[id], s = slotOf(id); r.state = 'HOME'; r.counted = true; G.delivered++; r.x = px(s.x); r.y = px(s.y); });

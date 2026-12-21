@@ -54,6 +54,6 @@ function drawMap(g) {
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + Math.round(8 * z) + 'px Nunito, sans-serif'; g.fillStyle = '#f4c95d';
   for (const h of G.hints) { const [i, j] = h.split(',').map(Number); g.fillText('?', ox + (i * 10 + 5) * z, oy + (j * 8 + 4) * z); }
   if ((G.time * 2 | 0) % 2 === 0) { g.fillStyle = '#d7263d'; g.beginPath(); g.arc(ox + G.p.x / TS * z, oy + G.p.y / TS * z, 4, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); }
-  g.fillStyle = '#f5f7fb'; g.font = '800 18px Nunito, sans-serif'; g.fillText('Carte de la forêt  (Tab / C pour fermer)  -  ' + Math.round(pctExplored()) + ' % exploré', W / 2, oy - 22);
+  g.fillStyle = '#f5f7fb'; g.font = '800 18px Nunito, sans-serif'; g.fillText('Carte de la forêt  (' + (G.input === 'pad' ? 'Y ou B' : G.input === 'touch' ? 'bouton Carte' : 'Tab ou C') + ' pour fermer)  -  ' + Math.round(pctExplored()) + ' % exploré', W / 2, oy - 22);
   g.font = '600 14px Nunito, sans-serif'; g.fillStyle = '#a9b8cf'; g.fillText('Objets : ' + (G.items.length ? G.items.map(i => ({ lanterne: 'lanterne', cloche: 'cloche à grelots', carotte: 'carotte' }[i])).join(', ') : 'aucun') + '   |   ? = indice lu   |   point rouge = toi', W / 2, oy + th + 26);
 }

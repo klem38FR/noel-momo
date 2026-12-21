@@ -15,11 +15,15 @@ button{font-family:var(--f-texte)}
 :focus-visible{outline:3px solid var(--neige);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #app{position:relative;z-index:2;min-height:100vh;display:grid;gap:14px;padding:14px 14px 70px;max-width:1280px;margin:0 auto;
- grid-template-columns:minmax(200px,280px) minmax(0,1fr) minmax(200px,280px);grid-template-areas:"hud hud hud" "coffre card lutin" "jokers jokers jokers";align-content:start}
+ grid-template-columns:minmax(200px,280px) minmax(0,1fr) minmax(200px,280px);grid-template-areas:"hud hud hud" "coffre card lutin" "jokers jokers jokers" "help help help";align-content:start}
 #hud{grid-area:hud;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #hud h1{font-family:var(--f-titre);color:var(--or);font-size:clamp(26px,4vw,38px);line-height:1;margin:0;text-shadow:0 2px 0 #000a}
 #hud .sub{font-weight:800;color:var(--gris);font-size:18px}
-#pauseBtn{font:800 18px var(--f-texte);min-height:44px}
+#pauseBtn,#sndBtn{font:800 18px var(--f-texte);min-height:44px}
+#hbtns{display:flex;gap:8px}
+#helpline{grid-area:help;text-align:center;color:var(--gris);font-size:15px;font-weight:700}
+.ans:focus{outline:3px solid var(--neige);outline-offset:2px}
+.nm-btn.alt.primary{background:var(--or);color:var(--nuit);border:0}
 
 /* coffre */
 #coffre{grid-area:coffre;display:flex;flex-direction:column;align-items:center;justify-content:center;perspective:900px}
@@ -102,7 +106,7 @@ button{font-family:var(--f-texte)}
 #scrollHint{margin-top:10px;font-size:15px;color:#7b5a35}
 
 @media (max-width:980px){
- #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"hud" "lutin" "coffre" "card" "jokers"}
+ #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"hud" "lutin" "coffre" "card" "jokers" "help"}
  #lutin{flex-direction:row;align-items:flex-start}
  #elf{width:90px}
  #bubble{flex:1;width:auto}
@@ -131,7 +135,7 @@ button{font-family:var(--f-texte)}
 <div id="app">
   <header id="hud">
     <div><h1>Le Coffre du Lutin Archiviste</h1><div class="sub">Quiz jeux vidéo : la liste des enfants sages</div></div>
-    <button id="pauseBtn" class="nm-btn alt" type="button">Pause (Échap)</button>
+    <div id="hbtns"><button id="sndBtn" class="nm-btn alt" type="button" aria-pressed="false">Son : oui</button><button id="pauseBtn" class="nm-btn alt" type="button">Pause (Échap)</button></div>
   </header>
 
   <section id="coffre" aria-label="Le coffre-fort">
@@ -172,6 +176,7 @@ button{font-family:var(--f-texte)}
     <button class="jk" id="jk-l" type="button">Demander au lutin <small>(L)</small> <b>2</b></button>
     <button class="jk" id="jk-p" type="button">Passer <small>(P)</small> <b>2</b></button>
   </footer>
+  <div id="helpline" aria-live="off"></div>
 </div>
 <div id="scrollOv" hidden>
   <div id="scroll"><h2>Liste des enfants sages</h2><div id="names"></div><div id="scrollHint">Clique ou appuie sur Entrée pour continuer</div></div>
@@ -204,13 +209,17 @@ if (seedM) { let a = +seedM[1] >>> 0; rng = () => { a |= 0; a = a + 0x6D2B79F5 |
 function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const pick = a => a[Math.floor(rng() * a.length)];
 
+const JOK = { facile: 3, normal: 2, difficile: 1 };
+const jmax = () => JOK[NM.settings().difficulte] || 2;
+const secret = (id, t) => NM.findSecret('04-quiz', id, t);
 let bank = [];
 const S = {
+  input: 'kb', wrong: 0, readN: 0, ansE: 0, jm: jmax(),
   palier: 1, locks: 0,
   seen: { 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set() },
   fails: { 1: 0, 2: 0, 3: 0, 4: 0 },
   lastGood: { 1: 0, 2: 0, 3: 0, 4: 0 },
-  stock: { f: 2, l: 2, p: 2 }, used: 0,
+  stock: { f: jmax(), l: jmax(), p: jmax() }, used: 0,
   queue: [], qi: 0, good: 0, cur: null, answered: false, usedQ: {}, finished: false,
   elapsed: 0, last: performance.now(), paused: false, phase: 'load', sel: -1, victoryDone: false,
 };
@@ -232,7 +241,7 @@ function buildLocks() {
 function openLock(n, quiet) {
   const el = $('#lock' + n); if (!el) return; el.classList.add('open');
   $('#lockInfo').textContent = 'Verrous ouverts : ' + n + ' / 4';
-  if (!quiet) { NM.sfx.noise(0.08, 400, 0.3, 'lowpass'); NM.sfx.tone(180, 0.1, 0.15, 'square'); NM.sfx.bell(1568); }
+  if (!quiet) { NM.sfx.noise(0.08, 400, 0.3, 'lowpass'); NM.sfx.tone(180, 0.1, 0.15, 'square'); NM.sfx.bell(1568); NM.rumble(0.7, 260); }
 }
 
 /* ---------- Tirage ---------- */
@@ -281,7 +290,8 @@ function showQuestion() {
       '<button type="button" class="ans" data-i="' + i + '"><span class="key" aria-hidden="true">' + keyLabel(i) + '</span><span class="t">' + esc(o.text) + '</span><span class="mark"></span></button>').join('') + '</div>' +
     '<div id="after"></div>';
   card.querySelectorAll('.ans').forEach(b => b.onclick = () => answer(+b.dataset.i));
-  updateJokers();
+  updateJokers(); applyDevice();
+  if (S.input === 'pad') { const f = visibleAns()[0]; if (f) f.focus({ preventScroll: true }); }
 }
 function updateJokers() {
   const c = S.cur, can = S.phase === 'question' && !S.answered && c;
@@ -302,7 +312,8 @@ function answer(i) {
     if (c.opts[k].good) { b.classList.add('good'); b.querySelector('.mark').textContent = '✓ Bonne réponse'; b.setAttribute('aria-label', c.opts[k].text + ', bonne réponse'); }
     else if (k === i) { b.classList.add('bad'); b.querySelector('.mark').textContent = '✗ Raté'; b.setAttribute('aria-label', c.opts[k].text + ', mauvaise réponse'); }
   });
-  if (o.good) { S.good++; NM.sfx.ok(); } else NM.sfx.ko();
+  if (o.good) { S.good++; NM.sfx.ok(); NM.rumble(0.25, 90); } else { S.wrong++; NM.sfx.ko(); NM.rumble(0.5, 200); }
+  S.ansE = S.elapsed;
   const q = c.q;
   say('<strong>' + (o.good ? pick(OK_LINES) : pick(KO_LINES)) + '</strong> ' + esc(q.anecdote) + '<span class="src"><a href="' + esc(q.source) + '" target="_blank" rel="noopener">Source : ' + esc(q.source.replace(/^https?:\/\//, '')) + '</a></span>', true);
   const last = S.qi === 3;
@@ -312,14 +323,16 @@ function answer(i) {
 }
 function next() {
   if (S.phase !== 'question' || !S.answered) return;
+  tick(); if (S.elapsed - S.ansE >= 4000 && ++S.readN >= 12) secret('lectrice', 'Lectrice attentive');
   NM.sfx.click();
   if (S.qi < 3) { S.qi++; showQuestion(); } else endTry();
 }
 
-function seuil() { return S.fails[S.palier] >= 3 ? 2 : 3; }
+function seuil() { const d = NM.settings().difficulte, k = d === 'facile' ? 2 : d === 'difficile' ? 99 : 3; return S.fails[S.palier] >= k ? 2 : 3; }
 function endTry() {
   const p = S.palier, need = seuil();
   S.lastGood[p] = S.good; S.phase = 'inter';
+  if (p === 4 && S.good === 4) secret('expert', 'Maître des archives');
   const card = $('#card'); updateJokers();
   if (S.good >= need) {
     S.fails[p] = 0; S.locks = p; openLock(p); NM.sfx.jingle(); NM.save({ quiz04: { verrous: p } });
@@ -334,7 +347,7 @@ function endTry() {
     $('#goBtn').onclick = () => { NM.sfx.click(); S.palier = p + 1; intro(); }; $('#goBtn').focus({ preventScroll: true });
   } else {
     S.fails[p]++;
-    const help = S.fails[p] >= 3;
+    const help = seuil() === 2;
     say("Ce n'est pas grave, je te donne d'autres questions. Respire un grand coup !" + (help ? " Je t'ouvre un peu la porte, c'est Noël !" : ''));
     card.innerHTML = '<div class="inter"><h2>Presque !</h2><p>' + S.good + ' bonne' + (S.good > 1 ? 's' : '') + ' réponse' + (S.good > 1 ? 's' : '') + ' sur 4, il en fallait ' + need + '.' + (help ? " Le seuil est maintenant de 2 sur 4 pour ce palier." : '') + ' Nouvelle série de questions !</p><button class="nm-btn" id="goBtn" type="button">Réessayer</button></div>';
     $('#goBtn').onclick = () => { NM.sfx.click(); startTry(); }; $('#goBtn').focus({ preventScroll: true });
@@ -384,10 +397,11 @@ function compute() {
 function finish(fake) {
   if (S.finished) return; S.finished = true; S.phase = 'end'; updateJokers();
   const st = fake || compute();
+  if (!fake) { if (S.wrong === 0) secret('sans-faute', 'Archiviste émérite'); if (S.used === 0) secret('sans-joker', 'Sans filet'); }
   for (let i = 1; i <= 4; i++) { if (!$('#lock' + i).classList.contains('open')) $('#lock' + i).classList.add('open'); }
   $('#lockInfo').textContent = 'Verrous ouverts : 4 / 4';
   const safe = $('#safe'); safe.classList.add('shake');
-  setTimeout(() => { safe.classList.remove('shake'); safe.classList.add('open'); NM.sfx.noise(0.4, 3000, 0.1); }, 1500);
+  setTimeout(() => { safe.classList.remove('shake'); safe.classList.add('open'); NM.sfx.noise(0.4, 3000, 0.1); NM.rumble(0.9, 500); }, 1500);
   setTimeout(() => showScroll(st), 3200);
 }
 function showScroll(st) {
@@ -402,36 +416,83 @@ function showScroll(st) {
   ov.onclick = go; S.skipScroll = go;
 }
 function victory(st) {
-  if (S.victoryDone) return; S.victoryDone = true; S.phase = 'done';
+  if (S.victoryDone) return; S.victoryDone = true; S.phase = 'done'; NM.rumble(0.8, 600);
   const stats = { score: st.score, stars: st.stars, temps: st.temps };
   const etoiles = '★'.repeat(st.stars) + '☆'.repeat(3 - st.stars);
   const m = Math.floor(st.temps / 60), s = st.temps % 60;
   NM.victory('04-quiz', stats, { title: 'Le coffre est ouvert !', body: "La liste des enfants sages est à toi, Momo. Plus qu'à retrouver les rennes.<br><span style=\"font-size:30px;color:#f4c95d\">" + etoiles + '</span><br>' + (st.bonnes != null ? st.bonnes + ' bonnes réponses, ' : '') + 'score ' + st.score + ', ' + m + ' min ' + String(s).padStart(2, '0') + ' s' });
 }
 
+/* ---------- Périphérique, aides, son ---------- */
+const HELP = {
+  kb: 'Clavier / souris : touches 1 à 4 (ou A Z E R) ou clic pour répondre, Entrée pour continuer, F / L / P pour les jokers, Échap pour la pause.',
+  pad: 'Manette : croix ou stick pour choisir, A pour valider, X / Y / LB pour les jokers, Start pour la pause.',
+};
+function setInput(m) { if (S.input !== m) { S.input = m; applyDevice(); } }
+function applyDevice() {
+  const pad = S.input === 'pad';
+  [['f', '(X)', '(F)'], ['l', '(Y)', '(L)'], ['p', '(LB)', '(P)']].forEach(([k, a, b]) => { const el = $('#jk-' + k + ' small'); if (el) el.textContent = pad ? a : b; });
+  $('#pauseBtn').textContent = pad ? 'Pause (Start)' : 'Pause (Échap)';
+  document.querySelectorAll('.ans .key').forEach((k, i) => { k.textContent = keyLabel(i); k.style.display = pad ? 'none' : ''; });
+  const h = pad ? HELP.pad : HELP.kb;
+  $('#helpline').textContent = h; const t = $('#helpText'); if (t) t.textContent = h;
+}
+/* Bouton « Son » : synchronisé avec NM (touche M, pause, paramètres). */
+let sndShown = null;
+function syncSound() {
+  const m = !!NM.load().muted; if (m === sndShown) return; sndShown = m;
+  const b = $('#sndBtn'); b.textContent = m ? 'Son : coupé' : 'Son : oui'; b.setAttribute('aria-pressed', String(m));
+  document.querySelectorAll('[data-snd]').forEach(x => x.textContent = m ? 'Remettre le son' : 'Couper le son');
+}
+$('#sndBtn').onclick = () => { NM.toggleMute(); syncSound(); };
+addEventListener('nm:settings', e => {
+  if (e.detail && e.detail.key === 'difficulte') {
+    const n = jmax(), d = n - S.jm; S.jm = n;
+    for (const k of ['f', 'l', 'p']) S.stock[k] = Math.max(0, Math.min(n, S.stock[k] + d));
+    updateJokers();
+  }
+});
+
 /* ---------- Pause ---------- */
+const settingsOpen = () => document.querySelector('.nm-settings-overlay');
+function resumeFromPause() { S.paused = false; S.last = performance.now(); }
 function pause() {
   if (document.querySelector('.nm-overlay') || !$('#scrollOv').hidden || S.phase === 'done' || S.phase === 'load') return;
   tick(); S.paused = true;
   const o = NM.modal('<h2>Pause</h2><p>Le temps est suspendu.</p>', [
-    { label: 'Reprendre', onClick: () => { S.paused = false; S.last = performance.now(); } },
-    { label: NM.load().muted ? 'Remettre le son' : 'Couper le son', alt: true, keep: true, onClick: () => { NM.toggleMute(); } },
+    /* tout est « alt » pour que B (manette) = Reprendre, le premier bouton « alt » */
+    { label: 'Reprendre', alt: true, onClick: resumeFromPause },
+    { label: 'Paramètres', alt: true, keep: true, onClick: () => NM.openSettings(() => setTimeout(() => { const b = o.querySelector('.nm-row .nm-btn'); b && b.focus(); }, 30)) },
+    { label: 'Couper le son', alt: true, keep: true, onClick: () => { NM.toggleMute(); syncSound(); } },
     { label: 'Retour au hub', alt: true, onClick: () => NM.goHub() },
   ]);
   o.dataset.pause = '1';
+  const bs = o.querySelectorAll('.nm-row .nm-btn'); bs[0].classList.add('primary'); bs[0].dataset.first = '1'; bs[2].dataset.snd = '1';
+  sndShown = null; syncSound();
 }
 $('#pauseBtn').onclick = pause;
+function backFromOverlay() {                       // Échap / Start : ferme la fenêtre du dessus
+  const st = settingsOpen(); if (st) { st.querySelector('.nm-row .nm-btn').click(); return true; }
+  const ov = document.querySelector('.nm-overlay[data-pause]'); if (ov) { ov.querySelector('.nm-row .nm-btn').click(); return true; }
+  return false;
+}
 
 /* ---------- Entrées ---------- */
-function moveFocus(d) {
+function moveDir(dx, dy) {
   const v = visibleAns().filter(b => !b.disabled); if (!v.length) return;
-  let i = v.indexOf(document.activeElement); i = i < 0 ? (d > 0 ? 0 : v.length - 1) : (i + d + v.length) % v.length; v[i].focus();
-}
-addEventListener('keydown', e => {
-  if (e.code === 'Escape') {
-    const ov = document.querySelector('.nm-overlay[data-pause]');
-    if (ov) { ov.querySelector('.nm-btn').click(); } else pause(); e.preventDefault(); return;
+  const cur = document.activeElement; if (!v.includes(cur)) { v[0].focus(); return; }
+  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = null, bs = 1e9;
+  for (const b of v) {
+    if (b === cur) continue; const q = b.getBoundingClientRect(), x = q.left + q.width / 2 - cx, y = q.top + q.height / 2 - cy;
+    const along = x * dx + y * dy, across = Math.abs(x * dy) + Math.abs(y * dx); if (along <= 2) continue;
+    const sc = along + across * 2; if (sc < bs) { bs = sc; best = b; }
   }
+  if (best) best.focus();
+}
+addEventListener('pointerdown', () => setInput('kb'));
+addEventListener('keydown', e => {
+  setInput('kb');
+  if (e.code === 'Escape') { if (!backFromOverlay()) pause(); e.preventDefault(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (document.querySelector('.nm-overlay')) return;
   if (!$('#scrollOv').hidden) { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); S.skipScroll && S.skipScroll(); } return; }
@@ -442,29 +503,38 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyF') return useJoker('f');
     if (e.code === 'KeyL') return useJoker('l');
     if (e.code === 'KeyP') return useJoker('p');
-    if (e.code === 'ArrowDown' || e.code === 'ArrowRight') { e.preventDefault(); moveFocus(1); }
-    if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') { e.preventDefault(); moveFocus(-1); }
+    if (e.code === 'ArrowDown') { e.preventDefault(); moveDir(0, 1); }
+    if (e.code === 'ArrowUp') { e.preventDefault(); moveDir(0, -1); }
+    if (e.code === 'ArrowRight') { e.preventDefault(); moveDir(1, 0); }
+    if (e.code === 'ArrowLeft') { e.preventDefault(); moveDir(-1, 0); }
   }
 });
 
-/* Manette */
-const prevBtn = {};
+/* Manette (mapping standard). Les fenêtres NM (pause, paramètres, victoire) sont gérées par le socle. */
+const prevBtn = {}; let ovPrev = false;
 function pollPad() {
+  syncSound();
+  const ovNow = !!document.querySelector('.nm-overlay'), blocked = ovPrev || ovNow; ovPrev = ovNow;
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   for (const g of pads) {
-    if (!g) continue;
-    const edge = i => { const p = !!(g.buttons[i] && g.buttons[i].pressed), r = p && !prevBtn[g.index + ':' + i]; prevBtn[g.index + ':' + i] = p; return r; };
-    const up = edge(12), dn = edge(13), lf = edge(14), rt = edge(15), a = edge(0), x = edge(2), y = edge(3), lb = edge(4), st = edge(9);
-    if (st) { const ov = document.querySelector('.nm-overlay[data-pause]'); if (ov) ov.querySelector('.nm-btn').click(); else pause(); continue; }
-    if (document.querySelector('.nm-overlay')) { if (a && document.activeElement && document.activeElement.click) document.activeElement.click(); continue; }
-    if (!$('#scrollOv').hidden) { if (a) S.skipScroll && S.skipScroll(); continue; }
+    if (!g || g.connected === false) continue;
+    const bt = i => !!(g.buttons[i] && g.buttons[i].pressed), ax = g.axes || [];
+    const st = { 12: bt(12) || ax[1] < -0.6, 13: bt(13) || ax[1] > 0.6, 14: bt(14) || ax[0] < -0.6, 15: bt(15) || ax[0] > 0.6 };
+    for (const i of [0, 1, 2, 3, 4, 9]) st[i] = bt(i);
+    const edge = i => { const r = st[i] && !prevBtn[g.index + ':' + i]; prevBtn[g.index + ':' + i] = st[i]; return r; };
+    const up = edge(12), dn = edge(13), lf = edge(14), rt = edge(15), a = edge(0), b = edge(1), x = edge(2), y = edge(3), lb = edge(4), start = edge(9);
+    if (up || dn || lf || rt || a || b || x || y || lb || start) { setInput('pad'); NM.sfx.ctx(); window.NM_MUSIC && NM_MUSIC.start(); }
+    if (start) { if (!backFromOverlay()) pause(); continue; }
+    if (blocked) continue;
+    if (!$('#scrollOv').hidden) { if (a || b) S.skipScroll && S.skipScroll(); continue; }
     if (S.phase === 'question') {
       if (!S.answered) {
-        if (dn || rt) moveFocus(1); if (up || lf) moveFocus(-1);
-        if (a) { const f = document.activeElement; if (f && f.classList.contains('ans')) f.click(); else { const v = visibleAns().filter(b => !b.disabled); if (v[0]) v[0].focus(); } }
+        if (dn) moveDir(0, 1); if (up) moveDir(0, -1); if (rt) moveDir(1, 0); if (lf) moveDir(-1, 0);
+        if (a) { const f = document.activeElement; if (f && f.classList.contains('ans') && !f.disabled) f.click(); else { const v = visibleAns().filter(q => !q.disabled); if (v[0]) v[0].focus(); } }
         if (x) useJoker('f'); if (y) useJoker('l'); if (lb) useJoker('p');
-      } else if (a) next();
-    } else if (S.phase === 'inter' && a) { const b = $('#goBtn'); if (b) b.click(); }
+        if (b) pause();
+      } else if (a) next(); else if (b) pause();
+    } else if (S.phase === 'inter') { if (a) { const bb = $('#goBtn'); if (bb) bb.click(); } else if (b) pause(); }
   }
   requestAnimationFrame(pollPad);
 }
@@ -473,7 +543,7 @@ requestAnimationFrame(pollPad);
 /* ---------- Démarrage ---------- */
 function debugFinish() {
   if (S.victoryDone) return;
-  S.stock = { f: 2, l: 2, p: 2 };
+  S.stock = { f: jmax(), l: jmax(), p: jmax() };
   S.finished = false; finish({ score: 1300, stars: 3, temps: 300, bonnes: 16 });
 }
 async function init() {
@@ -490,9 +560,9 @@ async function init() {
     return;
   }
   S.phase = 'inter'; S.last = performance.now();
-  $('#card').innerHTML = '<div class="inter"><h2>Le coffre est verrouillé</h2><p>Bonjour Momo ! Quatre verrous, quatre séries de quatre questions. Aucune limite de temps, prends ton temps pour lire.</p><p style="color:var(--gris);font-size:16px">Réponds avec la souris, le toucher, les touches 1 à 4 (ou A Z E R / Q W E R), ou la manette. Il y a aussi trois jokers.</p><button class="nm-btn" id="goBtn" type="button">Ouvrir le premier verrou</button></div>';
+  $('#card').innerHTML = '<div class="inter"><h2>Le coffre est verrouillé</h2><p>Bonjour Momo ! Quatre verrous, quatre séries de quatre questions. Aucune limite de temps, prends ton temps pour lire.</p><p id="helpText" style="color:var(--gris);font-size:16px"></p><button class="nm-btn" id="goBtn" type="button">Ouvrir le premier verrou</button></div>';
   $('#goBtn').onclick = () => { NM.sfx.click(); S.palier = 1; say(PALIERS[1].intro); startTry(); }; $('#goBtn').focus({ preventScroll: true });
-  updateJokers();
+  updateJokers(); applyDevice(); syncSound();
 }
 window.__quiz = {
   state: S,

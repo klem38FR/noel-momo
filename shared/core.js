@@ -186,6 +186,7 @@
   };
   /* ---------- fenêtre « Paramètres » commune (souris, clavier, manette) ---------- */
   NM.openSettings = function (onClose) {
+    const prevFocus = document.activeElement;
     const S = NM.settings(), pct = v => Math.round(v * 100) + ' %';
     const range = (k, label, min, max, step, fmt) => '<label class="nm-set"><span>' + label + '</span><input type="range" data-k="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + S[k] + '"><output>' + fmt(S[k]) + '</output></label>';
     const check = (k, label) => '<label class="nm-set nm-chk"><span>' + label + '</span><input type="checkbox" data-k="' + k + '"' + (S[k] ? ' checked' : '') + '></label>';
@@ -200,7 +201,7 @@
       choice('texte', 'Taille du texte', [[1, 'Normale'], [1.25, 'Grande'], [1.5, 'Très grande']]) +
       choice('mouvement', 'Animations réduites', [['auto', 'Auto'], ['oui', 'Oui'], ['non', 'Non']]) + check('contraste', 'Contraste renforcé') +
       '<p class="nm-small">Manette : croix pour choisir, gauche/droite pour régler, A pour cocher, B pour fermer.</p></div>',
-      [{ label: 'Fermer', onClick: () => onClose && onClose() }]);
+      [{ label: 'Fermer', onClick: () => { try { if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus(); } catch (e) {} if (onClose) onClose(); } }]);
     o.classList.add('nm-settings-overlay');
     o.querySelectorAll('[data-k]').forEach(el => {
       const k = el.dataset.k;
@@ -230,11 +231,12 @@
   function focusables(root) { return [...root.querySelectorAll('button:not([disabled]),input,select,a[href]')].filter(e => e.offsetParent !== null); }
   function padLoop(t) {
     requestAnimationFrame(padLoop);
-    const ov = [...document.querySelectorAll('.nm-overlay')].pop(); if (!ov) return;
     let gp = null; try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g && g.connected) { gp = g; break; } } catch (e) {}
     if (!gp) return;
     const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes || [];
     const st = { up: b(12) || ax[1] < -0.6, down: b(13) || ax[1] > 0.6, left: b(14) || ax[0] < -0.6, right: b(15) || ax[0] > 0.6, a: b(0), b: b(1) };
+    const ov = [...document.querySelectorAll('.nm-overlay')].pop();
+    if (!ov) { Object.assign(padPrev, st); return; }   // garde l'état à jour : un bouton déjà tenu à l'ouverture ne déclenche rien
     const edge = k => st[k] && !padPrev[k];
     const rep = k => st[k] && (!padPrev[k] || t > padRep);
     const list = focusables(ov), cur = document.activeElement, i = list.indexOf(cur);

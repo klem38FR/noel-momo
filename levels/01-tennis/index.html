@@ -292,13 +292,18 @@ const Input = {
 const GAME_CODES = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyE', 'KeyF', 'Tab']);
 try { navigator.keyboard && navigator.keyboard.getLayoutMap && navigator.keyboard.getLayoutMap().then(m => { ['KeyW', 'KeyA', 'KeyS', 'KeyD'].forEach(k => { const v = m.get(k); if (v) Input.labels[k] = v.toUpperCase(); }); refreshHints(true); }).catch(() => {}); } catch (e) {}
 function moveKeysLabel() { const L = Input.labels; return L.KeyW + L.KeyA + L.KeyS + L.KeyD === 'WASD' ? 'WASD / ZQSD' : L.KeyW + L.KeyA + L.KeyS + L.KeyD; }
-function setDevice(d) { if (Input.device !== d) { Input.device = d; refreshHints(true); } }
+function setDevice(d) { if (Input.device !== d) { Input.device = d; refreshHints(true); UI.navHints(); } }
+/* Quand une fenêtre NM (paramètres, victoire...) est ouverte, le jeu ne réagit plus (et 0,3 s après sa fermeture). */
+let _ovT = 0;
+function uiLocked() { if (document.querySelector('.nm-overlay')) { _ovT = performance.now(); return true; } return performance.now() - _ovT < 300; }
 addEventListener('keydown', e => {
   AudioFX.unlock();
+  if (e.code === 'Escape' && !e.repeat) { const so = document.querySelector('.nm-settings-overlay'); if (so) { e.preventDefault(); const b = so.querySelector('.nm-row > button'); if (b) b.click(); _ovT = performance.now(); return; } }
+  if (Input.device === 'pad' && !['KeyJ', 'KeyK', 'KeyL', 'KeyI'].includes(e.code)) setDevice('mouse');
   if (GAME_CODES.has(e.code) && !(e.target && /INPUT|BUTTON/.test(e.target.tagName) && e.code === 'Space') && !document.querySelector('.nm-overlay')) e.preventDefault();
   if (['KeyJ', 'KeyK', 'KeyL', 'KeyI'].includes(e.code)) { setDevice('kb'); Input.aimMode = 'dir'; }
   if (!e.repeat) { Input.down.add(e.code); Input.pressed.add(e.code); }
-  UI.key(e);
+  if (!uiLocked()) UI.key(e);
 });
 addEventListener('keyup', e => Input.down.delete(e.code));
 addEventListener('blur', () => { Input.down.clear(); if (Game.mode === 'match' && !Game.paused) Game.pause(); });
@@ -332,6 +337,7 @@ function pollPad(dt) {
   let dir = '';
   if (P.b[12] || P.ax[1] < -0.6) dir = 'up'; else if (P.b[13] || P.ax[1] > 0.6) dir = 'down';
   else if (P.b[14] || P.ax[0] < -0.6) dir = 'left'; else if (P.b[15] || P.ax[0] > 0.6) dir = 'right';
+  if (uiLocked()) { P.lastDir = dir; return; }
   if (dir && (dir !== P.lastDir || (P.repT -= dt) <= 0)) { UI.nav(dir); P.repT = dir !== P.lastDir ? 0.38 : 0.14; }
   P.lastDir = dir;
   if (padPressed(0)) UI.padConfirm(); if (padPressed(1)) UI.padBack();
@@ -368,17 +374,18 @@ function readActions() {
 /* ---------- Audio synthétisé (WebAudio) ---------- */
 const AudioFX = {
   ctx: null, master: null, muted: false, noiseBuf: null, crowdNode: null,
+  /* Le contexte audio est celui du socle (NM.sfx) : volumes général / effets et touche M s'appliquent. */
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    const c = NM.sfx.ctx(); if (!c) return;
+    if (this.ctx === c) return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.55; this.master.connect(this.ctx.destination);
-      const len = this.ctx.sampleRate * 1.5, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), ch = buf.getChannelData(0);
+      this.ctx = c; this.master = c.createGain(); this.master.gain.value = 0.9; this.master.connect(NM.sfx._g);
+      const len = c.sampleRate * 1.5, buf = c.createBuffer(1, len, c.sampleRate), ch = buf.getChannelData(0);
       for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
       this.noiseBuf = buf;
     } catch (e) { this.ctx = null; }
   },
-  setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.55; },
+  setMuted(m) { this.muted = m; },
   noise(dur, freq, q, vol, type = 'bandpass', attack = 0.002) {
     if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
     const s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true;
@@ -408,6 +415,9 @@ const AudioFX = {
    ========================================================= */
 const TUNING = { gamesToWin: 2, tutoTimeout: 25, tauntGap: 6, pointPause: 1.7, gamePause: 2.0 };
 const QS = new URLSearchParams(location.search);
+/* Objectifs secrets (levels/01-tennis/secrets.json) : jamais annoncés avant d'être trouvés, ni pendant le tutoriel. */
+const SECRETS = { blanc: 'Set blanc', glace: 'Service glacé', lob: 'Par-dessus la capuche', fouet: 'Pas peur du fouet', rallye: 'Échange de vœux' };
+function secret(id) { const M = Game.M; if (M && (M.tuto || M.debug)) return; NM.findSecret('01-tennis', id, SECRETS[id]); }
 const DBG = !!NM.debug;
 const reduced = () => {
   const m = (NM.load().settings || {}).mouvement;
@@ -446,17 +456,19 @@ const RAGE_MUL = [
   { speed: 1.06, power: 1.08, react: 0.88, err: 1.14, mistake: 1.60, focusGain: 1.10 },
   { speed: 1.09, power: 1.12, react: 0.82, err: 1.21, mistake: 1.90, focusGain: 1.25 },
 ];
-function fouettardStats(rage, assist) {
+const DIFF = { facile: { speed: 0.92, power: 0.92, react: 1.25, err: 1.12, mistake: 1.6 }, normal: { speed: 1, power: 1, react: 1, err: 1, mistake: 1 }, difficile: { speed: 1.05, power: 1.05, react: 0.88, err: 0.92, mistake: 0.7 } };
+function fouettardStats(rage, assist, plain) {
   rage = clamp(rage | 0, 0, 3); assist = assist || 0;
   const s = oppStats({ arch: 'fouettard' }, 2), m = RAGE_MUL[rage];
   s.special = true; s.specialMul = 0.88;
   s.speed *= m.speed * (1 - 0.03 * assist); s.power *= m.power * (1 - 0.04 * assist);
   s.err *= m.err * (1 + 0.08 * assist); s.react = Math.max(0.17, s.react * m.react * (1 + 0.08 * assist));
   s.mistake *= m.mistake; s.focusGain = m.focusGain;
+  if (!plain) { const d = DIFF[NM.settings().difficulte] || DIFF.normal; s.speed *= d.speed; s.power *= d.power; s.react = Math.max(0.15, s.react * d.react); s.err *= d.err; s.mistake *= d.mistake; }
   return s;
 }
 function lutinStats() {
-  const s = fouettardStats(0, 0);
+  const s = fouettardStats(0, 0, true);
   s.react = 9; s.servePower = 17; s.serveErr = 0.12; s.special = false; s.mistake = 0; s.net = 0; s.lob = 0; s.drop = 0;
   return s;
 }
@@ -654,23 +666,23 @@ function onShotLeaves(pl, kind) {
 
 /* ---------- Visée du joueur ---------- */
 function playerAim(kind) {
-  const act = Game.act || { mx: 0, my: 0, rs: { x: 0, y: 0 } };
+  const act = Game.act || { mx: 0, my: 0, rs: { x: 0, y: 0 } }, S = NM.settings(), k = S.sensibilite, iy = S.inverserY ? -1 : 1;
   if (Input.aimMode === 'mouse') {
     const g = unproj(Input.mouse.x, Input.mouse.y);
-    if (g) return { x: clamp(g.x, -9, 9), y: clamp(g.y, 0.8, 16) };
+    if (g) return { x: clamp(g.x * k, -9, 9), y: clamp(6 + (g.y - 6) * k, 0.8, 16) };
   }
   const rs = act.rs;
-  if (Math.hypot(rs.x, rs.y) > 0.35) return { x: rs.x * 3.8, y: clamp(8.4 - rs.y * 3.0, 1.8, 12) };
+  if (Math.hypot(rs.x, rs.y) > 0.35) return { x: clamp(rs.x * 3.8 * k, -9, 9), y: clamp(8.4 - rs.y * iy * 3.0 * k, 1.8, 12) };
   const mx = act.mx, my = act.my;
   if (kind === 'lob') return { x: mx * 2.8, y: 9.9 + my * 1.0 };
   if (kind === 'slice') return my < -0.5 ? { x: mx * 2.6, y: 2.6 } : { x: mx * 3.2, y: 9.0 + my * 1.5 };
   return { x: mx * 3.3, y: 9.1 + my * 1.9 };
 }
 function playerServeAim() {
-  const act = Game.act || { mx: 0, my: 0, rs: { x: 0, y: 0 } }, bx = Game.M.box.xs;
-  if (Input.aimMode === 'mouse') { const g = unproj(Input.mouse.x, Input.mouse.y); if (g) return { x: clamp(g.x, -8, 8), y: clamp(g.y, 0.5, 12) }; }
+  const act = Game.act || { mx: 0, my: 0, rs: { x: 0, y: 0 } }, bx = Game.M.box.xs, S = NM.settings(), k = S.sensibilite, iy = S.inverserY ? -1 : 1;
+  if (Input.aimMode === 'mouse') { const g = unproj(Input.mouse.x, Input.mouse.y); if (g) return { x: clamp(g.x * k, -8, 8), y: clamp(6 + (g.y - 6) * k, 0.5, 12) }; }
   const rs = act.rs;
-  if (Math.hypot(rs.x, rs.y) > 0.35) return { x: bx * 2.06 + rs.x * 1.8, y: clamp(C.sl - 1.0 - rs.y * 1.4, 1.5, 7) };
+  if (Math.hypot(rs.x, rs.y) > 0.35) return { x: bx * 2.06 + rs.x * 1.8 * k, y: clamp(C.sl - 1.0 - rs.y * iy * 1.4 * k, 1.5, 7) };
   return { x: bx * 2.06 + act.mx * 1.7, y: C.sl - 1.0 + act.my * 0.45 };
 }
 
@@ -740,15 +752,16 @@ function executeHit(pl, d) {
   const v = apex ? solveApex(p0, { x: tx, y: ty }, apex, spin) : solveShot(p0, { x: tx, y: ty }, power, spin, clear);
   if (q < 0.33 && Math.random() < 0.45) v.vz += rand(-2.4, 1.6); // frappe décentrée
   if (netErr) v.vz -= rand(1.2, 2.4);
+  if (!isAI && b.special && b.lastHitBy === 1) { secret('fouet'); NM.rumble(0.8, 220); }
   Object.assign(b, { vx: v.vx, vy: v.vy, vz: v.vz, spin, lastHitBy: pl.side, bounces: 0, isServe: false, kind, special: kind === 'special', heavy: !isAI && kind === 'drive' && st.topspin > 0.8, dead: !isAI && st.dropDead && (kind === 'slice' || kind === 'drop'), netTouched: false, netBlocked: false, rolling: false });
   b.hits++; if (M.tuto && !isAI) tutoHit(kind, charge, perfect);
   pl.queued = null; pl.swing = 0; pl.swingHand = (b.x - pl.x) * (-pl.side) >= 0 ? 1 : -1;
   AudioFX.hit(Math.hypot(v.vx, v.vy) / 24);
   const fg = (st.focusGain || 1) * (perfect ? 15 : 7);
   if (!isAI || st.special) pl.focus = Math.min(100, pl.focus + (kind === 'special' ? 0 : fg));
-  if (perfect) { floatText(pl.x, pl.y, 2.3, 'PARFAIT !', '#f4c95d'); M.stat.perfects++; NM.sfx.tone(2093, 0.25, 0.08, 'sine'); }
+  if (perfect) { floatText(pl.x, pl.y, 2.3, 'PARFAIT !', '#f4c95d'); M.stat.perfects++; NM.sfx.tone(2093, 0.25, 0.08, 'sine'); if (!isAI) NM.rumble(0.45, 110); }
   if (kind === 'special') specialFx(pl);
-  if (kind === 'smash') { Game.shake = 0.2; floatText(pl.x, pl.y, 2.5, 'SMASH', '#f2efe7'); }
+  if (kind === 'smash') { Game.shake = 0.2; floatText(pl.x, pl.y, 2.5, 'SMASH', '#f2efe7'); if (!isAI) NM.rumble(0.6, 160); }
   if (isAI) aiAfterHit(pl, kind, { x: tx, y: ty });
   onShotLeaves(pl, kind);
 }
@@ -782,8 +795,8 @@ function onBounce() {
 }
 function secondBounce() {
   const b = Game.ball, hitter = b.lastHitBy;
-  if (b.isServe) { if (hitter === -1) Game.M.stat.aces++; endPoint(hitter, 'Ace !', ''); }
-  else { if (hitter === -1) Game.M.stat.winners++; endPoint(hitter, 'Gagnant', ''); }
+  if (b.isServe) { if (hitter === -1) { Game.M.stat.aces++; if (b.special) secret('glace'); } endPoint(hitter, 'Ace !', ''); }
+  else { if (hitter === -1) { Game.M.stat.winners++; if (b.kind === 'lob') secret('lob'); } endPoint(hitter, 'Gagnant', ''); }
 }
 function onNet() { AudioFX.net(); }
 function scoreLine() {
@@ -803,6 +816,8 @@ function endPoint(winner, title, sub) {
   if (M.tuto) { M.serveNum = 1; M.timer = 1.1; return; }
   const wi = idx(winner), santa = winner === -1;
   M.pts[wi]++;
+  if (Game.ball.hits >= 12) secret('rallye');
+  NM.rumble(santa ? 0.25 : 0.4, santa ? 100 : 160);
   const ace = title === 'Ace !', dbl = title === 'Double faute', gagn = title === 'Gagnant';
   if (santa) {
     M.stat.won++; M.foStreak++; M.santaStreak = 0; NM.sfx.jingle(); AudioFX.crowd(ace ? 1.5 : 1);
@@ -816,6 +831,7 @@ function endPoint(winner, title, sub) {
     M.games[wi]++; M.pts = [0, 0]; M.server = -M.server; M.foStreak = 0; M.santaStreak = 0;
     P.stam = P.st.stamMax; P.focus = Math.min(100, P.focus + 25); floatText(P.x, P.y, 2.4, 'Chocolat chaud !', '#f4c95d');
     const sc = M.games[0] + '–' + M.games[1];
+    NM.rumble(0.6, 260);
     if (M.games[wi] >= gtw) {
       M.matchOver = winner; M.timer = 2.8;
       banner(santa ? 'Jeu, set et Noël !' : 'Set perdu', sc);
@@ -868,11 +884,11 @@ function specialFx(pl) {
   if (pl.isAI) {
     floatText(pl.x, pl.y, 2.5, 'COUP DE FOUET !', '#ff6a1a');
     AudioFX.noise(0.1, 5200, 0.8, 0.4, 'highpass'); AudioFX.tone(150, 0.3, 0.25, 'sawtooth', 0.4);
-    banner('COUP DE FOUET !', say('foSpecial', true));
+    banner('COUP DE FOUET !', say('foSpecial', true)); NM.rumble(0.7, 260);
   } else {
     floatText(pl.x, pl.y, 2.5, 'BOULE DE NEIGE !', '#dff3ff');
     NM.sfx.jingle(); AudioFX.tone(1400, 0.35, 0.18, 'triangle', 0.4); AudioFX.noise(0.3, 3500, 0.6, 0.2, 'highpass');
-    banner('BOULE DE NEIGE !', say('saSpecial', true));
+    banner('BOULE DE NEIGE !', say('saSpecial', true)); NM.rumble(0.9, 300);
   }
 }
 /* ---------- Fin de set ---------- */
@@ -890,6 +906,8 @@ function winSet() {
   const lost = M.games[1];
   const score = Math.max(0, s.won * 10 + s.aces * 50 + s.perfects * 25 + (TUNING.gamesToWin - lost) * 200);
   const stars = lost === 0 ? 3 : 2;
+  if (lost === 0 && !M.debug) NM.findSecret('01-tennis', 'blanc', SECRETS.blanc);
+  NM.rumble(0.8, 400);
   const temps = Math.round((performance.now() - M.t0) / 1000);
   Game.mode = 'between'; UI.showHUD(false); $('#screen').hidden = true;
   NM.victory('01-tennis', { score, stars, temps, jeux: M.games.join('-') }, {
@@ -901,6 +919,7 @@ function winSet() {
 function debugWin() {
   Cine.stop();
   if (!Game.M) { Game.M = { games: [4, 0], stat: { won: 20, aces: 2, perfects: 3, lost: 0, winners: 0 }, t0: performance.now() - 300000 }; } else { Game.M.games = [4, 0]; }
+  Game.M.debug = true;
   UI.hide(); snowOn(false); winSet();
 }
 
@@ -1448,6 +1467,7 @@ function shadowEllipse(x, y, rx, ry, a) {
 function seg(a, b, w, col) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
 function dot(p, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); }
 function drawReticle() {
+  if (!NM.settings().aideVisee) return;
   const M = Game.M, P = Game.P, b = Game.ball;
   let T = null;
   if (M.phase === 'serve' && M.server === -1) T = playerServeAim();
@@ -1501,7 +1521,7 @@ const UI = {
     this.cur = name; this.data = data || null; $('#banner').classList.remove('show');
     $('#app').classList.toggle('playing', false);
     snowOn(Game.mode !== 'match');
-    this.el.innerHTML = Screens[name](data || {}); this.el.hidden = false; this.el.scrollTop = 0;
+    this.el.innerHTML = Screens[name](data || {}); this.el.hidden = false; this.el.scrollTop = 0; this.navHints();
     this.el.classList.toggle('clear', name === 'cine');
     const list = this.items(); const pre = list.findIndex(e => e.hasAttribute('data-default'));
     this.fi = pre >= 0 ? pre : 0; this.paint();
@@ -1529,6 +1549,7 @@ const UI = {
       case 'warmup': startTuto(); break;
       case 'controls': this.show('controls', { from: ds.from || 'title' }); break;
       case 'back': this.show(ds.to === 'pause' ? 'pause' : 'title'); break;
+      case 'settings': { const keep = this.fi; NM.openSettings(() => { this.fi = keep; this.paint(); }); break; }
       case 'mute': { NM.toggleMute(); const keep = this.fi; this.show(this.cur, this.data); this.fi = Math.min(keep, this.items().length - 1); this.paint(); break; }
       case 'hub': NM.goHub(); break;
       case 'resume': Game.paused = false; this.hide(); break;
@@ -1538,6 +1559,12 @@ const UI = {
       case 'cineNext': Cine.next(); break;
       case 'cineSkip': Cine.finish(); break;
     }
+  },
+  /* Aide de navigation selon le dernier périphérique utilisé. */
+  navHints() {
+    const d = Input.device, t = d === 'pad' ? 'Croix ou stick : choisir · A : valider · B : retour · Start : pause'
+      : d === 'kb' ? 'Flèches : choisir · Entrée : valider · Échap : retour' : 'Souris, ou flèches + Entrée · Échap : retour';
+    this.el.querySelectorAll('.navhint').forEach(e => { e.textContent = t; });
   },
   showHUD(on) { $('#hud').hidden = !on; $('#app').classList.toggle('playing', on); if (on) { this._k = ''; refreshHints(true); } },
   updateHUD(force) {
@@ -1597,9 +1624,11 @@ const Screens = {
           <button class="btn primary" data-act="play" data-default>Jouer <small>premier à 2 jeux</small></button>
           <button class="btn" data-act="warmup">Échauffement <small>le tutoriel</small></button>
           <button class="btn" data-act="controls">Commandes <small>clavier, souris, manette</small></button>
+          <button class="btn" data-act="settings">Paramètres <small>sons, visée, difficulté</small></button>
           <button class="btn" data-act="mute">Son <small>${NM.load().muted ? 'coupé' : 'activé'}</small></button>
           <button class="btn" data-act="hub">Retour au hub</button>
         </div>
+        <p class="note navhint"></p>
         <p class="note touch-warn">Ce jeu se joue au clavier et à la souris, ou avec une manette.</p>
       </div></div>`;
   },
@@ -1617,7 +1646,7 @@ const Screens = {
         <div class="card"><span class="rar">Magie</span><p>Chaque frappe remplit la jauge de Magie. Pleine, elle permet la Boule de neige : un coup très rapide que le Père Fouettard lit mal. Les balles dehors de l'adversaire : laisse-les rebondir !</p></div>
         <div class="card"><span class="rar">L'équipement du Père Noël</span><ul><li>Bonne étoile : la bande du filet est toujours pour toi.</li><li>Coup de pouce du lutin : les balles à 12 cm de la ligne sont bonnes.</li><li>Second souffle : chaque point rend du Souffle et de la Magie.</li><li>Chocolat chaud : après chaque jeu, Souffle plein et un peu de Magie.</li><li>Cadeau de bienvenue : retours de service plus puissants.</li></ul></div>
       </div>
-      <div class="row-btns"><button class="btn" data-act="back" data-to="${d.from || 'title'}" data-back>Retour</button></div></div>`;
+      <div class="row-btns"><button class="btn" data-act="back" data-to="${d.from || 'title'}" data-back>Retour</button></div><p class="note navhint"></p></div>`;
   },
   pause() {
     const M = Game.M, tuto = M && M.tuto;
@@ -1625,9 +1654,10 @@ const Screens = {
       <div class="menu"><button class="btn primary" data-act="resume" data-back data-default>Reprendre</button>
       ${tuto ? '<button class="btn" data-act="skipTuto">Passer le tutoriel</button>' : ''}
       <button class="btn" data-act="controls" data-from="pause">Commandes</button>
+      <button class="btn" data-act="settings">Paramètres</button>
       <button class="btn" data-act="mute">Son <small>${NM.load().muted ? 'coupé' : 'activé'}</small></button>
       ${tuto ? '' : '<button class="btn" data-act="restart">Recommencer le set</button>'}
-      <button class="btn" data-act="hub">Retour au hub</button></div></div>`;
+      <button class="btn" data-act="hub">Retour au hub</button></div><p class="note navhint"></p></div>`;
   },
   confirmRestart() {
     return `<div class="wrap" style="max-width:480px"><h2>Recommencer le set&nbsp;?</h2><p class="lead">Le score repart à 0–0. Ta progression du hub n'est pas touchée.</p>
@@ -1655,7 +1685,7 @@ function frame(now) {
     AudioFX.setMuted(!!NM.load().muted);
     pollPad(dt);
     const act = readActions(); Game.act = act;
-    if (Game.cool > 0) { Game.cool -= dt; act.shot = {}; act.dash = false; act.pause = false; act.skip = false; }
+    if (Game.cool > 0 || uiLocked()) { Game.cool -= dt; act.shot = {}; act.dash = false; act.pause = false; act.skip = false; }
     if (Game.mode === 'match' && !Game.paused) {
       matchInput(act, dt);
       if (!Game.paused) { Game.acc += dt; while (Game.acc >= STEP && Game.mode === 'match') { simStep(STEP); Game.acc -= STEP; } }

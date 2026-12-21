@@ -150,12 +150,24 @@ const PRAISE=['Superbe nœud !','Le papier te va bien !','Ho ho ho, quel talent 
 const OOPS=['Oups, pas cette case-là !','Presque ! Essaie la case d\'à côté.','Même les lutins se trompent.'];
 const GRID_MSG=[null,'Les cases du milieu sont toujours sûres quand un gros nombre prend presque toute la ligne.','Regarde les lignes et les colonnes en même temps : elles se complètent !','Un petit coup de pouce ? Le bouton indice est là pour ça.','Ce bonhomme a un joli nez. Il va tenir chaud à quelqu\'un.','Les grandes grilles, c\'est comme les petites, mais avec plus de patience.','Dernier cadeau ! Les enfants vont adorer !'];
 const HINTS=[3,3,3,3,3,3,4];
+const hintBase=n=>Math.max(1,n+({facile:2,normal:0,difficile:-2}[NM.settings().difficulte]||0));
 
 let gi=0, g=null, S=[], undo=[], tool='fill', phase='intro', paused=false, chronoOn=false, cur={r:0,c:0};
 let T=0, hintsUsed=0, errors=0, clean=0, gridErr=false, hintsLeft=3, isBonus=false, strict=false;
+let gT=0, hintsGrid=0, lastDev='mouse', lockT=0;
 let satSet=new Set(), rowEls=[], colEls=[], cellEls=[], gifts=[], idleT=0, idleShown=false, tutoStep=0, pauseOv=null, geo=null, skipAnim=null;
 try{ strict=!!(NM.load().settings||{}).picrossStrict; }catch(e){}
 
+const SECRET_TITLES={sanspeche:'Emballeuse parfaite',maitre:'Doigts de fée',vitesse:'Doigts de lutin',bonus:'Nez rouge'};
+function secret(id){ NM.findSecret(ID,id,SECRET_TITLES[id]); }
+/* Les fenêtres NM verrouillent la grille (et 0,3 s après leur fermeture, pour que le B qui ferme ne pose pas une croix). */
+function locked(){ return !!document.querySelector('.nm-overlay')||performance.now()-lockT<300; }
+function crossLabel(){ return lastDev==='pad'?'B':lastDev==='kb'?'X':'clic droit ou X'; }
+function helpText(){
+  if(lastDev==='pad') return 'Manette : croix ou stick pour déplacer le curseur, A remplit, B pose une croix (maintenir + direction pour peindre), X annule, Y donne un indice, Start fait pause, B ferme les fenêtres.';
+  if(lastDev==='touch') return 'Tactile : touche et glisse pour peindre, bouton Carré / Croix pour changer d\'outil.';
+  return 'Souris : clic gauche remplit, clic droit pose une croix. Clavier : flèches ou ZQSD/WASD, Espace remplit, X croix, H indice, Ctrl+Z annule, Échap pause.';
+}
 function say(t){ bubbleText.textContent=t; idleT=0; idleShown=false; }
 function toast(t){ const el=$('#toast'); el.textContent=t; el.style.opacity=1; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.opacity=0,1800); }
 function fmt(s){ s=Math.floor(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
@@ -234,14 +246,14 @@ function applyCell(r,c){
   const a=stroke.action, v=S[r][c]; let ch=false;
   if(a==='fill'&&v!==1){
     if(!strict&&g.solution[r][c]!=='#'){ S[r][c]=2; ch=true; refuse(r,c); }
-    else { S[r][c]=1; ch=true; NM.sfx.click(); }
+    else { if(strict&&g.solution[r][c]!=='#'){ errors++; gridErr=true; } S[r][c]=1; ch=true; NM.sfx.click(); }
   } else if(a==='erase'&&v===1){ S[r][c]=0; ch=true; NM.sfx.tone(380,0.05,0.05,'triangle'); }
   else if(a==='cross'&&v===0){ S[r][c]=2; ch=true; NM.sfx.tone(520,0.05,0.06,'triangle'); }
   else if(a==='uncross'&&v===2){ S[r][c]=0; ch=true; NM.sfx.tone(380,0.05,0.05,'triangle'); }
   if(ch){ stroke.changed=true; paintCell(r,c); updLines(r,c); }
 }
-function refuse(r,c){ errors++; gridErr=true; const e=cellEls[r][c]; e.classList.remove('bad'); void e.offsetWidth; e.classList.add('bad'); NM.sfx.ko(); say(OOPS[errors%OOPS.length]); setTimeout(()=>e.classList.remove('bad'),950); }
-function ready(){ return phase==='play'&&!paused&&!document.querySelector('.nm-overlay'); }
+function refuse(r,c){ errors++; gridErr=true; NM.rumble(0.4,140); const e=cellEls[r][c]; e.classList.remove('bad'); void e.offsetWidth; e.classList.add('bad'); NM.sfx.ko(); say(OOPS[errors%OOPS.length]); setTimeout(()=>e.classList.remove('bad'),950); }
+function ready(){ return phase==='play'&&!paused&&!locked(); }
 function touchIdle(){ idleT=0; if(idleShown) idleShown=false; }
 function strokeBegin(r,c,mode){
   if(!ready()) return false;
@@ -267,6 +279,7 @@ function doUndo(){ if(!ready()||!undo.length) return; S=undo.pop(); for(let r=0;
 board.addEventListener('contextmenu',e=>e.preventDefault());
 function cellOf(e){ const el=document.elementFromPoint(e.clientX,e.clientY); const c=el&&el.closest&&el.closest('.cell'); return c&&board.contains(c)?{r:+c.dataset.r,c:+c.dataset.c}:null; }
 board.addEventListener('pointerdown',e=>{
+  lastDev=e.pointerType==='touch'?'touch':'mouse';
   if(e.button!==0&&e.button!==2) return; const p=cellOf(e); if(!p) return; e.preventDefault();
   setCur(p.r,p.c,false); const mode=(e.button===2||tool==='cross')?'cross':'fill';
   if(strokeBegin(p.r,p.c,mode)){ try{board.setPointerCapture(e.pointerId);}catch(_){} }
@@ -278,7 +291,8 @@ const up=()=>strokeEnd(); board.addEventListener('pointerup',up); board.addEvent
 const DIRS={ArrowUp:[-1,0],KeyW:[-1,0],ArrowDown:[1,0],KeyS:[1,0],ArrowLeft:[0,-1],KeyA:[0,-1],ArrowRight:[0,1],KeyD:[0,1]};
 let held=null;
 addEventListener('keydown',e=>{
-  if(e.code==='Escape'){ e.preventDefault(); if(pauseOv&&document.body.contains(pauseOv)) closePause(); else if(!document.querySelector('.nm-overlay')&&(phase==='play'||phase==='anim')) openPause(); return; }
+  lastDev='kb';
+  if(e.code==='Escape'){ e.preventDefault(); const so=document.querySelector('.nm-settings-overlay'); if(so){ const b=so.querySelector('.nm-row > button'); if(b) b.click(); lockT=performance.now(); return; } if(pauseOv&&document.body.contains(pauseOv)) closePause(); else if(!document.querySelector('.nm-overlay')&&(phase==='play'||phase==='anim')) openPause(); return; }
   if(!ready()) return;
   if(e.ctrlKey||e.metaKey){ if(e.code==='KeyZ'){ e.preventDefault(); doUndo(); } return; }
   if(DIRS[e.code]){ e.preventDefault(); const d=DIRS[e.code]; const wasHidden=!board.classList.contains('kbd'); if(wasHidden){ setCur(cur.r,cur.c,true); } else { setCur(cur.r+d[0],cur.c+d[1],true); if(stroke) strokeMove(cur.r,cur.c); } touchIdle(); return; }
@@ -307,7 +321,7 @@ function useHint(){
   undo.push(snap()); const [r,c,v]=pick; S[r][c]=v?1:2; paintCell(r,c); updLines(r,c,true); setCur(r,c); flash(r,c); useOne();
   say('Regarde cette ligne, je te chuchote la réponse.'); NM.sfx.bell(1568); finishCheck();
 }
-function useOne(){ hintsLeft--; hintsUsed++; hudHints(); persistSoft(); }
+function useOne(){ hintsLeft--; hintsUsed++; hintsGrid++; NM.rumble(0.3,90); hudHints(); persistSoft(); }
 function persistSoft(){}
 function flash(r,c,bad){ const e=cellEls[r][c]; e.classList.remove('hint'); void e.offsetWidth; e.classList.add(bad?'bad':'hint'); setTimeout(()=>e.classList.remove('hint','bad'),1400); }
 $('#btnHint').onclick=e=>{ e.currentTarget.blur(); if(!isBonus||true) useHint(); };
@@ -323,19 +337,23 @@ function updSound(){ const m=NM.load().muted, b=$('#btnSound'); const t='Son : '
 function openPause(){
   if(pauseOv&&document.body.contains(pauseOv)) return; paused=true; if(stroke) strokeEnd();
   const lab=()=>'Mode expert : '+(strict?'oui':'non');
-  pauseOv=NM.modal('<h2>Pause</h2><p>Le chrono est arrêté. Souris : clic gauche remplit, clic droit pose une croix. Clavier : flèches ou ZQSD/WASD, Espace remplit, X croix, H indice, Ctrl+Z annule. Manette : A, B, Y.</p>',[
-    {label:'Reprendre',onClick:()=>{ paused=false; pauseOv=null; }},
+  pauseOv=NM.modal('<h2>Pause</h2><p>Le chrono est arrêté. '+helpText()+'</p>',[
+    {label:'Reprendre',alt:true,onClick:()=>{ paused=false; pauseOv=null; }},
+    {label:'Paramètres',alt:true,keep:true,onClick:()=>{ const prev=document.activeElement; NM.openSettings(()=>setTimeout(()=>prev&&prev.focus&&prev.focus(),0)); }},
     {label:'Recommencer la grille',alt:true,onClick:()=>{ paused=false; pauseOv=null; if(phase==='play') restartGrid(); }},
-    {label:lab(),alt:true,keep:true,onClick:()=>{ strict=!strict; saveSettings({picrossStrict:strict}); pauseOv.querySelectorAll('.nm-btn')[2].textContent=lab(); $('#btnCheck').hidden=!strict; }},
+    {label:lab(),alt:true,keep:true,onClick:()=>{ strict=!strict; saveSettings({picrossStrict:strict}); pauseOv.querySelectorAll('.nm-btn')[3].textContent=lab(); $('#btnCheck').hidden=!strict; }},
     {label:'Retour au hub',alt:true,onClick:()=>NM.goHub()}]);
+  backFirst(pauseOv,0);
 }
+/* B (retour) doit toujours reprendre : le socle active le premier bouton « alt », on le donne donc à « Reprendre » (look doré). */
+function backFirst(ov,i){ [...ov.querySelectorAll('.nm-row > button')].forEach((b,k)=>{ b.classList.toggle('alt',k===i); b.style.cssText=k===i?'background:var(--or);color:var(--nuit);border:0':'background:var(--nuit-2);color:var(--neige);border:1px solid var(--ligne)'; }); }
 function closePause(){ if(pauseOv){ pauseOv.remove(); pauseOv=null; } paused=false; }
-function restartGrid(){ S=Array.from({length:g.hauteur},()=>Array(g.largeur).fill(0)); undo=[]; hintsLeft=isBonus?5:HINTS[gi]; for(let r=0;r<g.hauteur;r++) for(let c=0;c<g.largeur;c++) paintCell(r,c); satSet=new Set(); updAllLines(); hudHints(); }
+function restartGrid(){ S=Array.from({length:g.hauteur},()=>Array(g.largeur).fill(0)); undo=[]; hintsLeft=hintBase(isBonus?5:HINTS[gi]); for(let r=0;r<g.hauteur;r++) for(let c=0;c<g.largeur;c++) paintCell(r,c); satSet=new Set(); updAllLines(); hudHints(); }
 
 /* ---------- déroulé des grilles ---------- */
 function loadGrid(i,bonus){
   isBonus=!!bonus; gi=i; g=bonus?BONUS:MAIN[i]; S=Array.from({length:g.hauteur},()=>Array(g.largeur).fill(0)); undo=[]; stroke=null; gridErr=false;
-  hintsLeft=bonus?5:HINTS[i]; build(); cur={r:0,c:0}; updHL(); updAllLines();
+  hintsLeft=hintBase(bonus?5:HINTS[i]); gT=0; hintsGrid=0; build(); cur={r:0,c:0}; updHL(); updAllLines();
   $('#gridInfo').textContent=bonus?'Bonus : Rodolphe':'Grille '+(i+1)+'/'+N;
   $('#btnCheck').hidden=!strict; hudHints(); tutoStep=0;
   const msg=bonus?'Un dernier cadeau pour Rodolphe ! Cette grille est facultative : prends ton temps, le chrono ne compte pas.':GRID_MSG[i];
@@ -345,13 +363,15 @@ function loadGrid(i,bonus){
   phase='play'; layout();
 }
 let tutoTimer=0;
-function startedTuto(){ if(gi!==0||isBonus||tutoStep) return; tutoStep=1; say('Une ligne de 5 avec un "5" ? Tout se remplit !'); setTimeout(()=>{ if(phase==='play'&&gi===0) say('Clic droit (ou X) pour marquer les cases vides.'); },6000); }
+function startedTuto(){ if(gi!==0||isBonus||tutoStep) return; tutoStep=1; say('Une ligne de 5 avec un "5" ? Tout se remplit !'); setTimeout(()=>{ if(phase==='play'&&gi===0) say('Pour marquer les cases vides : '+crossLabel()+'.'); },6000); }
 function setPile(){ const p=$('#pile'); p.innerHTML=''; gifts.forEach(x=>p.appendChild(giftEl(x))); $('#pileTitle').textContent='Cadeaux '+Math.min(gifts.filter(x=>!x.bonus).length,N)+'/'+N+(gifts.some(x=>x.bonus)?' + bonus':''); }
 function giftEl(x){ const d=document.createElement('div'); d.className='gift'; d.style.setProperty('--p',x.p); d.style.setProperty('--r',x.r); d.title=x.nom; return d; }
 
 function onSolved(){
-  phase='anim'; chronoOn=false; strokeEnd();
-  if(!isBonus){ if(!gridErr) clean++; }
+  phase='anim'; chronoOn=false; strokeEnd(); NM.rumble(0.5,250);
+  if(!isBonus){ if(!gridErr) clean++;
+    if(g.largeur>=8&&gT<=60) secret('vitesse');
+    if(gi===N-1&&!gridErr&&hintsGrid===0) secret('maitre'); }
   playWrap().then(()=>{
     if(isBonus){ phase='done'; bonusEnd(); return; }
     if(gi+1>=N){ phase='done'; finish(); }
@@ -416,28 +436,34 @@ function stats(){ const temps=Math.round(T); let stars=1; if(temps<=540&&hintsUs
 function finish(dbg){
   document.querySelectorAll('.nm-overlay').forEach(o=>o.remove()); phase='done'; chronoOn=false;
   const st=dbg?{score:5000,stars:3,temps:300}:stats();
+  if(!dbg&&hintsUsed===0&&errors===0) secret('sanspeche');
+  NM.rumble(0.8,400);
   saveSettings({emballage:null});
   const ov=NM.victory(ID,st,{title:'Tous les cadeaux sont emballés !',body:'Le Lutin Emballeur a tout rangé près du traîneau. Il ne manque plus que la liste des enfants sages...<br><b style="color:#f4c95d">'+st.stars+' étoile'+(st.stars>1?'s':'')+' - '+st.score+' pts - '+fmt(st.temps)+'</b>'});
-  const row=ov.querySelector('.nm-row'); const b=document.createElement('button'); b.className='nm-btn alt'; b.textContent='Bonus : un cadeau pour Rodolphe'; b.onclick=()=>{ ov.remove(); loadGrid(0,true); }; row.insertBefore(b,row.children[1]);
+  const row=ov.querySelector('.nm-row'); const b=document.createElement('button'); b.className='nm-btn'; b.style.cssText='background:var(--nuit-2);color:var(--neige);border:1px solid var(--ligne)'; b.textContent='Bonus : un cadeau pour Rodolphe'; b.onclick=()=>{ ov.remove(); loadGrid(0,true); }; row.insertBefore(b,row.children[1]);
   window.__nmStats=st;
 }
-function bonusEnd(){ NM.sfx.fanfare(); const nx=NM.next(ID); NM.modal('<h2>Rodolphe est emballé !</h2><p>Son nez rouge brille à travers le papier. Merci, Père Noël !</p>',[{label:nx?'Continuer : '+nx.title:'Retour au hub',onClick:()=>nx?NM.goNext(nx.id):NM.goHub()},{label:'Retour au hub',alt:true,onClick:()=>NM.goHub()}]); }
+function bonusEnd(){ secret('bonus'); NM.rumble(0.7,350); NM.sfx.fanfare(); const nx=NM.next(ID); NM.modal('<h2>Rodolphe est emballé !</h2><p>Son nez rouge brille à travers le papier. Merci, Père Noël !</p>',[{label:nx?'Continuer : '+nx.title:'Retour au hub',onClick:()=>nx?NM.goNext(nx.id):NM.goHub()},{label:'Retour au hub',alt:true,onClick:()=>NM.goHub()}]); }
 NM.debugButton(()=>{ if(skipAnim){ skipAnim.on=true; skipAnim.list.slice().forEach(f=>f()); } document.querySelectorAll('.pk').forEach(e=>e.remove()); finish(true); });
 
 /* ---------- boucle : chrono, manette, inactivité ---------- */
 let last=performance.now(), padPrev={}, padRep=0;
 function loop(t){
   const dt=Math.min(0.1,(t-last)/1000); last=t;
-  if(chronoOn&&!paused&&phase==='play'&&!document.querySelector('.nm-overlay')) T+=dt;
+  lockUpd();
+  if(chronoOn&&!paused&&phase==='play'&&!document.querySelector('.nm-overlay')){ T+=dt; gT+=dt; }
   $('#chrono').textContent=isBonus?'Bonus':fmt(T);
   if(phase==='play'&&!paused){ idleT+=dt; if(idleT>45&&!idleShown){ idleShown=true; say('Besoin d\'aide ? Les lignes avec les plus grands nombres sont les plus faciles.'); } }
   pad(dt); updSound();
   requestAnimationFrame(loop);
 }
+function lockUpd(){ if(document.querySelector('.nm-overlay')) lockT=performance.now(); }
 function pad(dt){
   const gp=(navigator.getGamepads?navigator.getGamepads():[])[0]||Array.from(navigator.getGamepads?navigator.getGamepads():[]).find(Boolean); if(!gp) return;
   const b=i=>gp.buttons[i]&&gp.buttons[i].pressed, pr=i=>b(i)&&!padPrev[i], rl=i=>!b(i)&&padPrev[i];
-  if(pr(9)){ if(pauseOv&&document.body.contains(pauseOv)) closePause(); else if(phase==='play') openPause(); }
+  const b2=()=>gp.buttons.some(x=>x&&x.pressed)||Math.abs(gp.axes[0]||0)>.5||Math.abs(gp.axes[1]||0)>.5;
+  if(b2()) lastDev='pad';
+  if(pr(9)&&!document.querySelector('.nm-settings-overlay')){ if(pauseOv&&document.body.contains(pauseOv)) closePause(); else if(phase==='play'&&!locked()) openPause(); }
   if(ready()){
     let dx=0,dy=0; const ax=gp.axes[0]||0, ay=gp.axes[1]||0;
     if(b(14)||ax<-.5) dx=-1; else if(b(15)||ax>.5) dx=1; if(b(12)||ay<-.5) dy=-1; else if(b(13)||ay>.5) dy=1;
@@ -461,9 +487,10 @@ function intro(){
   if(sv&&sv.grille>0&&sv.grille<N) resume=sv;
   phase='intro'; startAt(0,null);
   const btns=[{label:resume?'Reprendre à la grille '+(resume.grille+1):'Commencer',onClick:()=>{ if(resume) startAt(resume.grille,resume.etat); phase='play'; }}];
-  if(resume) btns.push({label:'Tout recommencer',alt:true,onClick:()=>{ saveSettings({emballage:null}); phase='play'; }});
   btns.push({label:'Retour au hub',alt:true,onClick:()=>NM.goHub()});
-  phase='intro'; const ov=NM.modal('<h2>Le Grand Emballage</h2><p><b style="color:#7be3a8">Lutin Emballeur</b> : « Salut Père Noël ! Je suis le Lutin Emballeur. Le Père Fouettard a laissé tous les cadeaux tout nus ! Chaque nombre te dit combien de cases remplir d\'affilée. Allez, on commence par une étoile ! »</p><p>Clic gauche : remplir. Clic droit ou X : croix. Tactile : bouton Carré / Croix. Échap : pause.</p>',btns);
+  if(resume) btns.push({label:'Tout recommencer',alt:true,onClick:()=>{ saveSettings({emballage:null}); phase='play'; }});
+  btns.push({label:'Paramètres',alt:true,keep:true,onClick:()=>{ const prev=document.activeElement; NM.openSettings(()=>setTimeout(()=>prev&&prev.focus&&prev.focus(),0)); }});
+  phase='intro'; const ov=NM.modal('<h2>Le Grand Emballage</h2><p><b style="color:#7be3a8">Lutin Emballeur</b> : « Salut Père Noël ! Je suis le Lutin Emballeur. Le Père Fouettard a laissé tous les cadeaux tout nus ! Chaque nombre te dit combien de cases remplir d\'affilée. Allez, on commence par une étoile ! »</p><p>'+helpText()+'</p>',btns);
   ov.setAttribute('role','dialog');
   phase='intro'; const obs=new MutationObserver(()=>{ if(!document.body.contains(ov)){ obs.disconnect(); if(phase==='intro') phase='play'; } }); obs.observe(document.body,{childList:true});
 }

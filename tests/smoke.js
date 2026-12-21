@@ -5,7 +5,7 @@
 const path = process.env.PLAYWRIGHT_PATH || '/opt/npm-tools/node_modules/playwright';
 const { chromium } = require(path);
 const BASE = process.argv[2] || 'http://localhost:8790';
-const CH = ['01-tennis', '02-atelier', '03-emballage', '04-quiz', '05-rennes', '07-tournee'];
+const CH = ['01-tennis', '02-atelier', '03-emballage', '04-quiz', '05-rennes', '06-bataille', '07-tournee'];
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome',
     args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

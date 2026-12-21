@@ -51,7 +51,7 @@ const qs = new URLSearchParams(location.search);
 const LV = [
   { name: "L'Entrepôt", theme: 0, gifts: 5, candies: 24, par: 80, title: 'Retrouve les 5 cadeaux',
     words: ["Cher Père Noël, j'ai un peu rangé ton entrepôt. Bonne chance pour retrouver quoi que ce soit !", "Les soldats de plomb sont très disciplinés. Ils marchent droit. Toi, tu sautilles."],
-    end: 'Bah… tu as trouvé la porte.', movers: [] },
+    end: 'Bah… tu as trouvé la porte.', movers: [], fakes: [{ r: 14, c0: 14, c1: 25 }], star: { c: 14, r: 14 } },
   { name: 'La Chaîne de montage', theme: 1, gifts: 6, candies: 24, par: 100, title: '6 cadeaux à rattraper',
     words: ['La chaîne de montage tourne à l\'envers. Tes cadeaux aussi.', 'Les casse-noix ont du caractère : ils lancent des noisettes quand on les regarde.'],
     end: 'Grr, la chaîne tournait pourtant très bien dans l\'autre sens.',
@@ -86,14 +86,16 @@ const FONT = '"Nunito","Segoe UI",system-ui,sans-serif';
 /* ------------------------------ Entrées ------------------------------ */
 const keys = {}; let jumpEdge = false, gesture = false;
 const touch = { left: false, right: false, down: false, jump: false };
-const pad = { left: false, right: false, down: false, jump: false, restartT: 0, prevJump: false, prevStart: false };
-let touchShown = false;
+const pad = { left: false, right: false, down: false, jump: false, restartT: 0, prevJump: false, prevStart: false, prevAny: false, prevComp: false };
+let touchShown = false, lastDev = 'kb';
 function snd(n, a, b, c, d, e, f) { if (gesture && NMd.sfx[n]) NMd.sfx[n](a, b, c, d, e, f); }
 const KMAP = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], down: ['ArrowDown', 'KeyS'], jump: ['Space', 'ArrowUp', 'KeyW'] };
 function kd(n) { const a = KMAP[n]; return !!(keys[a[0]] || keys[a[1]] || (a[2] && keys[a[2]])); }
 window.addEventListener('keydown', e => {
-  gesture = true;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  gesture = true; lastDev = 'kb';
+  const so = document.querySelector('.nm-settings-overlay');
+  if (so) { if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); const b = so.querySelector('.nm-row > button'); if (b) b.click(); } return; }   // la fenêtre de paramètres gère ses touches
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && !document.querySelector('.nm-overlay')) e.preventDefault();
   if (e.repeat) return;
   keys[e.code] = true;
   if (e.code === 'Escape' || e.code === 'KeyP') { togglePause(); return; }
@@ -108,7 +110,7 @@ window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; }
 window.addEventListener('pointerdown', () => { gesture = true; });
 function showTouch() { if (touchShown) return; touchShown = true; document.getElementById('touch').classList.add('on'); }
 if (window.matchMedia && matchMedia('(pointer: coarse)').matches) showTouch();
-window.addEventListener('touchstart', showTouch, { passive: true });
+window.addEventListener('touchstart', () => { lastDev = 'touch'; showTouch(); }, { passive: true });
 document.querySelectorAll('.tb').forEach(b => {
   const k = b.dataset.k, ids = new Set();
   const on = e => { e.preventDefault(); gesture = true; ids.add(e.pointerId); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add('hold');
@@ -119,7 +121,7 @@ document.querySelectorAll('.tb').forEach(b => {
 });
 const inp = { left: false, right: false, down: false, jumpHeld: false };
 function readInput() {
-  let gl = false, gr = false, gd = false, gj = false, gs = false, gy = false;
+  let gl = false, gr = false, gd = false, gj = false, gs = false, gy = false, gany = false, gcomp = false;
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   for (let i = 0; i < pads.length; i++) {
     const g = pads[i]; if (!g || !g.connected) continue;
@@ -127,19 +129,25 @@ function readInput() {
     if (ax < -0.3 || (b[14] && b[14].pressed)) gl = true;
     if (ax > 0.3 || (b[15] && b[15].pressed)) gr = true;
     if (ay > 0.5 || (b[13] && b[13].pressed)) gd = true;
-    if ((b[0] && b[0].pressed) || (b[1] && b[1].pressed)) gj = true;
+    if ((b[0] && b[0].pressed) || (b[2] && b[2].pressed)) gj = true;        // A ou X : saut
     if (b[9] && b[9].pressed) gs = true;
     if (b[3] && b[3].pressed) gy = true;
+    if (b[5] && b[5].pressed) gcomp = true;                                 // RB : boussole du lutin
+    if (b.some(x => x && x.pressed) || Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5) gany = true;
   }
-  if (gj && !pad.prevJump) { gesture = true; if (mode === 'title') titleT = 99; else jumpEdge = true; }
+  if (gany) lastDev = 'pad';
+  if (gany && !pad.prevAny && mode === 'title') { gesture = true; titleT = 99; }
+  if (gj && !pad.prevJump) { gesture = true; if (mode === 'play') jumpEdge = true; }
   if (gs && !pad.prevStart) togglePause();
-  pad.prevJump = gj; pad.prevStart = gs;
+  if (gcomp && !pad.prevComp && mode === 'play') showCompass();
+  pad.prevJump = gj; pad.prevStart = gs; pad.prevAny = gany; pad.prevComp = gcomp;
   pad.restartT = gy ? pad.restartT + DT : 0;
   if (pad.restartT > 0.5) { pad.restartT = 0; if (mode === 'play') die('restart'); }
   inp.left = kd('left') || touch.left || gl;
   inp.right = kd('right') || touch.right || gr;
   inp.down = kd('down') || touch.down || gd;
   inp.jumpHeld = kd('jump') || touch.jump || gj;
+  if (mode !== 'play') jumpEdge = false;
 }
 
 /* ------------------------------ Tuiles ------------------------------ */
@@ -154,7 +162,14 @@ function solid(c, r) { return SOLID[code(c, r)] === 1; }
 /* ------------------------------ État du jeu ------------------------------ */
 let mode = 'boot', prevMode = 'play', lvIdx = 0, titleT = 0, deadT = 0, fadeA = 0, fadeIn = 0, pipeFade = null;
 let G = null; // état du niveau courant
-const tot = { gifts: 0, candies: 0, temps: 0 };
+const tot = { gifts: 0, candies: 0, temps: 0, hurts: 0, notes: 0 };
+const NOTES_TOTAL = window.ATELIER_MAPS.reduce((n, m) => n + m.join('').split('?').length - 1, 0);
+const PAR_TOTAL = LV.reduce((n, l) => n + l.par, 0);
+const DIFFS = { facile: { hearts: 5, spd: 0.8 }, normal: { hearts: 3, spd: 1 }, difficile: { hearts: 2, spd: 1.25 } };
+const DF = () => DIFFS[NMd.settings().difficulte] || DIFFS.normal;
+const HEARTS = () => DF().hearts;
+const SECRET_TITLES = { sucres: 'Gourmande', intact: 'Intouchable', par: 'Éclair de Noël', mur: 'Passe-muraille', lettres: 'Courrier du cœur' };
+function secret(id) { NMd.findSecret('02-atelier', id, SECRET_TITLES[id]); }
 const P = { x: 0, y: 0, vx: 0, vy: 0, ground: false, coyote: 0, buf: 0, face: 1, invuln: 0, dropT: 0, plat: null, rebound: false, hearts: 3, runT: 0, hurtT: 0, bubble: false, safeT: 0, hw: 10, h: 28, impact: 0, landT: 0 };
 const cam = { x: 0, y: 0, look: 1 };
 const parts = [];
@@ -181,7 +196,7 @@ function loadLevel(n) {
   grid = new Uint8Array(W * H); pipeId = new Uint8Array(W * H); chars = [];
   const g = { n, meta, gifts: [], candies: [], checks: [], notes: [], enemies: [], icicles: [], movers: [], pipes: [], bisc: [], springT: new Float32Array(W * H),
     biscT: new Float32Array(W * H), biscS: new Uint8Array(W * H), projs: [], start: null, exit: null, cp: null, cpIdx: -1,
-    giftsGot: 0, candiesGot: 0, time: 0, deaths: 0, consec: 0, hearts: 3, toast: null, bubbleMsg: null, compassT: 0, exitCd: 0, chain: 0, lastCandy: -9, giftBounce: 0, nameT: 0, snow: [],
+    giftsGot: 0, candiesGot: 0, time: 0, deaths: 0, consec: 0, hearts: HEARTS(), hurts: 0, notesRead: 0, fakeOpen: false, fakes: [], star: null, toast: null, bubbleMsg: null, compassT: 0, exitCd: 0, chain: 0, lastCandy: -9, giftBounce: 0, nameT: 0, snow: [],
     shake: 0, pipeT: 0, pipeLock: false, doorOpen: false, order: 0, lastSafe: null, doorT: 0 };
   for (let r = 0; r < H; r++) {
     for (let c = 0; c < W; c++) {
@@ -225,10 +240,13 @@ function loadLevel(n) {
   // profondeur (nb de tuiles solides au-dessus) pour le rendu
   depthMap = new Uint8Array(W * H);
   for (let c = 0; c < W; c++) { let dp = 0; for (let r = 0; r < H; r++) { if (SOLID[grid[r * W + c]]) { depthMap[r * W + c] = dp; dp = Math.min(dp + 1, 9); } else dp = 0; } }
+  // faux murs : dessinés comme des murs pleins, mais traversables (la profondeur de rendu est calculée avant)
+  for (const f of (meta.fakes || [])) for (let c = f.c0; c <= f.c1; c++) { const i = f.r * W + c; if (grid[i] === 1) { grid[i] = 0; g.fakes.push({ i, c, r: f.r }); } }
+  if (meta.star) g.star = { c: meta.star.c, r: meta.star.r, x: meta.star.c * T + 16, y: meta.star.r * T + 16, got: false };
   g.totalGifts = g.gifts.length; g.totalCandies = g.candies.length;
   const nsn = meta.theme === 3 ? 90 : 36;
   for (let i = 0; i < nsn; i++) g.snow.push({ x: Math.random(), y: Math.random(), s: 18 + Math.random() * 40, r: 0.8 + Math.random() * 1.8, ph: Math.random() * 6 });
-  G = g; P.hearts = 3;
+  G = g; P.hearts = HEARTS();
   placePlayer(g.start.x, g.start.y); respawnReset(true);
   g.nameT = 3;
   mode = 'title'; titleT = 0; fadeA = 0; fadeIn = 0;
@@ -243,7 +261,7 @@ function respawnReset(first) {
   for (const i of g.icicles) { i.st = 0; i.t = 0; i.y = i.y0; i.vy = 0; }
   for (const i of g.bisc) { grid[i] = 6; g.biscS[i] = 0; g.biscT[i] = 0; }
   for (const m of g.movers) { m.pos = 0; m.dirn = 1; m.pause = 0; m.x = m.x0; m.y = m.y0; m.dx = m.dy = 0; m.top = m.prevTop = m.y0; }
-  g.projs.length = 0; g.hearts = P.hearts = 3; P.invuln = first ? 0 : 1; P.dropT = 0; g.pipeT = 0; g.pipeLock = false; P.bubble = false;
+  g.projs.length = 0; g.hearts = P.hearts = HEARTS(); P.invuln = first ? 0 : 1; P.dropT = 0; g.pipeT = 0; g.pipeLock = false; P.bubble = false;
 }
 function snapCam() {
   const tx = P.x - VW / 2, ty = P.y - 0.6 * VH; cam.x = tx; cam.y = ty; cam.look = P.face; clampCam();
@@ -307,18 +325,18 @@ function toast(t, d) { G.toast = { t, life: d || 2.5 }; }
 function hurt(srcX) {
   if (P.invuln > 0 || mode !== 'play') return;
   if (P.bubble) { P.bubble = false; P.invuln = 1; emit(P.x, P.y - 14, 18, { col: '#bfe6ff', sp: 120, life: 0.5, s: 3 }); snd('click'); return; }
-  G.hearts--; P.hearts = G.hearts; P.invuln = 1.5; P.vx = P.x < srcX ? -150 : 150; P.vy = -300; P.ground = false; P.rebound = true; P.plat = null; P.hurtT = 0.4;
+  G.hearts--; G.hurts++; NMd.rumble(0.6, 200); P.hearts = G.hearts; P.invuln = 1.5; P.vx = P.x < srcX ? -150 : 150; P.vy = -300; P.ground = false; P.rebound = true; P.plat = null; P.hurtT = 0.4;
   G.shake = 0.15; snd('ko'); emit(P.x, P.y - 14, 10, { col: C.neige, sp: 90, life: 0.4 });
   if (G.hearts <= 0) die('coeurs');
 }
 function die(why) {
   if (mode !== 'play') return;
   if (why === 'chute' && P.bubble) { P.bubble = false; const s = G.lastSafe || G.start; placePlayer(s.x, s.y); P.invuln = 1.5; emit(P.x, P.y - 14, 20, { col: '#bfe6ff', sp: 140, life: 0.6, s: 3 }); snd('click'); return; }
-  mode = 'dead'; deadT = 0; G.deaths++; G.consec++; snd('ko');
+  mode = 'dead'; deadT = 0; G.deaths++; G.consec++; snd('ko'); if (why === 'chute') { G.hurts++; NMd.rumble(0.4, 200); }
 }
 function doRespawn() {
   const g = G, cp = g.cp || g.start;
-  P.hearts = 3; placePlayer(cp.x, cp.y); respawnReset(false);
+  P.hearts = HEARTS(); placePlayer(cp.x, cp.y); respawnReset(false);
   if (g.consec >= 5) { P.bubble = true; g.bubbleMsg = 2.5; toast('Le lutin guide te prête sa bulle.', 3); }
   P.invuln = 1; fadeIn = 0.3; mode = 'play';
 }
@@ -399,7 +417,7 @@ function updatePlayer(dt) {
     p.ground = true; p.vy = 0; p.rebound = false; p.plat = landPlat;
     if (vyBefore > 733 && !wasGround) { snd('noise', 0.05, 300, 0.1, 'lowpass'); emit(p.x, p.y, 6, { col: '#dfe8f5', sp: 50, life: 0.3, ang: -1.57, spread: 2.5 }); p.landT = 0.12; }
     if (landCode === 7) { // ressort
-      p.vy = inp.jumpHeld ? -1167 : -1017; p.ground = false; p.rebound = true; p.plat = null; p.coyote = 0; g.springT[landIdx] = 0.15; snd('tone', 300, 0.25, 0.12, 'sine', 0, 3);
+      p.vy = inp.jumpHeld ? -1167 : -1017; p.ground = false; p.rebound = true; p.plat = null; p.coyote = 0; g.springT[landIdx] = 0.15; snd('tone', 300, 0.25, 0.12, 'sine', 0, 3); NMd.rumble(0.25, 80);
       emit(p.x, p.y, 8, { col: C.or, sp: 80, life: 0.4, ang: -1.57, spread: 1.5 });
     }
   } else if (res === -1) p.vy = 0;
@@ -467,7 +485,7 @@ function updateWorld(dt) {
     if (e.k === 's') {
       e.anim += dt * 6; if (e.turnCd > 0) e.turnCd -= dt;
       const gc2 = groundCode(e); const conv = gc2 === 3 ? 80 : gc2 === 4 ? -80 : 0;
-      const dx = (e.dir * 48 + conv) * dt, old = e.x;
+      const dx = (e.dir * 48 * DF().spd + conv) * dt, old = e.x;
       const hit = moveX(e, dx);
       const sg = Math.sign(dx);
       if (hit || (sg && !support(e.x + sg * e.hw, e.y + 1))) { e.x = old; if (e.turnCd <= 0) { e.dir = -e.dir; e.turnCd = 0.4; } }
@@ -480,7 +498,7 @@ function updateWorld(dt) {
         if (awake && e.hop <= 0) {
           const air = 2 * 420 / 2000, lx = e.x + e.dir * 72 * air;
           if (support(lx, e.y + 1) || (support(lx, e.y + T + 1) && false)) { e.vy = -420; e.vx = e.dir * 72; e.ground = false; }
-          e.hop = 1.1;
+          e.hop = 1.1 / DF().spd;
         }
       }
       e.vy = Math.min(900, e.vy + 2000 * dt);
@@ -493,12 +511,12 @@ function updateWorld(dt) {
       const inR = Math.abs(dxp) < 9 * T && Math.abs(dyp) < 5 * T;
       if (inR && mode === 'play') {
         e.shot -= dt;
-        if (e.shot <= 0) { e.shot = 2.4; e.throwT = 0.3; spawnProj('snow', e.x + e.dir * 8, e.y - 20, e.dir * 140, -200); snd('noise', 0.06, 1800, 0.06, 'lowpass'); }
+        if (e.shot <= 0) { e.shot = 2.4 / DF().spd; e.throwT = 0.3; spawnProj('snow', e.x + e.dir * 8, e.y - 20, e.dir * 140 * DF().spd, -200); snd('noise', 0.06, 1800, 0.06, 'lowpass'); }
       } else if (!inR) e.shot = Math.max(e.shot, 1);
     } else if (e.k === 'n') {
       if (e.fireT > 0) e.fireT -= dt;
       const inR = Math.hypot(dxp, dyp) < 12 * T;
-      if (inR && mode === 'play') { e.shot -= dt; if (e.shot <= 0) { e.shot = 2.2; e.fireT = 0.25; spawnProj('nut', e.x - 16, e.y - 12, -150, 0); snd('noise', 0.05, 2500, 0.08); } }
+      if (inR && mode === 'play') { e.shot -= dt; if (e.shot <= 0) { e.shot = 2.2 / DF().spd; e.fireT = 0.25; spawnProj('nut', e.x - 16, e.y - 12, -150 * DF().spd, 0); snd('noise', 0.05, 2500, 0.08); } }
       else e.shot = Math.max(e.shot, 0.6);
     }
   }
@@ -529,10 +547,11 @@ function collisions(dt) {
   // cadeaux
   for (const o of g.gifts) if (!o.got && ov(bx, by, 20, 28, o.x - 12, o.y - 12, 24, 24)) {
     o.got = true; g.giftsGot++; g.giftBounce = 0.4; snd('ok'); setTimeout(() => snd('bell', 1568), 90);
-    emit(o.x, o.y, 16, { col: C.or, sp: 120, life: 0.7, s: 3 }); emit(o.x, o.y, 8, { col: C.neige, sp: 80, life: 0.6, s: 2 });
+    emit(o.x, o.y, 16, { col: C.or, sp: 120, life: 0.7, s: 3 }); emit(o.x, o.y, 8, { col: C.neige, sp: 80, life: 0.6, s: 2 }); NMd.rumble(0.3, 90);
   }
   for (const o of g.candies) if (!o.got && ov(bx, by, 20, 28, o.x - 8, o.y - 8, 16, 16)) {
     o.got = true; g.candiesGot++;
+    if (g.candiesGot === g.totalCandies) allCandies();
     if (g.time - g.lastCandy < 1) g.chain++; else g.chain = 0; g.lastCandy = g.time;
     snd('tone', 1318 * Math.min(1.5, 1 + 0.06 * g.chain), 0.07, 0.08, 'triangle');
     emit(o.x, o.y, 6, { col: C.rouge, sp: 60, life: 0.4 });
@@ -541,13 +560,18 @@ function collisions(dt) {
   for (let i = 0; i < g.checks.length; i++) {
     const k = g.checks[i];
     if (ov(bx, by, 20, 28, k.x - 12, k.y - 48, 24, 48) && g.cpIdx !== i) {
-      g.cpIdx = i; g.cp = { x: k.x, y: k.y }; for (const o of g.checks) o.on = false; k.on = true; g.consec = 0; P.hearts = g.hearts = 3; P.bubble = false;
+      g.cpIdx = i; g.cp = { x: k.x, y: k.y }; for (const o of g.checks) o.on = false; k.on = true; g.consec = 0; P.hearts = g.hearts = HEARTS(); P.bubble = false;
       snd('bell', 880); emit(k.x, k.y - 30, 14, { col: C.or, sp: 90, life: 0.8, s: 3 }); toast('Point de contrôle !', 1.2);
     }
   }
+  // faux mur : s'ouvre quand on le traverse ; l'étoile cachée valide l'objectif secret
+  if (g.fakes.length) {
+    if (!g.fakeOpen && g.fakes.some(f => ov(bx, by, 20, 28, f.c * T, f.r * T, T, T))) { g.fakeOpen = true; snd('bell', 988); emit(p.x, p.y - 14, 14, { col: '#dfe8f5', sp: 80, life: 0.6 }); }
+    if (g.star && g.fakeOpen && !g.star.got && ov(bx, by, 20, 28, g.star.x - 12, g.star.y - 12, 24, 24)) { g.star.got = true; emit(g.star.x, g.star.y, 20, { col: C.or, sp: 140, life: 0.8, s: 3 }); snd('fanfare'); NMd.rumble(0.5, 200); secret('mur'); }
+  }
   // notes du Fouettard
   for (const n of g.notes) if (!n.got && ov(bx, by, 20, 28, n.x - 10, n.y - 20, 20, 20)) {
-    n.got = true; g.note = { t: g.meta.words[n.idx] || g.meta.words[0], life: 5 }; snd('click');
+    n.got = true; g.notesRead++; g.note = { t: g.meta.words[n.idx] || g.meta.words[0], life: 5 }; snd('click');
   }
   // houx
   const c0 = Math.floor(bx / T), c1 = Math.floor((bx + 19.9) / T), r0 = Math.floor(by / T), r1 = Math.floor((p.y - 0.1) / T);
@@ -583,6 +607,10 @@ function updateCam(dt) {
 }
 
 /* ------------------------------ Fin de niveau ------------------------------ */
+function allCandies() {
+  const fl = Object.assign({}, NMd.load().atelierSucres || {}); fl[lvIdx] = true; NMd.save({ atelierSucres: fl });
+  if (LV.every((_, i) => fl[i])) secret('sucres');
+}
 function levelStats() { return { gifts: G.giftsGot, candies: G.candiesGot, time: G.time }; }
 function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function finishLevel(skipCard) {
@@ -591,17 +619,24 @@ function finishLevel(skipCard) {
   if (skipCard) { g.giftsGot = g.totalGifts; g.gifts.forEach(o => o.got = true); }
   mode = 'ended'; snd('fanfare');
   const secs = Math.max(1, Math.round(g.time));
-  tot.gifts += g.giftsGot; tot.candies += g.candiesGot; tot.temps += secs;
+  tot.gifts += g.giftsGot; tot.candies += g.candiesGot; tot.temps += secs; tot.hurts += g.hurts; tot.notes += g.notesRead;
+  NMd.rumble(0.6, 300);
   const last = n === LV.length - 1;
-  if (!last) NMd.save({ atelier: { level: n + 2, gifts: tot.gifts, candies: tot.candies, temps: tot.temps } });
-  const next = () => { if (last) victory(); else loadLevel(n + 1); };
+  if (!last) NMd.save({ atelier: { level: n + 2, gifts: tot.gifts, candies: tot.candies, temps: tot.temps, hurts: tot.hurts, notes: tot.notes } });
+  const next = () => { if (last) victory(skipCard); else loadLevel(n + 1); };
   if (skipCard) { next(); return; }
   const par = LV[n].par, under = g.time <= par;
   NMd.modal('<h2>Niveau ' + (n + 1) + ' terminé !</h2><p>Cadeaux ' + g.giftsGot + '/' + g.totalGifts + ' · Sucres d\'orge ' + g.candiesGot + '/' + g.totalCandies + '<br>Temps ' + fmt(g.time) + ' (par ' + fmt(par) + (under ? ', bien joué !' : '') + ')</p><p><em>« ' + LV[n].end + ' » — P. F.</em></p>',
     [{ label: last ? 'Continuer' : 'Niveau suivant', onClick: next }, { label: 'Retour au hub', alt: true, onClick: () => NMd.goHub() }]);
 }
-function victory() {
+function victory(skipSecrets) {
   const temps = Math.max(1, tot.temps), candies = tot.candies;
+  if (!skipSecrets) {
+    if (tot.hurts === 0) secret('intact');
+    if (temps <= PAR_TOTAL) secret('par');
+    if (tot.notes >= NOTES_TOTAL) secret('lettres');
+  }
+  NMd.rumble(0.8, 400);
   const score = 100 * tot.gifts + 10 * candies + Math.max(0, 600 - temps) * 4;
   const stars = candies >= 53 ? (temps <= 450 ? 3 : 2) : 1;
   NMd.save({ atelier: null });
@@ -611,14 +646,29 @@ function victory() {
 
 /* ------------------------------ Pause ------------------------------ */
 let pauseEl = null;
+/* B (retour) doit toujours reprendre : le socle active le premier bouton « alt », on le donne donc à « Reprendre » (look doré). */
+function backFirst(ov, i) {
+  [...ov.querySelectorAll('.nm-row > button')].forEach((b, k) => {
+    b.classList.toggle('alt', k === i);
+    b.style.cssText = k === i ? 'background:var(--or);color:var(--nuit);border:0' : 'background:var(--nuit-2);color:var(--neige);border:1px solid var(--ligne)';
+  });
+}
+function helpText() {
+  if (lastDev === 'pad') return 'Manette : stick ou croix pour courir · A ou X pour sauter · bas + saut pour traverser une planche · Y maintenu : point de contrôle · RB : boussole · Start : pause · B : reprendre.';
+  if (lastDev === 'touch') return 'Tactile : flèches et bouton Saut à l\'écran · ? : boussole · ≡ : pause.';
+  return 'Clavier : ←/Q/A · →/D · Saut : Espace, ↑ ou Z/W · bas + saut : traverser une planche · R : point de contrôle · H : boussole · Échap : reprendre · M : son.';
+}
 function togglePause() {
+  if (document.querySelector('.nm-settings-overlay')) return;
   if (mode === 'pause') { resume(); return; }
   if (mode !== 'play' && mode !== 'title') return;
   prevMode = mode; mode = 'pause';
-  pauseEl = NMd.modal('<h2>Pause</h2><p>Les touches : ←/Q/A · →/D · Saut Espace/Z/W · R pour revenir au point de contrôle · M pour le son.</p>',
+  pauseEl = NMd.modal('<h2>Pause</h2><p>' + helpText() + '</p>',
     [{ label: 'Reprendre', onClick: () => { pauseEl = null; mode = prevMode; lastT = performance.now(); } },
+     { label: 'Paramètres', alt: true, keep: true, onClick: () => { const prev = document.activeElement; NMd.openSettings(() => setTimeout(() => prev && prev.focus && prev.focus(), 0)); } },
      { label: 'Recommencer le niveau', alt: true, onClick: () => { pauseEl = null; loadLevel(lvIdx); } },
      { label: 'Retour au hub', alt: true, onClick: () => NMd.goHub() }]);
+  backFirst(pauseEl, 0);
 }
 function resume() { if (pauseEl) { pauseEl.remove(); pauseEl = null; } mode = prevMode; lastT = performance.now(); }
 
@@ -903,7 +953,24 @@ function drawTiles(t) {
     else if (k === 8) ctx.drawImage(hollyTile(), x, y, T, T);
     else if (k === 9) { const left = !(c > 0 && pipeId[i - 1] === pipeId[i]); ctx.drawImage(pipeTile(th, left ? 1 : 0, pipeId[i]), x, y, T, T); }
   }
-  // houx visibles même hors liste (k===8 non solide) : déjà dessiné
+  // faux murs
+  if (G.fakes.length) {
+    const open = G.fakeOpen;
+    for (const f of G.fakes) {
+      if (f.c < c0 || f.c > c1 || f.r < r0 || f.r > r1) continue;
+      const x = f.c * T, y = f.r * T, dp = depthMap[f.i];
+      if (open) { ctx.fillStyle = '#0a1220'; ctx.fillRect(x, y, T, T); ctx.globalAlpha = 0.16; }
+      ctx.drawImage(solidTile(th, dp === 0 ? 0 : dp === 1 ? 1 : 2, f.c, f.r), x, y, T, T); ctx.globalAlpha = 1;
+    }
+    if (open && G.star && !G.star.got) drawStar(ctx, G.star, t);
+  }
+}
+function drawStar(g, o, t) {
+  const bob = Math.sin(t * 3) * 2; g.save(); g.translate(o.x, o.y + bob); g.rotate(Math.sin(t * 1.5) * 0.15);
+  g.fillStyle = 'rgba(244,201,93,.25)'; g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fill();
+  g.fillStyle = C.or; g.strokeStyle = '#a8761a'; g.lineWidth = 1.5; g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5 : 11; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  g.closePath(); g.fill(); g.stroke(); g.restore();
 }
 function render(t) {
   const g = ctx, G0 = G; g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); g.imageSmoothingEnabled = false;
@@ -941,7 +1008,7 @@ function drawHUD(t) {
   drawGift(ctx, { x: m + 14, y: 28 - bounce, col: C.rouge, ph: 0 }, 0);
   txt('Cadeaux ' + g.giftsGot + '/' + g.totalGifts, m + 34, 34 - bounce, 20);
   drawCandy(ctx, { x: m + 14, y: 56, ph: 0 }, 0); txt('×' + g.candiesGot, m + 34, 62, 20);
-  for (let i = 0; i < 3; i++) drawHeart(ctx, m + 12 + i * 24, 84, 9, i < g.hearts);
+  for (let i = 0; i < HEARTS(); i++) drawHeart(ctx, m + 12 + i * 24, 84, 9, i < g.hearts);
   // nom du niveau
   const lab = (lvIdx + 1) + ' · ' + g.meta.name;
   if (g.nameT > 0.5 || mode === 'title') txt(lab, VW / 2, 30, 24, C.or, 'center'); else { ctx.globalAlpha = 0.6; txt(lab, VW / 2, 24, 14, C.neige, 'center'); ctx.globalAlpha = 1; }
@@ -979,7 +1046,7 @@ function drawTitle() {
   const g = ctx; g.fillStyle = 'rgba(8,16,30,.72)'; g.fillRect(0, 0, VW + 2, VH + 2);
   txt('Niveau ' + (lvIdx + 1) + ' · ' + G.meta.name, VW / 2, VH / 2 - 8, Math.min(44, VW / 14), C.or, 'center');
   txt(G.meta.title, VW / 2, VH / 2 + 30, 22, C.neige, 'center', 700);
-  ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 300); txt('Appuie sur une touche', VW / 2, VH / 2 + 66, 15, C.gris || '#a9b8cf', 'center', 600); ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 300); txt(lastDev === 'pad' ? 'Appuie sur un bouton de la manette' : lastDev === 'touch' ? 'Touche l\'écran' : 'Appuie sur une touche', VW / 2, VH / 2 + 66, 15, C.gris || '#a9b8cf', 'center', 600); ctx.globalAlpha = 1;
 }
 
 /* ------------------------------ Boucle principale ------------------------------ */
@@ -1016,7 +1083,7 @@ if (DEBUG) {
     get player() { return P; }, get level() { return G; }, hurt(x) { hurt(x === undefined ? P.x + 1 : x); }, die(w) { die(w || 'restart'); }, skipTitle() { titleT = 99; },
   };
   // Convention du projet : le bouton debug termine le chapitre entier (?debug=1&level=N pour un niveau précis).
-  NMd.debugButton(() => { if (mode === 'won') return; tot.gifts = 24; tot.candies = 60; tot.temps = 420; victory(); });
+  NMd.debugButton(() => { if (mode === 'won') return; tot.gifts = 24; tot.candies = 60; tot.temps = 420; victory(true); });
 }
 const saved = NMd.load().atelier;
 const qLevel = parseInt(qs.get('level'), 10);
@@ -1025,8 +1092,9 @@ function begin() {
   if (saved && saved.level > 1 && saved.level <= LV.length && !(NMd.isDone('02-atelier') && false)) {
     startAt(0); mode = 'boot-wait'; G.structure = null;
     NMd.modal('<h2>Bon retour, Momo !</h2><p>Tu étais au niveau ' + saved.level + ' · ' + LV[saved.level - 1].name + '.</p>', [
-      { label: 'Reprendre au niveau ' + saved.level, onClick: () => { tot.gifts = saved.gifts || 0; tot.candies = saved.candies || 0; tot.temps = saved.temps || 0; startAt(saved.level - 1); } },
+      { label: 'Reprendre au niveau ' + saved.level, onClick: () => { tot.gifts = saved.gifts || 0; tot.candies = saved.candies || 0; tot.temps = saved.temps || 0; tot.hurts = saved.hurts || 0; tot.notes = saved.notes || 0; startAt(saved.level - 1); } },
       { label: 'Recommencer', alt: true, onClick: () => { NMd.save({ atelier: null }); startAt(0); } }]);
+    backFirst(document.querySelector('.nm-overlay'), 0);
     return;
   }
   startAt(0);

@@ -2,18 +2,18 @@
 /* La Tournée - la ville : plan fixe de 4 quartiers, remplissage déterministe (graine 1224), collisions, cuisson en chunks. */
 const CITY_SEED=1224;
 const DISTRICTS=[
-  {id:0,name:'Village des Flocons',x0:-400,x1:300,z0:-500,z1:0,quota:8,time:150,best:110,start:{x:-520,z:-250,h:Math.PI/2,y:75}},
-  {id:1,name:'Neige-sur-Lac',x0:450,x1:1250,z0:-650,z1:0,quota:11,time:150,best:120,start:{x:330,z:-325,h:Math.PI/2,y:80}},
-  {id:2,name:'Centre-Ville Scintillant',x0:450,x1:1150,z0:-1500,z1:-800,quota:14,time:160,best:130,start:{x:800,z:-700,h:0,y:90}},
-  {id:3,name:'Colline du Clocher',x0:-450,x1:250,z0:-1500,z1:-700,quota:17,time:170,best:140,start:{x:550,z:-1150,h:-Math.PI/2,y:90}},
+  {id:0,name:'Village des Flocons',x0:-400,x1:300,z0:-500,z1:0,quota:8,time:170,best:130,start:{x:-540,z:-250,h:Math.PI/2,y:80}},
+  {id:1,name:'Centre-Ville Scintillant',x0:450,x1:1150,z0:-700,z1:0,quota:12,time:220,best:170,start:{x:330,z:-357,h:Math.PI/2,y:75}},
 ];
-const PLAY_RECT={x0:-800,x1:1600,z0:-1850,z1:350};
-const HILL={x:-100,z:-1100},BUTTE={x:-380,z:-1350};
-const SAPIN_GEANT={x:850,z:-325};
+const PLAY_RECT={x0:-700,x1:1350,z0:-860,z1:260};
+const BUTTE={x:1082,z:-640};
+const SAPIN_GEANT={x:794,z:-357};
+/* Arche de Noël : enjambe l'avenue est-ouest, juste avant la place du grand sapin (secret). */
+const ARCH={x:626,z:-357,gap:13,under:38,top:46};
 const MAGIC_CLOUDS=[
-  {x:-250,y:75,z:-120,d:0},{x:200,y:85,z:-400,d:0},{x:700,y:80,z:-500,d:1},{x:1150,y:90,z:-80,d:1},
-  {x:560,y:110,z:-1000,d:2},{x:1050,y:110,z:-1400,d:2},{x:-300,y:120,z:-900,d:3},{x:150,y:125,z:-1350,d:3},
-  {x:-100,y:160,z:-1100,d:3,gold:true}];
+  {x:-250,y:75,z:-120,d:0},{x:200,y:90,z:-400,d:0},{x:560,y:95,z:-150,d:1},{x:1040,y:95,z:-540,d:1},{x:1050,y:95,z:-130,d:1}];
+/* nuages les plus hauts (secret) */
+const HIGH_CLOUDS=[{x:-60,y:360,z:-250,s:0.95},{x:800,y:372,z:-120,s:1.0},{x:1010,y:366,z:-560,s:0.95}];
 const KIND={ // couleur du faisceau, rayon de capture (mode Complète), multiplicateur
   std:{col:[1.0,0.80,0.30],r:1.8,mult:1},tour:{col:[0.40,0.90,1.0],r:2.2,mult:1.5},blink:{col:[0.70,0.50,1.0],r:1.8,mult:1.5},
   or:{col:[1.0,0.95,0.70],r:1.6,mult:3},momo:{col:[0.9,0.15,0.2],r:2.0,mult:5},plain:{col:[0,0,0],r:0,mult:0}};
@@ -24,9 +24,8 @@ function cityHeight(x,z){
   let dm=1e9;for(const r of DISTRICTS){const d=rectDist(r,x,z);if(d<dm)dm=d;}
   const edge=smooth(0,60,dm);
   const base=(vnoise(x/450+11.3,z/450+7.7)*14+vnoise(x/140,z/140)*3)*edge;
-  const dh=(x-HILL.x)*(x-HILL.x)+(z-HILL.z)*(z-HILL.z);
   const db=(x-BUTTE.x)*(x-BUTTE.x)+(z-BUTTE.z)*(z-BUTTE.z);
-  return base+55*Math.exp(-dh/(2*200*200))+8*Math.exp(-db/(2*28*28));
+  return base+8*Math.exp(-db/(2*28*28));
 }
 const CELL=48,NCELL=100,HALF=NCELL*CELL/2;
 function meshHeight(x,z){
@@ -57,7 +56,7 @@ function distSeg(px,pz,x0,z0,x1,z1){
 function genCity(M){
   const rng=mulberry32(CITY_SEED);
   const city={landmarks:{},buildings:[],chimneys:[],trees:[],lamps:[],roads:[],clouds:[],magic:MAGIC_CLOUDS.map(c=>Object.assign({},c)),M,
-    plaza:{x:SAPIN_GEANT.x,z:SAPIN_GEANT.z,h:65},pond:{x:-100,z:-420,a:35,b:25},sapinGeant:{x:SAPIN_GEANT.x,z:SAPIN_GEANT.z,R:14,H:64}};
+    plaza:{x:SAPIN_GEANT.x,z:SAPIN_GEANT.z,h:65},pond:{x:-100,z:-420,a:35,b:25},arch:null,high:HIGH_CLOUDS.map(c=>Object.assign({touched:false},c)),sapinGeant:{x:SAPIN_GEANT.x,z:SAPIN_GEANT.z,R:14,H:64}};
   const R=city.roads;
   const road=(d,x0,z0,x1,z1,w,o={})=>{R.push(Object.assign({d,x0,z0,x1,z1,w},o));};
   const roadDist=(x,z)=>{let m=1e9;for(const r of R){const d=distSeg(x,z,r.x0,r.z0,r.x1,r.z1)-r.w/2;if(d<m)m=d;}return m;};
@@ -65,6 +64,27 @@ function genCity(M){
   const inPond=(x,z,m=0)=>{const p=city.pond;return ((x-p.x)/(p.a+m))**2+((z-p.z)/(p.b+m))**2<1;};
   const inD=(d,x,z,m=0)=>{const r=DISTRICTS[d];return x>r.x0+m&&x<r.x1-m&&z>r.z0+m&&z<r.z1-m;};
 
+  function makeArch(){
+    const A=ARCH,g=A.gap,pw=5,boxes=[
+      {x0:A.x-pw/2,x1:A.x+pw/2,z0:A.z-g-pw,z1:A.z-g,top:A.top,land:A.top,base:-2},
+      {x0:A.x-pw/2,x1:A.x+pw/2,z0:A.z+g,z1:A.z+g+pw,top:A.top,land:A.top,base:-2},
+      {x0:A.x-pw/2-0.5,x1:A.x+pw/2+0.5,z0:A.z-g-pw-1,z1:A.z+g+pw+1,top:A.top,land:A.top,base:A.under}];
+    const b=new Builder(1024),gb=new Builder(1024),RED=[0.80,0.13,0.18],WH=[0.96,0.96,0.98],GOLD=[1.0,0.82,0.3];
+    for(const sgn of [-1,1]){
+      const cz=A.z+sgn*(g+pw/2);
+      for(let y=0;y<A.under;y+=4)b.box(A.x,y+2,cz,pw,4,pw,(y/4)%2?WH:RED);
+      b.box(A.x,A.under-1,cz,pw+1.2,2,pw+1.2,GOLD);
+    }
+    b.box(A.x,(A.under+A.top)/2,A.z,pw+1,A.top-A.under,2*(g+pw)+2,RED);
+    b.box(A.x,A.top+0.4,A.z,pw+1.4,0.8,2*(g+pw)+2.6,WH);
+    // guirlande lumineuse sous le linteau et le long des piliers
+    const cols=[[1,0.3,0.3],[0.3,1,0.5],[1,0.85,0.3],[0.4,0.6,1]];
+    for(let k=0;k<=16;k++){const t=k/16,z=A.z-g+2*g*t,y=A.under-0.8-Math.sin(t*Math.PI)*3.2;gb.sphere(A.x-pw/2-0.5,y,z,0.55,cols[k%4],3,5);gb.sphere(A.x+pw/2+0.5,y,z,0.55,cols[(k+2)%4],3,5);}
+    for(const sgn of [-1,1])for(let y=3;y<A.under-3;y+=4.5)gb.sphere(A.x,y,A.z+sgn*(g-0.2),0.5,cols[Math.floor(y/4.5)%4],3,5);
+    // étoile au sommet
+    gb.sphere(A.x,A.top+3.2,A.z,1.8,[1,0.9,0.4],3,6);
+    return {boxes,mesh:new Mesh(b),glow:new Mesh(gb)};
+  }
   function makeB(type,x,z,yaw,d){
     const T=BT[type],m=M[T.m],s=T.s,bn=m.bounds,an=m.anchors.cheminee||[0,bn.max[1],0];
     const q=Q.axis([0,1,0],yaw),cs=Math.cos(yaw),sn=Math.sin(yaw);
@@ -89,6 +109,8 @@ function genCity(M){
     if(roadDist(b.x,b.z)<b.r+1.5)return false;
     if(inPlaza(b.x,b.z,b.r+6)||inPond(b.x,b.z,b.r+4))return false;
     if(Math.hypot(b.x-BUTTE.x,b.z-BUTTE.z)<22&&b.type!=='momo')return false;
+    if(Math.abs(b.x-ARCH.x)<b.r+14&&Math.abs(b.z-ARCH.z)<b.r+26)return false;
+    if(b.type!=='eglise'&&city.landmarks.eglise&&Math.hypot(b.x-city.landmarks.eglise.x,b.z-city.landmarks.eglise.z)<b.r+city.landmarks.eglise.r)return false;
     for(const o of city.buildings)if(Math.hypot(o.x-b.x,o.z-b.z)<(o.r+b.r)*0.95)return false;
     return true;
   }
@@ -108,49 +130,35 @@ function genCity(M){
     }
   }
   const L1=[['maison_a',60],['maison_b',40]];
-  /* ---- Q1 ---- */
+  /* ---- Quartier 1 : village ---- */
   road(0,-400,-250,300,-250,8,{main:true});
   for(const x of [-250,-20,150])road(0,x,-500,x,0,5);
   for(const r of R.filter(r=>r.d===0))lots(r,26,()=>pickW(L1));
-  /* ---- Q2 ---- */
-  for(const z of [-130,-325,-520])road(1,450,z,1250,z,10,{main:true});
-  for(const x of [600,850,1100])road(1,x,-650,x,0,8,{main:true});
-  const ave=r=>r.w===10;
-  for(const r of R.filter(r=>r.d===1))lots(r,26,rr=>ave(rr)?pickW([['maison_a',25],['maison_b',35],['maison_c',30],['immeuble_a',10]]):pickW([['maison_a',30],['maison_b',37],['maison_c',33]]));
-  /* ---- Q3 : grille 6x6 de blocs de 100 m, rues de 14 m ---- */
-  const bx0=462,bz0=-1492,P3=114;
-  for(let i=0;i<=6;i++){const x=bx0+i*P3-7+(i===3?-3:0),w=i===3?18:14;road(2,x,-1500,x,-800,w,{main:i===3||i===0});}
-  for(let j=0;j<=6;j++){const z=bz0+j*P3-7;road(2,450,z,1150,z,14,{main:j%2===0});}
+  /* ---- Quartier 2 : centre-ville, grille 6x6 de blocs de 100 m, rues de 14 m, place du grand sapin au centre ---- */
+  const bx0=462,bz0=-692,P3=114;
+  for(let i=0;i<=6;i++){const x=bx0+i*P3-7+(i===3?-3:0),w=i===3?18:14;road(1,x,-700,x,0,w,{main:i===3||i===0});}
+  for(let j=0;j<=6;j++){const z=bz0+j*P3-7;road(1,450,z,1150,z,14,{main:j%2===0});}
+  city.arch=makeArch();
+  city.landmarks.eglise=(()=>{const b=makeB('eglise',1082,-414,Math.PI/2,1);city.buildings.push(b);return b;})();
+  city.landmarks.momo=(()=>{const b=makeB('momo',BUTTE.x,BUTTE.z,-Math.PI/2,1);city.buildings.push(b);return b;})();
   for(let i=0;i<6;i++)for(let j=0;j<6;j++){
     const cx=bx0+i*P3+50,cz=bz0+j*P3+50,central=i>=1&&i<=4&&j>=1&&j<=4;
-    if(central){const t=rng()<0.5?'immeuble_a':'immeuble_b';tryPlace(t,cx,cz,Math.floor(rng()*4)*Math.PI/2,2);}
+    if(central){const t=rng()<0.5?'immeuble_a':'immeuble_b';tryPlace(t,cx,cz,Math.floor(rng()*4)*Math.PI/2,1);}
     else{
       const n=rng()<0.6?2:1;
       for(let k=0;k<n;k++){const ox=(k?1:-1)*(n===2?24:0),oz=(rng()-0.5)*30;
         const faceRoad=Math.floor(rng()*4)*Math.PI/2;
-        tryPlace('maison_c',cx+ox,cz+oz,faceRoad,2);}
+        tryPlace('maison_c',cx+ox,cz+oz,faceRoad,1);}
     }
   }
-  /* ---- Q4 : colline, route en lacets, terrasses, église, maison de Momo ---- */
-  const spiral=[[-100,-720],[-260,-830],[-250,-960],[-60,-990],[-100,-1075]];
-  for(let k=0;k<spiral.length-1;k++)road(3,spiral[k][0],spiral[k][1],spiral[k+1][0],spiral[k+1][1],6,{hill:true,main:true});
-  for(const rad of [150,215,280]){
-    const n=14;
-    for(let k=0;k<n;k++){const a0=k/n*Math.PI*2,a1=(k+1)/n*Math.PI*2;
-      road(3,HILL.x+Math.cos(a0)*rad,HILL.z+Math.sin(a0)*rad,HILL.x+Math.cos(a1)*rad,HILL.z+Math.sin(a1)*rad,5,{hill:true,ring:rad});}
-  }
-  city.landmarks.eglise=tryPlace('eglise',HILL.x,HILL.z-40,Math.PI,3)||(()=>{const b=makeB('eglise',HILL.x,HILL.z-40,Math.PI,3);city.buildings.push(b);return b;})();
-  for(const r of R.filter(r=>r.d===3&&!r.ring))lots(r,30,()=>pickW([['maison_a',55],['maison_b',45]]),{fill:0.8});
-  for(const r of R.filter(r=>r.d===3&&r.ring))lots(r,30,()=>pickW([['maison_a',55],['maison_b',45]]),{fill:0.5,sides:[-1,1]});
-  city.landmarks.momo=(()=>{const b=makeB('momo',BUTTE.x,BUTTE.z,Math.PI,3);city.buildings.push(b);return b;})();
   /* ---- arbres : jardins déjà plantés, plus zones tampon ---- */
   for(const r of DISTRICTS){
-    const n=[38,58,26,60][r.id];let tries=0,got=0;
+    const n=[38,60][r.id];let tries=0,got=0;
     while(got<n&&tries++<3000){
       const x=r.x0-190+rng()*(r.x1-r.x0+380),z=r.z0-190+rng()*(r.z1-r.z0+380);
       const inside=inD(r.id,x,z,0);
-      if(inside&&r.id!==3&&rng()<0.8)continue;
-      if(inD((r.id+1)%4,x,z,-20))continue;
+      if(inside&&rng()<0.8)continue;
+      if(inD((r.id+1)%2,x,z,-20))continue;
       if(roadDist(x,z)<10||inPlaza(x,z,10)||inPond(x,z,8))continue;
       let ok=true;for(const b of city.buildings)if(Math.hypot(b.x-x,b.z-z)<b.r+5){ok=false;break;}
       if(!ok)continue;
@@ -161,7 +169,7 @@ function genCity(M){
   for(const r of R){
     if(!r.main||r.hill)continue;
     const dx=r.x1-r.x0,dz=r.z1-r.z0,L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,nx=-uz,nz=ux;
-    const step=r.d===2?80:40;let k=0;
+    const step=r.d===1?80:40;let k=0;
     for(let t=20;t<L;t+=step,k++){
       const side=k%2?1:-1,x=r.x0+ux*t+nx*side*(r.w/2+1.5),z=r.z0+uz*t+nz*side*(r.w/2+1.5);
       if(inPlaza(x,z,0))continue;
@@ -192,21 +200,17 @@ function genCity(M){
   }
   const notEdge=(b,c)=>true;
   const isH=b=>b.type.startsWith('maison');
-  const mo=city.chimneys[city.landmarks.momo.chim];mo.marked=true;mo.kind='momo';mo.r=KIND.momo.r;
-  // Q1
+  const mo=city.chimneys[city.landmarks.momo.chim];mo.marked=true;mo.kind='momo';mo.r=KIND.momo.r;mo.district=1;
+  // Village
   choose(0,'std',10,isH);
-  // Q2
-  choose(1,'or',2,(b)=>isH(b));choose(1,'std',12,(b)=>isH(b));
-  // Q3
-  choose(2,'tour',6,(b)=>b.type.startsWith('immeuble'));choose(2,'blink',4,isH);choose(2,'std',8,isH);
-  // Q4
+  // Centre-ville
   const ch=city.chimneys[city.landmarks.eglise.chim];ch.marked=true;ch.kind='tour';ch.r=KIND.tour.r;
-  choose(3,'tour',2,(b,c)=>b.type==='maison_b'&&b.type!=='momo'&&b!==city.landmarks.momo&&c.y>25);
-  choose(3,'blink',6,(b)=>isH(b)&&b!==city.landmarks.momo);
-  choose(3,'or',3,(b)=>isH(b)&&b!==city.landmarks.momo);
-  choose(3,'std',10,(b)=>isH(b)&&b!==city.landmarks.momo);
+  choose(1,'or',2,isH);
+  choose(1,'tour',3,(b)=>b.type.startsWith('immeuble'));
+  choose(1,'blink',3,isH);
+  choose(1,'std',6,isH);
   /* ---- nuages décoratifs ---- */
-  for(let i=0;i<26;i++)city.clouds.push({x:-900+rng()*2900,y:260+rng()*120,z:-1900+rng()*2300,s:0.3+rng()*0.4,q:Q.axis([0,1,0],rng()*6.28)});
+  for(let i=0;i<24;i++)city.clouds.push({x:-900+rng()*2900,y:230+rng()*90,z:-1100+rng()*1500,s:0.3+rng()*0.4,q:Q.axis([0,1,0],rng()*6.28)});
   return city;
 }
 
@@ -249,6 +253,7 @@ function buildWorld(city){
       return h;
     }};
   for(const b of city.buildings)for(const bx of b.boxes){bx.base=meshHeight(b.x,b.z)-2;w.add(bx,b);}
+  if(city.arch)for(const bx of city.arch.boxes)w.add(bx,null);
   return w;
 }
 

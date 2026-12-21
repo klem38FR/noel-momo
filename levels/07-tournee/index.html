@@ -65,34 +65,20 @@
 <div id="title" class="nm-overlay">
   <div class="nm-panel">
     <h1>La Tournée</h1>
-    <p class="lead">Chapitre 6 · Aux commandes du traîneau, lance les cadeaux dans les cheminées éclairées avant l'aube. Quatre quartiers, aucune punition : la nuit est longue, mais pas éternelle.</p>
+    <p class="lead">Chapitre 7 · Aux commandes du traîneau, pilote comme dans un vrai simulateur de vol et lance les cadeaux dans les cheminées éclairées avant l'aube. Deux quartiers, aucune punition : la nuit est longue, mais pas éternelle.</p>
     <table class="keys desktoponly">
-      <tr><td>Voler</td><td><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches (monter, descendre, virer) · souris : clique dans le jeu</td></tr>
-      <tr><td>Lancer un cadeau</td><td><kbd>Espace</kbd> / <kbd>Entrée</kbd> / clic gauche · manette : A ou R1</td></tr>
-      <tr><td>Vitesse · caméra · aide</td><td><kbd>R</kbd><kbd>F</kbd> · <kbd>C</kbd> (vue plongeante pour viser) · <kbd>H</kbd> (aide à la visée)</td></tr>
-      <tr><td>Pause · son</td><td><kbd>Échap</kbd> · <kbd>M</kbd></td></tr>
+      <tr><td>Clavier</td><td><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : tangage et roulis (l'inclinaison fait virer) · <kbd>A</kbd><kbd>E</kbd> : lacet · <kbd>R</kbd><kbd>F</kbd> : gaz</td></tr>
+      <tr><td>Souris</td><td>Clique dans le jeu : la souris devient un manche (sensibilité et inversion dans les paramètres) · molette : gaz · clic gauche : cadeau</td></tr>
+      <tr><td>Manette</td><td>Stick gauche : tangage et roulis · stick droit ou <kbd>LB</kbd><kbd>RB</kbd> : lacet · <kbd>RT</kbd><kbd>LT</kbd> : gaz · <kbd>A</kbd> : cadeau · <kbd>Y</kbd> : caméra · <kbd>Start</kbd> : pause</td></tr>
+      <tr><td>Cadeau · caméra</td><td><kbd>Espace</kbd> / <kbd>Entrée</kbd> · <kbd>C</kbd> (poursuite, large, cockpit) · <kbd>H</kbd> : aide à la visée · <kbd>Échap</kbd> : pause · <kbd>M</kbd> : son</td></tr>
     </table>
-    <div class="touchonly" style="font-size:14px;color:#c8d6e8">Joystick à gauche pour voler, curseur à droite pour la vitesse, gros bouton rouge pour lancer un cadeau.<div class="nm-row"><button class="nm-btn alt" id="btnFull">Plein écran</button></div></div>
+    <div class="touchonly" style="font-size:14px;color:#c8d6e8">Joystick à gauche pour voler, curseur à droite pour les gaz, gros bouton rouge pour lancer un cadeau.<div class="nm-row"><button class="nm-btn" id="btnFull" style="background:var(--nuit-2);color:var(--neige);border:1px solid var(--ligne)">Plein écran</button></div></div>
     <div class="opts">
-      <label>Aide à la visée <select id="oAide"><option value="complete">Complète</option><option value="standard">Standard</option><option value="expert">Expert</option></select></label>
+      <label>Aide à la visée <select id="oAide"><option value="complete">Complète</option><option value="standard">Standard</option></select></label>
       <label><input type="checkbox" id="oInv"> Inverser le tangage</label>
     </div>
     <div id="loadwrap"><div id="loadbar"></div></div><div id="loadnote">Chargement des lutins…</div>
-    <div class="nm-row"><button class="nm-btn hidden" id="btnStart" disabled>Commencer la tournée</button><button class="nm-btn alt" onclick="NM.goHub()">Retour au hub</button></div>
-  </div>
-</div>
-
-<div id="pause" class="nm-overlay hidden">
-  <div class="nm-panel" style="max-width:420px">
-    <h2>Pause</h2>
-    <div class="nm-row" style="flex-direction:column;align-items:stretch">
-      <button class="nm-btn" id="btnResume">Reprendre</button>
-      <button class="nm-btn alt" id="btnRestart">Recommencer le quartier</button>
-      <button class="nm-btn alt" id="pAide">Aide à la visée</button>
-      <label style="color:#c8d6e8"><input type="checkbox" id="pInv"> Inverser le tangage</label>
-      <label style="color:#c8d6e8" class="desktoponly">Sensibilité souris <input type="range" id="pSens" min="0.3" max="2.5" step="0.1" value="1"></label>
-      <button class="nm-btn alt" id="btnHub">Retour au hub</button>
-    </div>
+    <div class="nm-row"><button class="nm-btn hidden" id="btnStart" disabled>Commencer la tournée</button><button class="nm-btn" id="btnSettings" style="background:var(--nuit-2);color:var(--neige);border:1px solid var(--ligne)">Paramètres</button><button class="nm-btn alt" onclick="NM.goHub()">Retour au hub</button></div>
   </div>
 </div>
 

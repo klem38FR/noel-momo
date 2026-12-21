@@ -599,3 +599,21 @@ Les tests automatisés utilisent `?debug=1` et `window.__tournee`.
 18. **Fin du jeu** : finir Q4 déclenche la cinématique (6 cartes dont la carte 4 dépend de Momo) puis les crédits, puis l'appel unique de `NM.victory('06-tournee', { score, stars, temps })` ; `NM.isDone('06-tournee')` est vrai ensuite ; les étoiles suivent les seuils 15 000 et 28 000 (et l'absence de prolongation pour la 3e).
 19. **Debug** : avec `?debug=1`, le bouton `#nm-debug-finish` appelle `NM.victory` immédiatement avec un `score` numérique, un `stars` entre 1 et 3 et un `temps` en secondes ; `window.__tournee.skipTo(3)` démarre Q4.
 20. **Hub / pause** : la touche `Échap` met en pause avec « Retour au hub » fonctionnel ; le jeu s'adapte au redimensionnement de la fenêtre ; le clavier fonctionne en AZERTY et en QWERTY (les touches sont lues par `e.code`).
+
+
+---
+
+## Révision v2 (retours de la commanditaire)
+
+Le chapitre s'appelle désormais `07-tournee` (dernier chapitre, dossier `levels/07-tournee/`) ; le présent fichier garde son ancien nom. Cette révision remplace les passages contraires des sections 1 à 9.
+
+1. **Pilotage : simulateur de vol.** Le vol arcade est remplacé par le modèle de Ciel Libre (`stepPlane`) : tangage / roulis / lacet sur quaternions, virage coordonné par l'inclinaison, portance et décrochage doux (le nez tombe, bip et message), inertie, gaz réglables (`R`/`F`, `Maj`, molette, gâchettes RT/LT), vitesse de décrochage 15 m/s, vitesse maximale 42 m/s, croisière 23 m/s (gaz 30 %). Remise à l'échelle de la ville : `C.STALL, C.VMAX, C.TURNK`, etc. Entrées : clavier ZQSD/WASD + flèches + A/E (palonnier), souris en manche virtuel avec pointer lock (`NM.settings().sensibilite`, `inverserY`, en plus de l'option « Inverser le tangage » de l'écran titre), manette (stick gauche tangage/roulis, stick droit ou LB/RB lacet, RT/LT gaz, A cadeau, Y caméra, Start pause). Caméras poursuite / poursuite large / cockpit (`C`). HUD : horizon artificiel, vitesse, altitude, hauteur sol, vario, jauge de gaz, compas, échelle de tangage en cockpit, alarme de décrochage et de relief. Les collisions rebondissent toujours (pas de mort) ; une stabilisation douce du roulis dépend de la difficulté.
+2. **Deux quartiers seulement** : Village des Flocons (8 cheminées, 170 s) puis Centre-Ville Scintillant (12 cheminées + cadeau doré de la maison de Momo, 220 s), avec le grand sapin au centre de la place, l'église et la maison de Momo sur une petite butte au nord-est. Durée cible 6 à 8 min, cinématique et crédits compris. Les quartiers « Neige-sur-Lac » et « Colline du Clocher » sont supprimés.
+3. **Difficulté** (`NM.settings().difficulte`) : facile = +30 % de temps, cheminées 25 % plus larges, pas de vent, pas de pénalité de collision, stabilisation forte ; normale = vent de 2,5 m/s au centre-ville ; difficile = −20 % de temps, cheminées 20 % plus étroites, vent 4,5 m/s (1,8 au village), pénalité de collision plus forte. `aideVisee` (touche H) coupe l'anneau de visée, l'arc et l'aimant.
+4. **Objectifs secrets** (`levels/07-tournee/secrets.json`, validés par `NM.findSecret('07-tournee', id, titre)`, jamais annoncés avant d'être trouvés) :
+   - `sans-faute` : aucun cadeau perdu sur les deux quartiers (aucun lancer qui tombe ailleurs que dans une cheminée), sans passer de quartier ;
+   - `arche` : passer sous l'arche de Noël qui enjambe l'avenue est-ouest avant la place du sapin (entre les piliers, sous le linteau) ;
+   - `tir-parfait` : livrer le cadeau doré de la maison de Momo à moins de 0,8 m du centre de la cheminée (sans aimant de visée) ;
+   - `tonneau` : un tour complet de roulis dans le même sens ;
+   - `nuages` : toucher les trois nuages les plus hauts (altitude 360 à 372 m, plafond 420 m).
+5. **Pause et fins** : Reprendre, Paramètres (`NM.openSettings`), Recommencer le quartier, Retour au hub, navigables clavier et manette (B = Reprendre). Cinématique : A / Entrée = suivant, B / Échap = passer ; crédits : A / Entrée. Musique routée vers `NM.sfx._mus`, effets vers `NM.sfx._g`.

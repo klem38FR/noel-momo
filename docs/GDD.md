@@ -21,14 +21,14 @@ Une fois tout réparé, le Père Noël s'envole avec son traîneau et lance les 
 
 | # | Chapitre | Dossier | Gameplay | Base technique | Durée cible |
 |---|---|---|---|---|---|
-| 1 | Le Défi du Père Fouettard | `levels/01-tennis/` | Tennis (1 set) | `reference/balle-de-break.html` | 8-10 min |
+| 1 | Le Défi du Père Fouettard | `levels/01-tennis/` | Tennis (1 set, premier à 2 jeux) | `reference/balle-de-break.html` | 4-6 min |
 | 2 | L'Atelier sens dessus dessous | `levels/02-atelier/` | Plateformer 2D, collecte de cadeaux | Canvas 2D, nouveau | 8-10 min |
 | 3 | Le Grand Emballage | `levels/03-emballage/` | Picross (nonogrammes) | DOM ou Canvas, nouveau | 7-9 min |
 | 4 | Le Coffre du Lutin Archiviste | `levels/04-quiz/` | Quiz jeux vidéo (4 paliers) | DOM, nouveau | 6-8 min |
 | 5 | La Traque des Rennes | `levels/05-rennes/` | Exploration top-down dans la forêt enneigée | Canvas 2D, nouveau | 6-8 min |
 | 6 | La Tournée | `levels/06-tournee/` | Vol du traîneau en 3D, lancer de cadeaux dans les cheminées | `reference/ciel-libre.html` + modèles Blender | 8-10 min |
 
-Total visé : 43 à 55 minutes.
+Total visé : environ 40 à 50 minutes.
 
 Le hub (`index.html`) raconte l'histoire, affiche la carte de progression et lance les chapitres dans l'ordre. Un chapitre terminé débloque le suivant ; on peut rejouer les chapitres déjà débloqués.
 

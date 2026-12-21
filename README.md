@@ -6,7 +6,7 @@ La veille de Noël, le Père Fouettard défie le Père Noël au tennis. Ensuite,
 
 | # | Chapitre | Gameplay |
 |---|---|---|
-| 1 | Le Défi du Père Fouettard | Tennis, un set au premier à 4 jeux (inspiré de *Balle de Break*) |
+| 1 | Le Défi du Père Fouettard | Tennis, un set au premier à 2 jeux (inspiré de *Balle de Break*) |
 | 2 | L'Atelier sens dessus dessous | Plateformer 2D, 4 niveaux, 24 cadeaux |
 | 3 | Le Grand Emballage | Picross, 7 grilles + 1 bonus, toutes à solution unique |
 | 4 | Le Coffre du Lutin Archiviste | Quiz de jeux vidéo à 4 paliers, de Minecraft aux classiques rétro, avec réponses sourcées |
@@ -27,7 +27,7 @@ Contrôles : clavier (AZERTY ou QWERTY, ZQSD/WASD et flèches) et souris, manett
 ```
 index.html, hub/          hub : écran titre, carte, narration, options, crédits
 levels/NN-nom/            un chapitre par dossier (page autonome)
-shared/                   socle commun : core.js (API NM), noel.css, models.js
+shared/                   socle commun : core.js (API NM), noel.css, models.js, music.js (musique de Noël)
 assets/models/            modèles 3D exportés depuis Blender (JSON triangles colorés)
 tools/blender/            script Blender qui génère les modèles
 tools/model-viewer.html   visionneuse WebGL des modèles
@@ -48,3 +48,7 @@ tests/smoke.js            test de fumée Playwright (hub + chapitres)
 - Les textes qui s'adressent à Momo se trouvent dans `hub/scenes.js` (bloc `MOMO`) et dans `levels/06-tournee/game.js` (constante `TEXTS`).
 - Les questions du quiz se trouvent dans `levels/04-quiz/questions.json`, au même format que `docs/level-design/04-quiz-questions.json`. La vérification de chaque réponse est consignée dans `docs/level-design/04-quiz-verification.md`.
 - Le mode test : ajouter `?debug=1` à l'URL d'un chapitre affiche un bouton « Terminer le niveau ».
+
+## Musique
+
+Le hub et les chapitres 1 à 5 jouent un arrangement original et synthétisé de *Jingle Bells* (James Lord Pierpont, 1857, domaine public), avec clochettes, grelots de traîneau et basse : voir `shared/music.js`. Les paroles françaises de « Vive le vent » sont protégées par le droit d'auteur : elles ne sont pas utilisées, la musique est instrumentale. Le chapitre 6 garde sa propre musique originale. La musique peut être désactivée dans Options (hub), et la touche M coupe tout le son.

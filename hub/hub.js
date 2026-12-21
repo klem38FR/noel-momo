@@ -247,19 +247,21 @@
   const TXT = [[1, 'Normal'], [1.25, 'Grand'], [1.5, 'Très grand']], MOUV = [['auto', 'Auto'], ['oui', 'Oui'], ['non', 'Non']];
   function openOptions() {
     const p = openPanel('<h2>Options</h2><div class="opts">' +
-      '<button class="tog" id="o-son" type="button"></button><button class="tog" id="o-txt" type="button"></button>' +
+      '<button class="tog" id="o-son" type="button"></button><button class="tog" id="o-mus" type="button"></button><button class="tog" id="o-txt" type="button"></button>' +
       '<button class="tog" id="o-mov" type="button"></button><button class="tog" id="o-con" type="button"></button>' +
       '<button class="tog danger" id="o-rst" type="button">Réinitialiser la progression</button></div>' +
       '<div class="nm-row"><button class="nm-btn" id="o-close" type="button">Fermer</button></div>', 'opts-panel', '#o-son');
     const upd = () => {
       const s = settings();
       $('#o-son', p.el).innerHTML = 'Son' + NB + ': <b>' + (NM.load().muted ? 'coupé' : 'activé') + '</b>';
+      $('#o-mus', p.el).innerHTML = 'Musique de Noël' + NB + ': <b>' + (NM.load().music === false ? 'non' : 'oui') + '</b>';
       $('#o-txt', p.el).innerHTML = 'Taille du texte' + NB + ': <b>' + (TXT.find(t => t[0] === s.texte) || TXT[0])[1] + '</b>';
       $('#o-mov', p.el).innerHTML = 'Animations réduites' + NB + ': <b>' + (MOUV.find(t => t[0] === s.mouvement) || MOUV[0])[1] + '</b>';
       $('#o-con', p.el).innerHTML = 'Contraste renforcé' + NB + ': <b>' + (s.contraste ? 'Oui' : 'Non') + '</b>';
     };
     upd(); p.upd = upd;
     $('#o-son', p.el).onclick = () => { NM.toggleMute(); NM.sfx.click(); upd(); };
+    $('#o-mus', p.el).onclick = () => { if (window.NM_MUSIC) NM_MUSIC.toggle(); else NM.save({ music: NM.load().music === false }); NM.sfx.click(); upd(); };
     $('#o-txt', p.el).onclick = () => { const i = TXT.findIndex(t => t[0] === settings().texte); saveSetting('texte', TXT[(i + 1) % 3][0]); NM.sfx.click(); upd(); };
     $('#o-mov', p.el).onclick = () => { const i = MOUV.findIndex(t => t[0] === settings().mouvement); saveSetting('mouvement', MOUV[(i + 1) % 3][0]); NM.sfx.click(); upd(); };
     $('#o-con', p.el).onclick = () => { saveSetting('contraste', !settings().contraste); NM.sfx.click(); upd(); };
@@ -271,7 +273,7 @@
       '<div class="nm-row"><button class="nm-btn" id="r-no" type="button">Non, je garde tout</button><button class="nm-btn alt" id="r-yes" type="button">Oui, tout effacer</button></div>', '', '#r-no');
     $('#r-no', p.el).onclick = closePanel;
     $('#r-yes', p.el).onclick = () => {
-      const s = NM.load().settings, m = NM.load().muted; NM.reset(); NM.save({ settings: s, muted: m });
+      const s = NM.load().settings, m = NM.load().muted, mu = NM.load().music; NM.reset(); NM.save({ settings: s, muted: m, music: mu });
       closePanel(); panels.length = 0; document.querySelectorAll('.nm-overlay').forEach(e => e.remove());
       sel = 0; refreshTitle(); show('title', '#b-main'); toast('C\'est tout neuf !');
     };

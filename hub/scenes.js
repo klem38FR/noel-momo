@@ -62,7 +62,7 @@ window.HubText = (function () {
       ['noel', `Joyeux Noël, Momo, et à tous les enfants, petits et grands. Ho ho ho !`]
     ] }
   };
-  const DUREES = ['environ 8 à 10 min', 'environ 8 à 10 min', 'environ 7 à 9 min', 'environ 6 à 8 min', 'environ 6 à 8 min', 'environ 8 à 10 min'];
+  const DUREES = ['environ 4 à 6 min', 'environ 8 à 10 min', 'environ 7 à 9 min', 'environ 6 à 8 min', 'environ 6 à 8 min', 'environ 8 à 10 min'];
   const CREDITS = [
     ['NOËL MOMO', 'Un jeu de Noël fait avec amour'],
     ['Dédié à', 'Momo, notre joueuse préférée'],

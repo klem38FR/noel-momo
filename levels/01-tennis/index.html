@@ -137,7 +137,7 @@ p.lead{margin:0;max-width:60ch;color:var(--muted);line-height:1.55}
       <div class="row"><div class="nm"><i class="srv" id="srv0"></i><span id="nm0">Père Noël</span></div><div class="gm" id="gm0">0</div><div class="pt" id="pt0">0</div></div>
       <div class="row"><div class="nm"><i class="srv" id="srv1"></i><span id="nm1">Père Fouettard</span></div><div class="gm" id="gm1">0</div><div class="pt" id="pt1">0</div></div>
     </div>
-    <div class="tag" id="tag"><b id="tagRound">Chapitre 1</b><span id="tagSurf">Court de glace · premier à 4 jeux</span><br><span id="tagExtra"></span></div>
+    <div class="tag" id="tag"><b id="tagRound">Chapitre 1</b><span id="tagSurf">Court de glace · premier à 2 jeux</span><br><span id="tagExtra"></span></div>
     <div id="tutoBox" hidden></div>
     <div class="meters">
       <div class="meter"><span>Souffle</span><div class="bar"><div class="fill" id="mStam"></div></div></div>
@@ -151,6 +151,7 @@ p.lead{margin:0;max-width:60ch;color:var(--muted);line-height:1.55}
   <div id="screen"></div>
 </div>
 <script src="../../shared/core.js"></script>
+<script src="../../shared/music.js"></script>
 <script>
 
 'use strict';
@@ -405,7 +406,7 @@ const AudioFX = {
 /* =========================================================
    Données du chapitre : réglages, personnages, répliques
    ========================================================= */
-const TUNING = { gamesToWin: 4, tutoTimeout: 25, tauntGap: 6, pointPause: 1.7, gamePause: 2.0 };
+const TUNING = { gamesToWin: 2, tutoTimeout: 25, tauntGap: 6, pointPause: 1.7, gamePause: 2.0 };
 const QS = new URLSearchParams(location.search);
 const DBG = !!NM.debug;
 const reduced = () => {
@@ -887,8 +888,8 @@ function onSetEnd(won) {
 function winSet() {
   const M = Game.M, s = M.stat;
   const lost = M.games[1];
-  const score = Math.max(0, s.won * 10 + s.aces * 50 + s.perfects * 25 + (4 - lost) * 100);
-  const stars = lost <= 1 ? 3 : lost <= 2 ? 2 : 1;
+  const score = Math.max(0, s.won * 10 + s.aces * 50 + s.perfects * 25 + (TUNING.gamesToWin - lost) * 200);
+  const stars = lost === 0 ? 3 : 2;
   const temps = Math.round((performance.now() - M.t0) / 1000);
   Game.mode = 'between'; UI.showHUD(false); $('#screen').hidden = true;
   NM.victory('01-tennis', { score, stars, temps, jeux: M.games.join('-') }, {
@@ -1593,7 +1594,7 @@ const Screens = {
         <h1 class="logo">Le Défi du <em>Père Fouettard</em></h1>
         <p class="lead">Un set de tennis pour sauver Noël</p>
         <div class="menu">
-          <button class="btn primary" data-act="play" data-default>Jouer <small>premier à 4 jeux</small></button>
+          <button class="btn primary" data-act="play" data-default>Jouer <small>premier à 2 jeux</small></button>
           <button class="btn" data-act="warmup">Échauffement <small>le tutoriel</small></button>
           <button class="btn" data-act="controls">Commandes <small>clavier, souris, manette</small></button>
           <button class="btn" data-act="mute">Son <small>${NM.load().muted ? 'coupé' : 'activé'}</small></button>

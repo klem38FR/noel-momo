@@ -374,12 +374,11 @@ function lockable(c){return c&&c.marked&&!c.done&&!c.incoming&&(c.kind==='momo'?
 /* viseur à l'écran : point de chute prévu en vue plongeante ; sinon un cercle sous le centre, là où passent les toits */
 function aimRing(){
   const m=Math.min(W,H);
-  if(game.cam!==3)return {x:W/2,y:H*[0.70,0.66,0.66][game.cam],r:m*0.17};
+  if(game.cam!==3)return {x:W/2,y:H*[0.70,0.66,0.66][game.cam],r:m*0.21};
   const p=(game.pred||predictDrop()).impact,s=project(p);
-  return {x:clamp((s.x*0.5+0.5)*W,m*0.2,W-m*0.2),y:clamp((0.5-s.y*0.5)*H,m*0.2,H-m*0.28),r:m*0.17};
+  return {x:clamp((s.x*0.5+0.5)*W,m*0.2,W-m*0.2),y:clamp((0.5-s.y*0.5)*H,m*0.2,H-m*0.28),r:m*0.21};
 }
 function updateLock(dt){
-  if(!NS.aideVisee){resetLock();return;}
   const P=sleigh,f=fwdOf(P.q),R=lock.ring=aimRing();
   if(lock.target){
     const c=lock.target,dx=c.x-P.pos[0],dz=c.z-P.pos[2],d=Math.hypot(dx,dz),back=dx*f[0]+dz*f[2]<-45;
@@ -398,8 +397,9 @@ function updateLock(dt){
   }
   if(best&&best===lock.cand){
     lock.t+=dt;
-    if(lock.t>=C.LOCK_T){lock.target=best;lock.lost=0;rumble(0.3,90);const s=sfx();if(s){s.tone(1320,0.08,0.09,'square');s.tone(1760,0.12,0.09,'square',0.09);}}
-  }else{lock.cand=best;lock.t=0;}
+    if(lock.t>=C.LOCK_T){lock.target=best;lock.lost=0;lock.n=(lock.n||0)+1;rumble(0.3,90);const s=sfx();if(s){s.tone(1320,0.08,0.09,'square');s.tone(1760,0.12,0.09,'square',0.09);}}
+  }else if(!best&&lock.cand&&lockable(lock.cand)&&lock.t>0){lock.t-=dt*2;if(lock.t<=0){lock.cand=null;lock.t=0;}}   // sortie brève du viseur : la jauge redescend sans repartir de zéro
+  else{lock.cand=best;lock.t=0;}
 }
 /* cadeau guidé : arc de cercle du traîneau jusqu'à la cheminée verrouillée */
 function guideGift(g){
@@ -734,7 +734,7 @@ function playStep(dt,thr){
   // petits conseils discrets au tout début (le level design fait le reste)
   if(game.d===0){
     const act=activeChims();let md=1e9;for(const c of act)md=Math.min(md,Math.hypot(c.x-P.pos[0],c.z-P.pos[2]));
-    if(!game.tipsDone.t2&&md<130){game.tipsDone.t2=true;setTip(NS.aideVisee?'Garde une cheminée éclairée 1 seconde dans le viseur pour la verrouiller, puis lance : '+giftKey()+'.':'Lance un cadeau au-dessus du faisceau : '+giftKey()+'.',6);}
+    if(!game.tipsDone.t2&&md<130){game.tipsDone.t2=true;setTip('Garde une cheminée éclairée 1 seconde dans le grand cercle : elle se verrouille. Puis lance : '+giftKey()+'.',6);}
   }
   if(P.speed<C.STALL+2&&P.pos[1]>0){game.slowT+=dt;if(game.slowT>3&&!game.tipsDone.gaz){game.tipsDone.gaz=true;setTip('Trop lent ! Augmente les gaz ('+(input.device==='manette'?'RT':'R')+') ou pique le nez.',5);}}else game.slowT=0;
   if(game.tipT>0){game.tipT-=dt;if(game.tipT<=0)game.tip=null;}

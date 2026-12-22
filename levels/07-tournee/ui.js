@@ -245,17 +245,19 @@ function drawHUD(){
   // viseur et verrouillage de cible
   if(st==='playing'&&lock.ring){
     const R=lock.ring,tg=lock.target,cd=lock.cand;
+    // trait foncé dessous, clair dessus : lisible sur la neige comme sur la nuit
+    const trait=(col,w,f)=>{hx.strokeStyle='rgba(8,16,34,0.75)';hx.lineWidth=w+3;f();hx.strokeStyle=col;hx.lineWidth=w;f();};
     if(!tg){
-      hx.strokeStyle=cd?'rgba(244,201,93,0.9)':'rgba(255,255,255,0.45)';hx.lineWidth=2;
-      for(let i=0;i<4;i++){hx.beginPath();hx.arc(R.x,R.y,R.r,i*Math.PI/2+0.25,(i+1)*Math.PI/2-0.25);hx.stroke();}
+      trait(cd?'#f4c95d':'#ffffff',3,()=>{for(let i=0;i<4;i++){hx.beginPath();hx.arc(R.x,R.y,R.r,i*Math.PI/2+0.25,(i+1)*Math.PI/2-0.25);hx.stroke();}});
+      if((lock.n||0)<3)txt(cd?'Garde-la dans le cercle…':'Place une cheminée éclairée dans le cercle',R.x,R.y+R.r+20*S,14*S,cd?'#f4c95d':'#ffffff','center',800);
     }
     const c=tg||cd;
     if(c){const s=project([c.x,c.y,c.z]);if(s.w>0){
       const x=(s.x*0.5+0.5)*W,y=(0.5-s.y*0.5)*H,k=tg?1:clamp(lock.t/C.LOCK_T,0,1),q=(tg?17:30-13*k)*S;
-      hx.strokeStyle=tg?'#5dff8a':'#f4c95d';hx.lineWidth=3;
-      for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){hx.beginPath();hx.moveTo(x+a*q,y+b*q*0.45);hx.lineTo(x+a*q,y+b*q);hx.lineTo(x+a*q*0.45,y+b*q);hx.stroke();}
-      if(tg)txt('VERROUILLÉE · '+giftKey(),x,y+q+18*S,14*S,'#5dff8a','center',800);
-      else{hx.beginPath();hx.arc(x,y,q+7*S,-Math.PI/2,-Math.PI/2+k*Math.PI*2);hx.stroke();}
+      const col=tg?'#5dff8a':'#f4c95d';
+      trait(col,4,()=>{for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){hx.beginPath();hx.moveTo(x+a*q,y+b*q*0.45);hx.lineTo(x+a*q,y+b*q);hx.lineTo(x+a*q*0.45,y+b*q);hx.stroke();}});
+      if(tg){const m='VERROUILLÉE · '+giftKey(),w=176*S;panel(x-w/2,y+q+6*S,w,24*S);txt(m,x,y+q+23*S,14*S,'#5dff8a','center',800);}
+      else trait(col,5,()=>{hx.beginPath();hx.arc(x,y,q+9*S,-Math.PI/2,-Math.PI/2+k*Math.PI*2);hx.stroke();});
     }}
   }
   // messages

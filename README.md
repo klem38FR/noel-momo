@@ -56,6 +56,7 @@ tests/smoke.js            test de fumée Playwright (hub + chapitres)
 - Les questions du quiz se trouvent dans `levels/04-quiz/questions.json`, au même format que `docs/level-design/04-quiz-questions.json`. La vérification de chaque réponse est consignée dans `docs/level-design/04-quiz-verification.md`.
 - La liste des enfants sages (chapitre 4) se trouve en tête du script de `levels/04-quiz/index.html` : `NAMES` (tous les noms), `NB_SAGES` (nombre tiré au sort) et `PAS_TOI` (remarques pour le nom rayé).
 - Les notes de service, affiches et répliques du back-office (chapitre 2) se trouvent dans `levels/02-atelier/backoffice.js`.
+- À chaque mise en ligne, changer le suffixe `?v=...` des scripts et styles dans les pages HTML : les navigateurs rechargent alors les nouveaux fichiers.
 - Le mode test : ajouter `?debug=1` à l'URL d'un chapitre affiche un bouton « Terminer le niveau ». `levels/02-atelier/index.html?debug=1&level=backoffice` ouvre directement le niveau caché.
 
 ## Musique

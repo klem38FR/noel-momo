@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>La Tournée - Noël Momo</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../../shared/noel.css">
+<link rel="stylesheet" href="../../shared/noel.css?v=20261223b">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0d1b2e;font-family:var(--f-texte);color:var(--neige);user-select:none;-webkit-user-select:none}
   canvas#gl,canvas#hud{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -71,6 +71,7 @@
       <tr><td>Souris</td><td>Clique dans le jeu : la souris devient un manche (sensibilité et inversion dans les paramètres) · molette : gaz · clic gauche : cadeau</td></tr>
       <tr><td>Manette</td><td>Stick gauche : tangage et roulis · stick droit ou <kbd>LB</kbd><kbd>RB</kbd> : lacet · <kbd>RT</kbd><kbd>LT</kbd> : gaz · <kbd>A</kbd> : cadeau · <kbd>Y</kbd> : caméra · <kbd>Start</kbd> : pause</td></tr>
       <tr><td>Cadeau · caméra</td><td><kbd>Espace</kbd> / <kbd>Entrée</kbd> · <kbd>C</kbd> (plongeante, poursuite, large, cockpit) · <kbd>H</kbd> : aide à la visée · <kbd>Échap</kbd> : pause · <kbd>M</kbd> : son</td></tr>
+      <tr><td>Viser</td><td>Garde une cheminée éclairée 1 seconde dans le grand cercle : elle se verrouille, et le cadeau suivant y va tout seul.</td></tr>
     </table>
     <div class="touchonly" style="font-size:14px;color:#c8d6e8">Joystick à gauche pour voler, curseur à droite pour les gaz, gros bouton rouge pour lancer un cadeau.<div class="nm-row"><button class="nm-btn" id="btnFull" style="background:var(--nuit-2);color:var(--neige);border:1px solid var(--ligne)">Plein écran</button></div></div>
     <div class="opts">
@@ -99,11 +100,11 @@
 </div>
 <div id="nogl" class="hidden"><div><h2>WebGL indisponible</h2><p>Ton navigateur ou ta carte graphique ne permet pas d'afficher ce jeu.</p></div></div>
 
-<script src="../../shared/core.js"></script>
-<script src="../../shared/models.js"></script>
-<script src="engine.js"></script>
-<script src="city.js"></script>
-<script src="game.js"></script>
-<script src="ui.js"></script>
+<script src="../../shared/core.js?v=20261223b"></script>
+<script src="../../shared/models.js?v=20261223b"></script>
+<script src="engine.js?v=20261223b"></script>
+<script src="city.js?v=20261223b"></script>
+<script src="game.js?v=20261223b"></script>
+<script src="ui.js?v=20261223b"></script>
 </body>
 </html>

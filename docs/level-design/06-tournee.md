@@ -622,6 +622,6 @@ Le chapitre s'appelle désormais `07-tournee` (dernier chapitre, dossier `levels
 ## Mise à jour du 23/12/2026 (chapitre 7)
 
 - **Vue plongeante** (`game.cam = 3`), vue par défaut : caméra 62 m au-dessus et 17 m derrière le traîneau, inclinée de 50°, stable (elle suit le cap, pas le roulis). `C` / Y / « Vue » passe à poursuite, large, cockpit ; le choix est mémorisé (`settings.tournee.vue`).
-- **Verrouillage** : une cheminée éclairée gardée 1 s (`C.LOCK_T`) dans le viseur, à moins de 230 m, est verrouillée. Le cadeau suivant y est guidé et compte comme « Super ! » ; « PARFAIT » et le secret « Droit au cœur » restent réservés aux tirs manuels. Le verrou est perdu si la cible est dépassée depuis plus d'une seconde ou s'éloigne de plus de 330 m. Désactivé avec l'aide à la visée.
+- **Verrouillage** : une cheminée éclairée gardée 1 s (`C.LOCK_T`) dans le viseur, à moins de 230 m, est verrouillée. Le cadeau suivant y est guidé et compte comme « Super ! » ; « PARFAIT » et le secret « Droit au cœur » restent réservés aux tirs manuels. Le verrou est perdu si la cible est dépassée depuis plus d'une seconde ou s'éloigne de plus de 330 m. Toujours actif, même sans l'aide à la visée. Une sortie brève du viseur fait redescendre la jauge au lieu de la remettre à zéro.
 - **Viseur** : autour du point de chute en vue plongeante, sous le centre de l'écran dans les autres vues.
 - **Montagnes** : 14 montagnes (3 modèles Blender) en couronne autour de la zone de jeu (`MONTS` et `genMountains` dans `city.js`), sans collision.

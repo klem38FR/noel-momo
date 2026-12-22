@@ -214,12 +214,13 @@ function drawHUD(){
     txt(hl[1],R,H-18-SA.b,11*S,'#c8d6e8','right',600);hx.globalAlpha=1;
   }
   // flèche vers la cible active la plus proche
-  if(st==='playing'){
-    let best=null,bd=1e9;for(const c of city.chimneys){if(!chActive(c))continue;const d=Math.hypot(c.x-P.pos[0],c.z-P.pos[2]);if(d<bd){bd=d;best=c;}}
+  if(st==='playing'&&!lock.target){
+    let best=null,bd=1e9;for(const c of city.chimneys){if(!chActive(c)||c.incoming)continue;const d=Math.hypot(c.x-P.pos[0],c.z-P.pos[2]);if(d<bd){bd=d;best=c;}}
     if(best){
       const pr=project([best.x,best.y+10,best.z]),on=pr.w>0&&Math.abs(pr.x)<0.9&&Math.abs(pr.y)<0.85;
       const col=rgb(KIND[best.kind].col);
-      if(on){const sx=(pr.x*0.5+0.5)*W,sy=(0.5-pr.y*0.5)*H;txt(Math.round(bd)+' m',sx,sy-18*S,12*S,col,'center');hx.fillStyle=col;hx.beginPath();hx.moveTo(sx,sy-8*S);hx.lineTo(sx-7*S,sy-18*S+2);hx.lineTo(sx+7*S,sy-18*S+2);hx.fill();}
+      if(on&&best===lock.cand){}
+      else if(on){const sx=(pr.x*0.5+0.5)*W,sy=(0.5-pr.y*0.5)*H;txt(Math.round(bd)+' m',sx,sy-18*S,12*S,col,'center');hx.fillStyle=col;hx.beginPath();hx.moveTo(sx,sy-8*S);hx.lineTo(sx-7*S,sy-18*S+2);hx.lineTo(sx+7*S,sy-18*S+2);hx.fill();}
       else{
         let dx=pr.x,dy=pr.y;if(pr.w<0){dx=-dx;dy=-dy;}if(Math.abs(dx)<1e-3&&Math.abs(dy)<1e-3)dy=-1;
         const a=Math.atan2(-dy*H,dx*W),Rr=Math.min(W,H)*0.38,cx=W/2+Math.cos(a)*Rr*1.2,cy=H/2+Math.sin(a)*Rr;
@@ -238,8 +239,24 @@ function drawHUD(){
   // manche virtuel de la souris / viseur
   if(st==='playing'){
     if(locked){const rr=60*S;hx.strokeStyle='rgba(255,255,255,0.3)';hx.lineWidth=1.5;hx.beginPath();hx.arc(W/2,H/2,rr,0,7);hx.stroke();hx.fillStyle='rgba(244,201,93,0.9)';hx.beginPath();hx.arc(W/2+input.mx*rr,H/2+input.my*rr,5,0,7);hx.fill();}
-    else if(game.cam!==2){hx.strokeStyle='rgba(255,255,255,0.35)';hx.lineWidth=1.5;hx.beginPath();hx.arc(W/2,H/2,4,0,7);hx.stroke();}
+    else if(game.cam!==2&&game.cam!==3){hx.strokeStyle='rgba(255,255,255,0.35)';hx.lineWidth=1.5;hx.beginPath();hx.arc(W/2,H/2,4,0,7);hx.stroke();}
     if(!locked&&!TU&&input.device==='souris'&&game.tPlay<12)txt('Clique dans le jeu pour piloter à la souris',W/2,H*0.7,13*S,'rgba(238,243,250,0.7)','center',600);
+  }
+  // viseur et verrouillage de cible
+  if(st==='playing'&&lock.ring){
+    const R=lock.ring,tg=lock.target,cd=lock.cand;
+    if(!tg){
+      hx.strokeStyle=cd?'rgba(244,201,93,0.9)':'rgba(255,255,255,0.45)';hx.lineWidth=2;
+      for(let i=0;i<4;i++){hx.beginPath();hx.arc(R.x,R.y,R.r,i*Math.PI/2+0.25,(i+1)*Math.PI/2-0.25);hx.stroke();}
+    }
+    const c=tg||cd;
+    if(c){const s=project([c.x,c.y,c.z]);if(s.w>0){
+      const x=(s.x*0.5+0.5)*W,y=(0.5-s.y*0.5)*H,k=tg?1:clamp(lock.t/C.LOCK_T,0,1),q=(tg?17:30-13*k)*S;
+      hx.strokeStyle=tg?'#5dff8a':'#f4c95d';hx.lineWidth=3;
+      for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){hx.beginPath();hx.moveTo(x+a*q,y+b*q*0.45);hx.lineTo(x+a*q,y+b*q);hx.lineTo(x+a*q*0.45,y+b*q);hx.stroke();}
+      if(tg)txt('VERROUILLÉE · '+giftKey(),x,y+q+18*S,14*S,'#5dff8a','center',800);
+      else{hx.beginPath();hx.arc(x,y,q+7*S,-Math.PI/2,-Math.PI/2+k*Math.PI*2);hx.stroke();}
+    }}
   }
   // messages
   let yy=H*0.3+(st==='playing'&&P.lift<0.92?30*S:0);
@@ -394,7 +411,7 @@ async function boot(){
   for(const n of Object.keys(MODELS)){const m=MODELS[n];if(!m||!m.data)continue;m.mesh=new Mesh({a:m.data,n:m.count});if(m.glow)m.glowMesh=new Mesh({a:m.glow.data,n:m.glow.count});}
   MODELS.santa=MODELS['pere-noel'];MODELS.traineau.mesh=MODELS.traineau.mesh;
   MODELS.renne.mesh=MODELS.renne.mesh;
-  city=genCity(MODELS);world=buildWorld(city);
+  city=genCity(MODELS);city.mounts=genMountains(MODELS);world=buildWorld(city);
   city.landmarks.momo.lit=true;city.landmarks.eglise.lit=true;
   roadMesh=bakeRoads(city);chunkList=bakeChunks(city);initChimGrid();buildTraces();
   titleStep(0);updateNight(0,0);ensureTerrain(sleigh.pos,true);

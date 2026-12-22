@@ -1,4 +1,4 @@
-"""Noël Momo - génération des modèles 3D low-poly du chapitre 6 (La Tournée).
+"""Noël Momo - génération des modèles 3D low-poly du chapitre 7 (La Tournée).
 
 À exécuter dans Blender (testé avec 5.3) : Scripting > Ouvrir > Exécuter,
 ou en ligne de commande : blender --background --python build_models.py -- <dossier_sortie>
@@ -300,6 +300,75 @@ def lampadaire():
     return m
 
 
+def montagne(name, pics, seed, rayon=100.0, anneaux=11, segs=30, sapins=16, refuge=None):
+    """Montagne low-poly : relief en anneaux (rayon 100), somme de pics (x, y, hauteur, largeur), arêtes rocheuses,
+    neige sur les pentes douces et les hauteurs, sapins au pied. refuge = (angle, distance) : petit chalet éclairé."""
+    import random
+    from mathutils import noise
+    m = Model(name); rnd = random.Random(seed); off = Vector((seed * 7.3, seed * 3.1, 0.0))
+
+    def relief(x, y):
+        d = math.hypot(x, y) / rayon
+        h = 0.0
+        for px, py, ph, pw in pics:
+            r = math.hypot(x - px, y - py) / pw
+            crete = 1 + 0.28 * math.sin(math.atan2(y - py, x - px) * 5 + seed + r * 2.2)     # arêtes et couloirs
+            h = max(h, ph * max(0.0, 1 - r / crete) ** 1.25)
+        n = noise.noise(Vector((x, y, 0)) * 0.045 + off) * 9 + noise.noise(Vector((x, y, 0)) * 0.11 + off) * 4
+        bord = max(0.0, min(1.0, (1 - d) / 0.35))
+        return max(0.0, (h + n * (0.35 + h / 90) + 5) * bord)
+
+    grid = []
+    for i in range(anneaux + 1):
+        r = rayon * (i / anneaux) ** 0.9
+        if i == 0:
+            grid.append([m.bm.verts.new((0, 0, relief(0, 0)))]); continue
+        ring = []
+        for k in range(segs):
+            a = (k + (0.5 if i % 2 else 0) + rnd.uniform(-0.18, 0.18)) / segs * math.tau
+            rr = r * (1 + (rnd.uniform(-0.03, 0.03) if i < anneaux else 0))
+            x, y = math.cos(a) * rr, math.sin(a) * rr
+            ring.append(m.bm.verts.new((x, y, relief(x, y) if i < anneaux else -8.0)))
+        grid.append(ring)
+    faces = [m.bm.faces.new((grid[0][0], grid[1][k], grid[1][(k + 1) % segs])) for k in range(segs)]
+    for i in range(1, anneaux):
+        a, b = grid[i], grid[i + 1]; dec = 1 if i % 2 else 0
+        for k in range(segs):
+            k1 = (k + 1) % segs
+            if dec: tris = ((a[k], b[k], b[k1]), (a[k], b[k1], a[k1]))
+            else: tris = ((a[k], b[k], a[k1]), (a[k1], b[k], b[k1]))
+            faces += [m.bm.faces.new(t) for t in tris]
+    haut = max(p[2] for p in pics)
+    roche = [(0.40, 0.42, 0.50), (0.34, 0.36, 0.45), (0.47, 0.48, 0.55)]
+    neige = [(0.90, 0.94, 1.00), (0.84, 0.89, 0.98)]
+    for f in faces:
+        f.normal_update(); z = f.calc_center_median().z; up = abs(f.normal.z)
+        limite = haut * (0.50 + 0.16 * noise.noise(f.calc_center_median() * 0.06 + off))      # limite irrégulière des neiges
+        enneige = up > 0.70 or (z > limite and up > 0.20) or z < haut * 0.12
+        rgb = neige[0 if up > 0.7 else 1] if enneige else roche[rnd.randrange(3)]
+        f[m.col_layer] = m._cid(rgb); f[m.glow_layer] = 0
+    n = 0; essais = 0
+    while n < sapins and essais < 900:
+        essais += 1; a = rnd.uniform(0, math.tau); d = rnd.uniform(0.55, 0.86) * rayon; x, y = math.cos(a) * d, math.sin(a) * d; z = relief(x, y)
+        if z > haut * 0.26: continue
+        t = rnd.uniform(6.0, 10.0); n += 1
+        m.cyl((x, y, z + t * 0.45), t * 0.30, 0.05, t, P['sapin'] if n % 2 else P['sapin_c'], seg=5)
+        m.cyl((x, y, z + t * 0.80), t * 0.15, 0.03, t * 0.34, P['neige'], seg=5)
+    if refuge:
+        a, d = refuge; x, y = math.cos(a) * d, math.sin(a) * d; z = relief(x, y); q = [('Z', math.degrees(a) - 90)]
+        def pose(dx, dy, dz):
+            c, s = math.cos(a - math.pi / 2), math.sin(a - math.pi / 2); return (x + dx * c - dy * s, y + dx * s + dy * c, z + dz)
+        m.box(pose(0, 0, 0.5), (9, 7, 7), P['bois'], rot=q); m.prism(pose(0, 0, 4), 11, 9, 4.5, P['neige'], rot=q)
+        for sx in (-2.2, 2.2): m.box(pose(sx, 3.55, 1.6), (2.0, 0.2, 2.0), P['fenetre'], glow=True, rot=q)
+    return m
+
+
+MONTAGNES = lambda: [
+    montagne('montagne-a', [(0, 0, 118, 88), (-38, 22, 62, 52)], 3),                                    # grand pic
+    montagne('montagne-b', [(-30, -6, 92, 66), (32, 10, 104, 64), (0, 34, 50, 55)], 8, refuge=(-1.45, 62)),   # deux sommets et un refuge
+    montagne('montagne-c', [(-48, 0, 52, 50), (-8, 8, 74, 60), (40, -6, 58, 56)], 14, sapins=26)]         # longue crête
+
+
 def build_all():
     # Travaille dans une scène dédiée « NoelMomo » : le reste du fichier ouvert n'est pas touché.
     global SCENE
@@ -310,14 +379,15 @@ def build_all():
             for mt in list(me.materials):
                 if mt and mt.users <= 1: bpy.data.materials.remove(mt)
             bpy.data.meshes.remove(me)
-    models = [traineau(), renne(), renne('rodolphe', P['rouge']), pere_noel(),
+    # NM_SEULEMENT = 'montagnes' (variable globale) : ne régénère que les montagnes
+    models = MONTAGNES() if globals().get('NM_SEULEMENT') == 'montagnes' else [traineau(), renne(), renne('rodolphe', P['rouge']), pere_noel(),
               maison('maison-a', 7, 6, 4.0, P['brique'], P['tuile'], 1.6),
               maison('maison-b', 5.5, 6, 6.6, P['bleu'], P['ardoise'], -1.2, P['rouge'], etages=2),
               maison('maison-c', 8, 7, 3.6, P['bois'], P['brun_f'], -2.0, P['vert']),
-              immeuble(), eglise(), sapin(), sapin('sapin-geant', 2.6, True), cadeau(), lampadaire()]
+              immeuble(), eglise(), sapin(), sapin('sapin-geant', 2.6, True), cadeau(), lampadaire()] + MONTAGNES()
     report = {}; x = 0
     for m in models:
-        ob, ntri = m.export(); ob.location.x = x; x += 14; report[m.name] = ntri
+        ob, ntri = m.export(); ob.location.x = x; x += 240 if m.name.startswith('montagne') else 14; report[m.name] = ntri
     return report
 
 

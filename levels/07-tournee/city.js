@@ -214,6 +214,22 @@ function genCity(M){
   return city;
 }
 
+/* ---------- montagnes : couronne à mi-distance, hors de la zone de jeu (décor, aucune collision) ---------- */
+const MONTS={cx:325,cz:-300,rx:1400,rz:1050,n:14,marge:60};
+function genMountains(M){
+  const rng=mulberry32(77),kinds=['montagne-a','montagne-c','montagne-b','montagne-c'],out=[];
+  for(let k=0;k<MONTS.n;k++){
+    const m=kinds[k%4];if(!M[m]||M[m].placeholder){continue;}
+    const a=(k+(rng()-0.5)*0.55)/MONTS.n*Math.PI*2,s=2.5+rng()*1.0,sy=s*(0.95+rng()*0.4),ext=1+rng()*0.16;
+    let x=MONTS.cx+Math.cos(a)*MONTS.rx*ext,z=MONTS.cz+Math.sin(a)*MONTS.rz*ext;
+    // jamais sur la zone de jeu : on repousse si le pied de la montagne en est trop proche
+    const need=100*s+MONTS.marge;
+    for(let i=0;i<40&&rectDist(PLAY_RECT,x,z)<need;i++){x+=(x-MONTS.cx)*0.03;z+=(z-MONTS.cz)*0.03;}
+    out.push({m,x,z,s,M:trsMat(Q.axis([0,1,0],rng()*6.283),[x,-4*s,z],[s,sy,s])});
+  }
+  return out;
+}
+
 /* ---------- collisions ---------- */
 function buildWorld(city){
   const CS=64,grid=new Map();

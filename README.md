@@ -44,9 +44,11 @@ tests/smoke.js            test de fumée Playwright (hub + chapitres)
 
 ## Modèles 3D
 
-`tools/blender/build_models.py` construit les 13 modèles low-poly (traîneau, renne, Rodolphe, Père Noël, 3 maisons, immeuble, église, sapins, cadeau, lampadaire) et les exporte dans `assets/models/`. Il s'exécute dans Blender 5.x (Scripting, puis Exécuter) ou avec `blender --background --python tools/blender/build_models.py -- <dossier_sortie>`.
+`tools/blender/build_models.py` construit les 16 modèles low-poly (traîneau, renne, Rodolphe, Père Noël, 3 maisons, immeuble, église, sapins, cadeau, lampadaire, 3 montagnes) et les exporte dans `assets/models/`. Il s'exécute dans Blender 5.x (Scripting, puis Exécuter) ou avec `blender --background --python tools/blender/build_models.py -- <dossier_sortie>`.
 
 ![Modèles](docs/images/modeles-blender.png)
+
+![Montagnes](docs/images/montagnes-blender.png)
 
 ## Personnaliser
 

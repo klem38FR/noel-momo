@@ -20,7 +20,7 @@
     return cache[name];
   }
   window.NM_MODELS = {
-    NAMES: ['traineau', 'renne', 'rodolphe', 'pere-noel', 'maison-a', 'maison-b', 'maison-c', 'immeuble', 'eglise', 'sapin', 'sapin-geant', 'cadeau', 'lampadaire'],
+    NAMES: ['traineau', 'renne', 'rodolphe', 'pere-noel', 'maison-a', 'maison-b', 'maison-c', 'immeuble', 'eglise', 'sapin', 'sapin-geant', 'cadeau', 'lampadaire', 'montagne-a', 'montagne-b', 'montagne-c'],
     load(names) { names = names || this.NAMES; return Promise.all(names.map(one)).then(list => { const o = {}; list.forEach(m => o[m.name] = m); return o; }); },
     decode,
   };

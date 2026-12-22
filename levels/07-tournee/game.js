@@ -32,6 +32,7 @@ const C={
   STALL:15,LIFT0:8,THRUST:12,VMAX:42,GRAV:6.5,SINK:14,PITCH:1.0,ROLL:2.1,YAW:0.5,TURNK:14,ALT_MAX:420,THR0:0.3,
   G:14,K:0.12,COOL:0.35,COOL_HOLD:0.5,AMMO:12,CHAIN_T:12,SCALE:1.4,INV:2.5,STUN:0.8,
   SPHERES:[[0,3.0],[9,3.0],[18,2.5]],  // décalage vers l'avant (m) et rayon
+  LOCK_T:1,LOCK_DIST:230,LOCK_KEEP:330,  // verrouillage : durée dans le viseur (s), portée pour verrouiller / garder la cible (m)
   NIGHT_TOTAL:DISTRICTS.reduce((a,d)=>a+d.time,0),STAR2:7000,STAR3:16000,
 };
 C.DRAG=C.THRUST/(C.VMAX*C.VMAX);
@@ -49,8 +50,8 @@ const DIFFS={
 let NS=NM.settings();addEventListener('nm:settings',()=>{NS=NM.settings();});
 const diff=()=>DIFFS[NS.difficulte]||DIFFS.normal;
 /* options propres au chapitre (écran titre) : en plus des paramètres communs */
-const settings=Object.assign({invert:false,aide:'complete'},((NM.load().settings||{}).tournee)||{});
-function saveSettings(){NM.save({settings:Object.assign({},NM.load().settings,{tournee:{invert:settings.invert,aide:settings.aide}})});}
+const settings=Object.assign({invert:false,aide:'complete',vue:3},((NM.load().settings||{}).tournee)||{});
+function saveSettings(){NM.save({settings:Object.assign({},NM.load().settings,{tournee:{invert:settings.invert,aide:settings.aide,vue:settings.vue}})});}
 /* aide à la visée : NM.settings().aideVisee (désactivable) + niveau choisi à l'écran titre */
 const aide=()=>NS.aideVisee?(AIDE[settings.aide]||AIDE.complete):AIDE.expert;
 const capOf=()=>aide().cap*diff().tol;
@@ -185,7 +186,12 @@ function onPadButton(b){
   else if(game.state==='credits'){if(b===0||b===9||b===1)endCredits();}
   else if(game.state==='title'){if(b===9&&UI.canStart()&&!settingsOpen())UI.start();}
 }
-function cycleCamera(){game.cam=(game.cam+1)%3;}
+/* Vues : 3 = plongeante (par défaut : traîneau et toits vus d'en haut, pour viser), 0 = poursuite, 1 = large, 2 = cockpit */
+const VUES=[3,0,1,2],VUE_NOM={3:'Vue plongeante',0:'Vue poursuite',1:'Vue large',2:'Vue cockpit'};
+function cycleCamera(){
+  game.cam=VUES[(VUES.indexOf(game.cam)+1)%VUES.length];settings.vue=game.cam;saveSettings();
+  game.msgs=game.msgs.filter(m=>!m.vue);addMsg(VUE_NOM[game.cam],'',1,'#9fd8ff');game.msgs[game.msgs.length-1].vue=true;
+}
 function toggleAide(){NM.setSetting('aideVisee',!NM.settings().aideVisee);addMsg('Aide à la visée : '+(NM.settings().aideVisee?aide().label:'désactivée'),'',1.4,'#9fd8ff');}
 function setPause(p){
   if(p&&game.state==='playing'){game.state='paused';UI.showPause(true);if(document.pointerLockElement)document.exitPointerLock();}
@@ -200,23 +206,6 @@ function spark(p,n,cols,sp=12,life=1,g=6,s=0.22){
   }
 }
 const sfx=()=>audioOn?NM.sfx:null;
-
-/* ===== Cheminées ===== */
-function initChimGrid(){
-  chimGrid=new Map();
-  for(const c of city.chimneys){const k=Math.floor(c.x/64)*100003+Math.floor(c.z/64);let l=chimGrid.get(k);if(!l){l=[];chimGrid.set(k,l);}l.push(c);}
-}
-function chimsNear(x,z){const out=[],i0=Math.floor(x/64),j0=Math.floor(z/64);
-  for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const l=chimGrid.get(i*100003+j);if(l)for(const c of l)out.push(c);}return out;}
-function blinkPhase(c){return (game.tPlay+c.ph)%6;}
-function chActive(c){
-  if(!c.marked||c.done)return false;
-  if(c.kind==='momo')return game.momoActive&&!game.momoDone;
-  if(c.district!==game.d)return false;
-  if(c.kind==='blink')return blinkPhase(c)<4;
-  return true;
-}
-function activeChims(){return city.chimneys.filter(chActive);}
 
 /* ===== Cheminées ===== */
 function initChimGrid(){
@@ -377,12 +366,57 @@ function momoNear(){
   const c=city.chimneys[city.landmarks.momo.chim];return Math.hypot(c.x-sleigh.pos[0],c.z-sleigh.pos[2])<140;
 }
 const giftKey=()=>input.device==='manette'?'A':input.device==='souris'?'clic gauche':'Espace';
+/* ===== Verrouillage : une cheminée gardée 1 s dans le viseur devient la cible ; le cadeau suivant y va tout seul ===== */
+const lock={cand:null,t:0,target:null,lost:0,ring:null};
+function resetLock(){lock.cand=lock.target=null;lock.t=lock.lost=0;lock.ring=null;}
+/* cible encore valable, même pendant l'extinction d'une cheminée clignotante */
+function lockable(c){return c&&c.marked&&!c.done&&!c.incoming&&(c.kind==='momo'?game.momoActive&&!game.momoDone:c.district===game.d);}
+/* viseur à l'écran : point de chute prévu en vue plongeante ; sinon un cercle sous le centre, là où passent les toits */
+function aimRing(){
+  const m=Math.min(W,H);
+  if(game.cam!==3)return {x:W/2,y:H*[0.70,0.66,0.66][game.cam],r:m*0.17};
+  const p=(game.pred||predictDrop()).impact,s=project(p);
+  return {x:clamp((s.x*0.5+0.5)*W,m*0.2,W-m*0.2),y:clamp((0.5-s.y*0.5)*H,m*0.2,H-m*0.28),r:m*0.17};
+}
+function updateLock(dt){
+  if(!NS.aideVisee){resetLock();return;}
+  const P=sleigh,f=fwdOf(P.q),R=lock.ring=aimRing();
+  if(lock.target){
+    const c=lock.target,dx=c.x-P.pos[0],dz=c.z-P.pos[2],d=Math.hypot(dx,dz),back=dx*f[0]+dz*f[2]<-45;
+    if(!lockable(c)||d>C.LOCK_KEEP)lock.target=null;
+    else{lock.lost=back?lock.lost+dt:0;if(lock.lost>1)lock.target=null;}
+    if(!lock.target){lock.cand=null;lock.t=0;lock.lost=0;}
+    else return;
+  }
+  let best=null,bs=1e9;
+  for(const c of city.chimneys){
+    if(!lockable(c)||Math.hypot(c.x-P.pos[0],c.z-P.pos[2])>C.LOCK_DIST||P.pos[1]<c.y+4)continue;
+    const s=project([c.x,c.y,c.z]);if(s.w<=0)continue;
+    let q=Math.hypot((s.x*0.5+0.5)*W-R.x,(0.5-s.y*0.5)*H-R.y)/R.r;
+    if(c===lock.cand)q*=0.8;               // on garde la même candidate tant qu'elle reste dans le viseur
+    if(q<=1&&q<bs){bs=q;best=c;}
+  }
+  if(best&&best===lock.cand){
+    lock.t+=dt;
+    if(lock.t>=C.LOCK_T){lock.target=best;lock.lost=0;rumble(0.3,90);const s=sfx();if(s){s.tone(1320,0.08,0.09,'square');s.tone(1760,0.12,0.09,'square',0.09);}}
+  }else{lock.cand=best;lock.t=0;}
+}
+/* cadeau guidé : arc de cercle du traîneau jusqu'à la cheminée verrouillée */
+function guideGift(g){
+  const c=g.target,k=Math.min(1,g.age/g.T),e=k*(0.55+0.45*k);
+  g.p=[lerp(g.from[0],c.x,e),lerp(g.from[1],c.y,k*k)+Math.sin(k*Math.PI)*g.arc,lerp(g.from[2],c.z,e)];
+  if(k<1)return;
+  c.incoming=false;g.fade=0;
+  if(!c.done)deliver(g,c,c.r*capOf()*0.45,c.r*capOf());
+}
 function throwGift(){
-  const special=momoNear();
+  const target=lockable(lock.target)?lock.target:null,special=target?target.kind==='momo':momoNear();
   if(!special&&game.ammo<=0){if(game.msgs&&game.msgs.some(m=>m.txt==='Plus de cadeaux !'))return false;addMsg('Plus de cadeaux !','Cherche un nuage doré ou le grand sapin',1.6,'#ffb0a0');const s=sfx();if(s)s.click();return false;}
   const sp=giftSpawn();
   const cols=[[1.0,0.35,0.35],[0.35,0.9,0.5],[0.4,0.6,1.0],[1.0,0.85,0.35],[0.9,0.5,1.0]];
   gifts.push({p:sp.p,v:sp.v,prev:[...sp.p],state:'fall',age:0,tint:special?[1.7,1.2,0.35]:cols[game.throws%cols.length],spin:Math.random()*6,special,bounces:0,fade:3});
+  if(target){const g=gifts[gifts.length-1],d=Math.hypot(target.x-sp.p[0],target.z-sp.p[2]);
+    Object.assign(g,{state:'guide',target,from:[...sp.p],T:clamp(d/65,1.1,3.6),arc:4+d*0.05});target.incoming=true;resetLock();}
   game.throws++;
   if(!special)game.ammo--;
   const s=sfx();if(s){s.noise(0.12,1400,0.12);s.tone(520,0.1,0.1,'triangle',0,0.5);}
@@ -420,6 +454,7 @@ function stepGift(g,h){
   g.age+=h;g.spin+=h*4;
   if(g.state==='rest'){g.fade-=h;return;}
   g.prev=[...g.p];
+  if(g.state==='guide'){guideGift(g);return;}
   if(g.state==='fall'&&aide().magnet&&!g.special){
     for(const c of chimsNear(g.p[0],g.p[2])){if(!chActive(c))continue;const hy=g.p[1]-c.y,dx=c.x-g.p[0],dz=c.z-g.p[2],d=Math.hypot(dx,dz);
       if(hy>0&&hy<18&&d<3&&d>0.01){g.v[0]+=dx/d*6*h;g.v[2]+=dz/d*6*h;}}
@@ -460,7 +495,7 @@ function deliver(g,c,d,rEff){
   const S=game.stats[game.d];
   c.done=true;c.flash=0.4;c.star=3;c.deliveredAt=game.tPlay;
   game.noDeliv=0;
-  if(c.kind==='momo'){game.momoDone=true;addMsg('Cadeau doré livré !','+1000',2.5,'#ffe08a');if(d<=0.8)secret('parfait');}
+  if(c.kind==='momo'){game.momoDone=true;addMsg('Cadeau doré livré !','+1000',2.5,'#ffe08a');if(d<=0.8&&!g.target)secret('parfait');}
   else{game.deliv++;if(S){S.deliv++;S.ratio+=ratio;S.n++;if(c.kind==='or')S.or++;}addMsg(prec[0]+' +'+pts,game.chain>1?'COMBO ×'+mult.toFixed(1):(K.mult>1?'×'+K.mult:''),1.8,ratio<0.3?'#ffe08a':'#f4c95d');}
   const b=city.buildings[c.bi];
   for(const ck of city.chunks)if(ck.bld.includes(b)){rebuildGlow(city,ck);break;}
@@ -521,6 +556,7 @@ const nightProgress=()=>Math.min(1,(game.elapsedDone+game.tDist)/C.NIGHT_TOTAL);
 
 /* ===== Quartiers ===== */
 function resetDistrictTargets(d){for(const c of city.chimneys)if(c.district===d&&c.marked&&c.kind!=='momo'){c.done=false;c.flash=0;c.star=0;}
+  for(const c of city.chimneys)c.incoming=false;resetLock();
   for(const ck of city.chunks)rebuildGlow(city,ck);}
 function startDistrict(d,retry){
   const D=DISTRICTS[d];
@@ -543,7 +579,7 @@ function startDistrict(d,retry){
   UI.showCard(true,d);UI.hideToast();
   const sf=sfx();if(sf)sf.bell(1046);
 }
-function beginPlay(){game.state='playing';game.cam=0;UI.showCard(false);requestLock();}
+function beginPlay(){game.state='playing';game.cam=VUES.includes(settings.vue)?settings.vue:3;UI.showCard(false);requestLock();}
 function checkQuota(){
   if(game.endPending>0||game.state!=='playing')return;
   if(game.deliv>=game.quota){
@@ -678,6 +714,7 @@ function playStep(dt,thr){
   stepSleigh(dt,tdelta,ctl,false);
   collideSleigh();
   secretsStep(dt);
+  updateLock(dt);
   // lancer
   game.cool-=dt;
   if(input.fireEdge){input.fireBuf=0.15;input.fireEdge=false;}
@@ -697,7 +734,7 @@ function playStep(dt,thr){
   // petits conseils discrets au tout début (le level design fait le reste)
   if(game.d===0){
     const act=activeChims();let md=1e9;for(const c of act)md=Math.min(md,Math.hypot(c.x-P.pos[0],c.z-P.pos[2]));
-    if(!game.tipsDone.t2&&md<130){game.tipsDone.t2=true;setTip('Lance un cadeau au-dessus du faisceau : '+giftKey()+'.',5);}
+    if(!game.tipsDone.t2&&md<130){game.tipsDone.t2=true;setTip(NS.aideVisee?'Garde une cheminée éclairée 1 seconde dans le viseur pour la verrouiller, puis lance : '+giftKey()+'.':'Lance un cadeau au-dessus du faisceau : '+giftKey()+'.',6);}
   }
   if(P.speed<C.STALL+2&&P.pos[1]>0){game.slowT+=dt;if(game.slowT>3&&!game.tipsDone.gaz){game.tipsDone.gaz=true;setTip('Trop lent ! Augmente les gaz ('+(input.device==='manette'?'RT':'R')+') ou pique le nez.',5);}}else game.slowT=0;
   if(game.tipT>0){game.tipT-=dt;if(game.tipT<=0)game.tip=null;}
@@ -736,7 +773,16 @@ function updateCamera(dt){
     eye=add(P.pos,[Math.sin(cam.orbit)*48,18+Math.sin(cam.orbit*0.5)*6,Math.cos(cam.orbit)*48]);f=norm(sub(P.pos,eye));fov=1.0;
   }else{
     const cmode=game.state==='intro'?1:game.cam;
-    if(cmode===2&&P.visible){
+    if(cmode===3){
+      // vue plongeante : cap seul (ni roulis ni tangage), au-dessus du traîneau, le point de chute au centre
+      const h=P.heading;let dh=h-(cam.hdg===undefined?h:cam.hdg);dh=Math.atan2(Math.sin(dh),Math.cos(dh));
+      cam.hdg=(cam.hdg===undefined?h:cam.hdg)+dh*(1-Math.exp(-dt*5));
+      const fl=[Math.sin(cam.hdg),0,-Math.cos(cam.hdg)];
+      cam.off=lerp3(cam.off,[-fl[0]*17,62,-fl[2]*17],1-Math.exp(-dt*6));cam.up=fl;
+      eye=add(P.pos,cam.off);const ang=0.87;                       // 50° sous l'horizon
+      f=norm(lerp3(cam.f,[fl[0]*Math.cos(ang),-Math.sin(ang),fl[2]*Math.cos(ang)],1-Math.exp(-dt*9)));upHint=fl;
+      fov=1.24;
+    }else if(cmode===2&&P.visible){
       // cockpit : œil de la conductrice, le convoi devant
       eye=add(P.pos,Q.rot(P.q,[0,1.3,0.3]));f=fwd;upHint=up;fov=1.3;
       cam.off=Q.rot(P.q,[0,6,24]);cam.up=up;
@@ -852,6 +898,12 @@ function render(){
     draw(c.bodyMesh,IDENT);
     if(c.glowMesh)draw(c.glowMesh,IDENT,[1,1,1],1);
   }
+  // montagnes à mi-distance (modèles Blender)
+  for(const m of city.mounts){
+    const dx=m.x-cam.pos[0],dz=m.z-cam.pos[2],d=Math.hypot(dx,dz);
+    if((dx*f[0]+dz*f[2])/d<-0.35&&f[1]>-0.7)continue;
+    const md=MODELS[m.m];draw(md.mesh,m.M,[1.55,1.5,1.45]);if(md.glowMesh)draw(md.glowMesh,m.M,[1,1,1],1);
+  }
   // arche de Noël (secret) : visible de loin, sans indication
   if(city.arch&&Math.hypot(cam.pos[0]-ARCH.x,cam.pos[2]-ARCH.z)<2200){draw(city.arch.mesh,IDENT);draw(city.arch.glow,IDENT,[1,1,1],1);}
   // convoi
@@ -890,7 +942,8 @@ function render(){
         let col=KIND[c.kind].col;
         if(c.kind==='momo'){const alt=Math.floor(time*2)%2===0;col=alt?[0.9,0.15,0.2]:[0.2,0.8,0.4];}
         let vis=1;if(c.kind==='blink'){const ph=blinkPhase(c);if(ph>3.5&&Math.floor(time*10)%2===0)vis=0.2;}
-        B_beam.b.tube(c.x,c.y,c.z,0.9,70,mulS(col,vis),8);
+        if(c===lock.target){col=[0.3,1,0.45];vis=1;}
+        B_beam.b.tube(c.x,c.y,c.z,0.9,game.cam===3&&game.state==='playing'?26:70,mulS(col,vis),8);
         B_ring.b.ring(c.x,c.y+0.15,c.z,c.r*capOf()+0.4,0.28,col,16,4,time*1.5);
         if(c.kind==='or'&&Math.random()<0.4)particles.push({p:[c.x+(Math.random()-0.5)*2,c.y+Math.random()*3,c.z+(Math.random()-0.5)*2],v:[0,1.5,0],life:1,max:1,s:0.25,c:[1,0.95,0.6],g:0,kind:'spark'});
       }

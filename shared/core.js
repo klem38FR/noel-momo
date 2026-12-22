@@ -16,6 +16,7 @@
   /* Paramètres personnalisables (communs à tous les chapitres). */
   const SETTINGS_DEFAULTS = {
     volGeneral: 0.8, volMusique: 0.7, volEffets: 1,      // 0..1
+    styleMusique: 'auto',                                 // 'auto' (un style par chapitre) ou un style de NM_MUSIC.styles()
     sensibilite: 1, inverserY: false,                     // souris / stick de visée (0.3..2.5)
     vibration: true, difficulte: 'normal',                // 'facile' | 'normal' | 'difficile'
     aideVisee: true,                                      // aides de visée (tennis, tournée, bataille)
@@ -194,6 +195,7 @@
     const FMT = { volGeneral: pct, volMusique: pct, volEffets: pct, sensibilite: v => (+v).toFixed(1) + '×' };
     const o = NM.modal('<h2>Paramètres</h2><div class="nm-settings">' +
       '<h3>Son</h3>' + range('volGeneral', 'Volume général', 0, 1, 0.05, pct) + range('volMusique', 'Musique', 0, 1, 0.05, pct) + range('volEffets', 'Effets sonores', 0, 1, 0.05, pct) +
+      (window.NM_MUSIC ? choice('styleMusique', 'Style de Jingle Bells', [['auto', 'Auto (selon le chapitre)']].concat(NM_MUSIC.styles())) : '') +
       check('_muted', 'Couper tout le son (touche M)') +
       '<h3>Contrôles</h3>' + range('sensibilite', 'Sensibilité de la visée', 0.3, 2.5, 0.1, FMT.sensibilite) + check('inverserY', 'Inverser l\'axe vertical') +
       check('vibration', 'Vibrations de la manette') + check('aideVisee', 'Aide à la visée') +

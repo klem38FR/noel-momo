@@ -18,6 +18,9 @@ const CH = ['01-tennis', '02-atelier', '03-emballage', '04-quiz', '05-rennes', '
     await p.goto(BASE + url); await p.waitForTimeout(2500); return { p, errs };
   };
   { const { p, errs } = await open('/index.html'); console.log((errs.length ? 'ÉCHEC' : 'ok   ') + ' hub', errs.join(' | ')); fail += errs.length ? 1 : 0; await p.close(); }
+  { const { p, errs } = await open('/levels/02-atelier/index.html?debug=1&level=backoffice');   // niveau caché : entrée, musique, retour
+    const r = await p.evaluate(() => { const a = __atelier.level.bonus && NM_MUSIC.style() === 'prout'; __atelier.leaveOffice(); return a && !__atelier.level.bonus && __atelier.state.level === 2 && NM_MUSIC.style() !== 'prout'; });
+    const ok = r && !errs.length; console.log((ok ? 'ok   ' : 'ÉCHEC') + ' 02-atelier back-office', errs.join(' | ')); if (!ok) fail++; await p.close(); }
   for (const id of CH) {
     const { p, errs } = await open('/levels/' + id + '/index.html?debug=1');
     const btn = await p.$('#nm-debug-finish');

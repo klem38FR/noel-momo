@@ -7,7 +7,7 @@ La veille de Noël, le Père Fouettard défie le Père Noël au tennis. Ensuite,
 | # | Chapitre | Gameplay |
 |---|---|---|
 | 1 | Le Défi du Père Fouettard | Tennis, un set au premier à 2 jeux (inspiré de *Balle de Break*) |
-| 2 | L'Atelier sens dessus dessous | Plateformer 2D, 4 niveaux, 24 cadeaux |
+| 2 | L'Atelier sens dessus dessous | Plateformer 2D, 4 niveaux, 24 cadeaux, 1 niveau caché |
 | 3 | Le Grand Emballage | Picross, 7 grilles + 1 bonus, toutes à solution unique |
 | 4 | Le Coffre du Lutin Archiviste | Quiz de jeux vidéo à 4 paliers, de Minecraft aux classiques rétro, avec réponses sourcées |
 | 5 | La Traque des Rennes | Exploration en vue de dessus, 9 rennes à capturer, chacun à sa manière |
@@ -25,7 +25,7 @@ Contrôles : tout le jeu se joue au **clavier + souris** (AZERTY ou QWERTY) ou e
 
 **Paramètres** (hub et pause de chaque chapitre) : volumes général, musique et effets ; sensibilité et inversion de la visée ; vibrations ; aide à la visée ; difficulté (facile, normale, difficile) ; taille du texte, animations réduites, contraste.
 
-**Objectifs secrets** : chaque chapitre cache 4 ou 5 objectifs (tout ramasser, ne rien rater, un passage caché, un exploit…). L'histoire se termine sans eux. L'écran « Objectifs secrets » du hub affiche un indice pour chacun et le pourcentage de complétion.
+**Objectifs secrets** : chaque chapitre cache 4 à 6 objectifs (tout ramasser, ne rien rater, un passage caché, un exploit…). L'histoire se termine sans eux. L'écran « Objectifs secrets » du hub affiche un indice pour chacun et le pourcentage de complétion.
 
 ## Organisation du dépôt
 
@@ -52,8 +52,18 @@ tests/smoke.js            test de fumée Playwright (hub + chapitres)
 
 - Les textes qui s'adressent à Momo se trouvent dans `hub/scenes.js` (bloc `MOMO`) et dans `levels/07-tournee/game.js` (constante `TEXTS`).
 - Les questions du quiz se trouvent dans `levels/04-quiz/questions.json`, au même format que `docs/level-design/04-quiz-questions.json`. La vérification de chaque réponse est consignée dans `docs/level-design/04-quiz-verification.md`.
-- Le mode test : ajouter `?debug=1` à l'URL d'un chapitre affiche un bouton « Terminer le niveau ».
+- La liste des enfants sages (chapitre 4) se trouve en tête du script de `levels/04-quiz/index.html` : `NAMES` (tous les noms), `NB_SAGES` (nombre tiré au sort) et `PAS_TOI` (remarques pour le nom rayé).
+- Les notes de service, affiches et répliques du back-office (chapitre 2) se trouvent dans `levels/02-atelier/backoffice.js`.
+- Le mode test : ajouter `?debug=1` à l'URL d'un chapitre affiche un bouton « Terminer le niveau ». `levels/02-atelier/index.html?debug=1&level=backoffice` ouvre directement le niveau caché.
 
 ## Musique
 
-Le hub et les chapitres 1 à 5 jouent un arrangement original et synthétisé de *Jingle Bells* (James Lord Pierpont, 1857, domaine public), avec clochettes, grelots de traîneau et basse : voir `shared/music.js`. Les paroles françaises de « Vive le vent » sont protégées par le droit d'auteur : elles ne sont pas utilisées, la musique est instrumentale. Le chapitre 6 garde sa propre musique originale. La musique peut être désactivée dans Options (hub), et la touche M coupe tout le son.
+Le hub et les chapitres 1 à 6 jouent *Jingle Bells* (James Lord Pierpont, 1857, domaine public) dans des arrangements originaux entièrement synthétisés : voir `shared/music.js`. Les paroles françaises de « Vive le vent » sont protégées par le droit d'auteur : elles ne sont pas utilisées, la musique est instrumentale.
+
+Le réglage **Style de Jingle Bells** (Paramètres) propose *Auto*, *Cloches*, *8-bits*, *Rock énergique*, *Jazz*, *Boîte à musique* et *Disco*. En *Auto*, chaque chapitre a son style :
+
+| Hub | 1 Tennis | 2 Atelier | 3 Emballage | 4 Quiz | 5 Rennes | 6 Bataille |
+|---|---|---|---|---|---|---|
+| Cloches | Disco | 8-bits | Boîte à musique | Jazz | Cloches | Rock |
+
+Cette répartition se change dans la table `PAR_CHAPITRE` de `shared/music.js`. Le back-office du chapitre 2 impose sa propre version. Le chapitre 7 garde sa propre musique. Le volume de la musique se règle dans les Paramètres, et la touche M coupe tout le son.

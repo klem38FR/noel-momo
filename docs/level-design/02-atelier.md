@@ -496,3 +496,16 @@ Chaque critère est vérifiable à la main ou par script (avec `?debug=1` et `wi
 24. **AC-24** Redimensionner la fenêtre (de 640×360 à 2560×1440, et en portrait) : le canvas s'adapte, la hauteur visible reste 15 tuiles, le HUD reste lisible et rien n'est coupé.
 25. **AC-25** Performance : 60 i/s stables sur un portable moyen (aucune allocation par image dans la boucle principale).
 26. **AC-26** Parcours complet de bout en bout par un joueur moyen : 8 à 10 minutes ; un test automatisé (téléportations `__atelier`) doit finir les 4 niveaux et produire une entrée `done['02-atelier']` valide en moins de 2 minutes.
+
+
+## Niveau caché : le Back-office (« Services administratifs »)
+
+- **Accès** : dans la Chaîne de montage (niveau 2), une porte de service terne sous la mezzanine (colonne 76). Bas (↓, S, stick ou ▼) devant la porte pour entrer.
+- **Intention** : rupture volontaire avec la magie de Noël. Néons, moquette, affiches, lutins salariés ; ni neige, ni guirlande.
+- **Salles** : entrée du personnel, salle de pause, ressources humaines, comptabilité, open space, bureau de M. Noël.
+- **Mécaniques** : mêmes règles que l'atelier, rhabillées. Sol mouillé (glace), destructeurs de documents (houx), faux plancher (biscuits), chaise à vérin (ressort), cadre pressé (soldat), comptable (lutin lanceur), photocopieuse (casse-noix), borne à badge (point de contrôle).
+- **Collecte** : 18 tickets resto, sans effet sur le score.
+- **Musique** : *Jingle Bells* joué en bruits de pets (`NM_MUSIC.force('prout')`).
+- **Retour** : le niveau 2 est figé à l'entrée puis repris à la porte, cadeaux et chrono conservés, cœurs rechargés. Rien de ce qui se passe au back-office ne compte dans le chrono ni dans les objectifs « Intouchable » et « Gourmande ».
+- **Objectif secret** : `backoffice` (« Accès personnel »), validé à la sortie.
+- **Fichiers** : carte dans `levels.js` (`ATELIER_BACKOFFICE`), textes et décor dans `backoffice.js`.

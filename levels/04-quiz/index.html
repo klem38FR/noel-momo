@@ -99,8 +99,12 @@ button{font-family:var(--f-texte)}
 #scroll{width:min(560px,100%);max-height:92vh;overflow:hidden;background:linear-gradient(90deg,#e4cf9c,#f6e7bd 12%,#f6e7bd 88%,#e4cf9c);color:#4a2f14;border:3px solid #8a5a3b;border-radius:10px;padding:18px 22px;text-align:center;box-shadow:0 20px 60px #000c;animation:unroll 3s ease-out both;transform-origin:top center}
 @keyframes unroll{from{max-height:40px;padding-top:0;padding-bottom:0}to{max-height:92vh}}
 #scroll h2{font-family:var(--f-titre);font-size:clamp(28px,5vw,40px);margin:4px 0 8px;color:#8c1c2b;line-height:1}
-#names{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:19px;font-weight:800}
-#names span{opacity:0;animation:pop .35s ease forwards}
+#names{display:flex;flex-wrap:wrap;gap:3px 14px;justify-content:center;font-size:18px;font-weight:800}
+#names span,#names em{opacity:0;animation:pop .35s ease forwards}
+#names .puni{width:100%;margin:3px 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 10px}
+#names .puni s{text-decoration:none;background:linear-gradient(#b3202f,#b3202f) no-repeat 0 58%/0 2px;animation:raye .3s ease-out var(--d) forwards}
+#names .puni em{color:#b3202f;font-family:var(--f-titre);font-style:normal;font-size:22px}
+@keyframes raye{to{background-size:100% 2px;color:#7a5c3c}}
 #names span.momo{color:#b8860b;font-size:26px;font-family:var(--f-titre);width:100%;text-shadow:0 0 12px #f4c95d}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #scrollHint{margin-top:10px;font-size:15px;color:#7b5a35}
@@ -126,7 +130,8 @@ button{font-family:var(--f-texte)}
 }
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important}
- #names span{opacity:1}
+ #names span,#names em{opacity:1}
+ #names .puni s{background-size:100% 2px;color:#7a5c3c}
  .lock.open{transform:translateY(8px);opacity:.55}
 }
 </style>
@@ -197,7 +202,19 @@ const PALIERS = [
 ];
 const OK_LINES = ['Exact !', 'Bien joué !', "Tu m'impressionnes !", 'Ça mérite un biscuit !'];
 const KO_LINES = ['Oh, presque !', 'Pas cette fois...', 'Même les rennes se trompent de chemin.'];
-const NAMES = ['Léa','Hugo','Inès','Lucas','Emma','Louis','Jade','Gabriel','Alice','Nathan','Chloé','Arthur','Manon','Jules','Camille','Léo','Zoé','Raphaël','Lina','Adam','Anna','Noah','Mila','Tom','Sarah','Ethan','Eva','Théo'];
+/* Liste des enfants sages : à chaque ouverture du coffre, NB_SAGES noms sont tirés au sort ici. */
+const NAMES = [
+  'Leongamingre2', 'Ghostectriquementfanto', 'V4inqueur', 'Vittosurtwitch', 'El_kasito', 'Madebybul', 'Lokorl_', 'Julimorg64',
+  'Ceravolta', 'Gpas__de_pseudo', 'Notevo7', 'L3dovi', 'Grount', 'Yedrup', 'Capew30', 'Klem38',
+  'Belijee', 'Satien_', 'Dragangel3977', 'Orkiss', 'Lightasuma', 'Akuma__loki', 'Titenatsuki', 'Kenall_creations_art',
+  'Papykil', 'Walkiryon', 'Doudouspeakleq', 'Mickadk2', 'Skywase_', 'Totaya17', 'Epiphrene', 'Vanesshaya',
+  'Tenebreuse_thedarkmonn', 'Coriolis55', 'Yekelle', 'Capichef_tigrou', 'Ryxuh', 'Azhalgul', 'Madamedjboucherie', 'Lady_ludy',
+  'Lorapala', 'Thedrakakis', 'Kedeania', 'Hainy_games', 'Sylvere_cine', 'Armandlenoir', 'Groumly_', 'Oriel_88',
+  'Kinhiralive', 'Canaritv',
+];
+const NB_SAGES = 24;
+/* Au milieu de la liste, un nom tiré au sort est écrit... puis rayé, avec l'une de ces remarques. */
+const PAS_TOI = ['Ah oui, non, pas toi.', 'Euh… non. Pas toi.', 'Ah non, pas toi. Bien tenté.', 'Oups. Non, pas toi.'];
 const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'];
 const KEYS_NUM = ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'];
 const KEYS_LET = ['KeyQ', 'KeyW', 'KeyE', 'KeyR'];
@@ -404,15 +421,27 @@ function finish(fake) {
   setTimeout(() => { safe.classList.remove('shake'); safe.classList.add('open'); NM.sfx.noise(0.4, 3000, 0.1); NM.rumble(0.9, 500); }, 1500);
   setTimeout(() => showScroll(st), 3200);
 }
+function tirage() {
+  const l = NAMES.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+  return { sages: l.slice(0, NB_SAGES), puni: l[NB_SAGES], mot: PAS_TOI[Math.floor(Math.random() * PAS_TOI.length)] };
+}
 function showScroll(st) {
-  const ov = $('#scrollOv'), box = $('#names'); ov.hidden = false;
-  box.innerHTML = NAMES.map((n, i) => '<span style="animation-delay:' + (0.6 + i * 0.08).toFixed(2) + 's">' + n + '</span>').join('') +
-    '<span class="momo" style="animation-delay:' + (0.6 + NAMES.length * 0.08 + 0.3).toFixed(2) + 's">Momo</span>';
+  const ov = $('#scrollOv'), box = $('#names'), d = tirage(), mid = Math.floor(d.sages.length / 2); ov.hidden = false; box.textContent = '';
+  const add = (txt, delay, cls, tag) => { const e = document.createElement(tag || 'span'); e.textContent = txt; if (cls) e.className = cls; e.style.animationDelay = delay.toFixed(2) + 's'; box.appendChild(e); return e; };
+  let t = 0.6;
+  d.sages.slice(0, mid).forEach(n => { add(n, t); t += 0.1; });
+  // le nom de trop : écrit, un silence, rayé, puis la remarque de l'Archiviste
+  t += 0.25; const row = add('', t, 'puni'), nom = document.createElement('s'), rem = document.createElement('em');
+  nom.textContent = d.puni; rem.textContent = d.mot; row.append(nom, rem);
+  const tRaye = t + 1; nom.style.setProperty('--d', tRaye.toFixed(2) + 's'); rem.style.animationDelay = (tRaye + 0.45).toFixed(2) + 's';
+  t = tRaye + 2;
+  d.sages.slice(mid).forEach(n => { add(n, t); t += 0.1; });
+  add('Momo', t + 0.3, 'momo'); t += 0.9;
   NM.sfx.noise(0.4, 3000, 0.1); S.phase = 'scroll';
-  const total = 0.6 + NAMES.length * 0.08 + 0.3 + 0.6;
   let done = false;
-  const go = () => { if (done) return; done = true; clearTimeout(t); ov.hidden = true; victory(st); };
-  const t = setTimeout(go, Math.max(total, 3) * 1000 + 1200);
+  const timers = [setTimeout(() => { NM.sfx.noise(0.18, 2200, 0.15); NM.sfx.ko(); }, tRaye * 1000)];
+  const go = () => { if (done) return; done = true; timers.forEach(clearTimeout); ov.hidden = true; victory(st); };
+  timers.push(setTimeout(go, t * 1000 + 3500));
   ov.onclick = go; S.skipScroll = go;
 }
 function victory(st) {

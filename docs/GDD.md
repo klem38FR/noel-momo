@@ -90,7 +90,7 @@ On peut finir l'histoire en « any% » ; le 100 % demande de terminer les 7 chap
 
 ### Paramètres personnalisables
 
-`NM.settings()` renvoie : `volGeneral`, `volMusique`, `volEffets`, `sensibilite` (0,3 à 2,5), `inverserY`, `vibration`, `difficulte` (`facile` | `normal` | `difficile`), `aideVisee`, `texte`, `mouvement`, `contraste`. L'événement `nm:settings` est émis à chaque changement. `NM.openSettings(onClose)` ouvre la fenêtre commune (souris, clavier, manette).
+`NM.settings()` renvoie : `volGeneral`, `volMusique`, `volEffets`, `styleMusique` (`auto` ou un style de `NM_MUSIC.styles()`), `sensibilite` (0,3 à 2,5), `inverserY`, `vibration`, `difficulte` (`facile` | `normal` | `difficile`), `aideVisee`, `texte`, `mouvement`, `contraste`. L'événement `nm:settings` est émis à chaque changement. `NM.openSettings(onClose)` ouvre la fenêtre commune (souris, clavier, manette).
 
 - Chaque chapitre propose un bouton « Paramètres » dans sa pause, applique la sensibilité / l'inversion à sa visée, la difficulté à son équilibrage, et route ses sons vers `NM.sfx._g` (effets) et `NM.sfx._mus` (musique) ou applique `volGeneral × volEffets` / `volGeneral × volMusique` à son propre contexte audio.
 - Vibrations : `NM.rumble(force, ms)` (respecte le paramètre).

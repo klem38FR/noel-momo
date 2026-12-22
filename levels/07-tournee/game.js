@@ -374,9 +374,9 @@ function lockable(c){return c&&c.marked&&!c.done&&!c.incoming&&(c.kind==='momo'?
 /* viseur à l'écran : point de chute prévu en vue plongeante ; sinon un cercle sous le centre, là où passent les toits */
 function aimRing(){
   const m=Math.min(W,H);
-  if(game.cam!==3)return {x:W/2,y:H*[0.70,0.66,0.66][game.cam],r:m*0.21};
+  if(game.cam!==3)return {x:W/2,y:H*[0.70,0.66,0.66][game.cam],r:m*0.13};
   const p=(game.pred||predictDrop()).impact,s=project(p);
-  return {x:clamp((s.x*0.5+0.5)*W,m*0.2,W-m*0.2),y:clamp((0.5-s.y*0.5)*H,m*0.2,H-m*0.28),r:m*0.21};
+  return {x:clamp((s.x*0.5+0.5)*W,m*0.2,W-m*0.2),y:clamp((0.5-s.y*0.5)*H,m*0.2,H-m*0.28),r:m*0.13};
 }
 function updateLock(dt){
   const P=sleigh,f=fwdOf(P.q),R=lock.ring=aimRing();

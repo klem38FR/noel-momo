@@ -249,7 +249,7 @@ function drawHUD(){
     const trait=(col,w,f)=>{hx.strokeStyle='rgba(8,16,34,0.75)';hx.lineWidth=w+3;f();hx.strokeStyle=col;hx.lineWidth=w;f();};
     if(!tg){
       trait(cd?'#f4c95d':'#ffffff',3,()=>{for(let i=0;i<4;i++){hx.beginPath();hx.arc(R.x,R.y,R.r,i*Math.PI/2+0.25,(i+1)*Math.PI/2-0.25);hx.stroke();}});
-      if((lock.n||0)<3)txt(cd?'Garde-la dans le cercle…':'Place une cheminée éclairée dans le cercle',R.x,R.y+R.r+20*S,14*S,cd?'#f4c95d':'#ffffff','center',800);
+      if((lock.n||0)<3)txt(cd?'Garde-la dans le cercle…':'Place une cheminée éclairée dans le cercle',R.x,R.y-R.r-12*S,14*S,cd?'#f4c95d':'#ffffff','center',800);
     }
     const c=tg||cd;
     if(c){const s=project([c.x,c.y,c.z]);if(s.w>0){

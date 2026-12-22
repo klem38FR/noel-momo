@@ -15,199 +15,184 @@
     "source": "https://minecraft.wiki/w/Creeper"
   },
   {
-    "id": "mc-02",
+    "id": "fac-01",
     "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Combien de planches de bois faut-il pour fabriquer un établi ?",
+    "franchise": "Among Us",
+    "question": "Dans Among Us, comment appelle-t-on les traîtres cachés parmi l'équipage ?",
     "choix": [
-      "2",
-      "4",
-      "6",
-      "8"
+      "Les Imposteurs",
+      "Les Fantômes",
+      "Les Pirates",
+      "Les Saboteurs"
     ],
-    "bonne": 1,
-    "anecdote": "Une fois posé, l'établi donne accès à une grille de fabrication de 3 × 3, plus grande que celle de l'inventaire.",
-    "source": "https://minecraft.wiki/w/Crafting_Table"
+    "bonne": 0,
+    "anecdote": "Le jeu est sorti en 2018, mais il n'est devenu célèbre qu'en 2020, grâce aux streamers.",
+    "source": "https://en.wikipedia.org/wiki/Among_Us"
   },
   {
-    "id": "mc-03",
+    "id": "fac-02",
     "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Avec quel matériau construit-on le cadre d'un portail vers le Nether ?",
+    "franchise": "Rocket League",
+    "question": "Dans Rocket League, à quel sport joue-t-on avec des voitures ?",
     "choix": [
-      "De la pierre",
-      "De l'obsidienne",
-      "Du verre",
-      "Du fer"
+      "Au basket",
+      "Au football",
+      "Au tennis",
+      "Au golf"
     ],
     "bonne": 1,
-    "anecdote": "Le cadre doit mesurer au minimum 4 blocs de large sur 5 de haut.",
-    "source": "https://minecraft.wiki/w/Nether_portal"
+    "anecdote": "Les voitures sont équipées de fusées, et le jeu est devenu gratuit en 2020.",
+    "source": "https://en.wikipedia.org/wiki/Rocket_League"
   },
   {
-    "id": "mc-04",
+    "id": "fac-03",
     "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Avec quoi apprivoise-t-on un loup ?",
+    "franchise": "Rayman",
+    "question": "Qu'ont de particulier les mains de Rayman ?",
     "choix": [
-      "Des carottes",
-      "Du blé",
+      "Elles sont en métal",
+      "Elles sont invisibles",
+      "Elles sont détachées du corps",
+      "Elles ont six doigts"
+    ],
+    "bonne": 2,
+    "anecdote": "Pratique : il peut donner un coup de poing à distance.",
+    "source": "https://en.wikipedia.org/wiki/Rayman_(video_game)"
+  },
+  {
+    "id": "fac-04",
+    "palier": 1,
+    "franchise": "Super Monkey Ball",
+    "question": "Dans Super Monkey Ball, quel fruit ramasse-t-on avec son singe dans une boule ?",
+    "choix": [
       "Des pommes",
-      "Des os"
+      "Des cerises",
+      "Des fraises",
+      "Des bananes"
     ],
     "bonne": 3,
-    "anecdote": "Un loup apprivoisé reçoit un collier rouge, que l'on peut ensuite teindre.",
-    "source": "https://minecraft.wiki/w/Wolf"
+    "anecdote": "Avec 100 bananes, on gagne une vie.",
+    "source": "https://en.wikipedia.org/wiki/Super_Monkey_Ball_(video_game)"
   },
   {
-    "id": "mc-05",
+    "id": "fac-05",
     "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Quelle créature qui se téléporte peut lâcher une perle d'Ender ?",
+    "franchise": "Phoenix Wright : Ace Attorney",
+    "question": "Quel est le métier de Phoenix Wright ?",
     "choix": [
-      "Le Ghast",
-      "Le Blaze",
-      "L'Enderman",
-      "Le Creeper"
-    ],
-    "bonne": 2,
-    "anecdote": "L'Enderman se met en colère si on le regarde dans les yeux, et l'eau lui fait des dégâts.",
-    "source": "https://minecraft.wiki/w/Enderman"
-  },
-  {
-    "id": "mc-06",
-    "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Quel animal donne de la laine quand on le tond avec des cisailles ?",
-    "choix": [
-      "La vache",
-      "Le cochon",
-      "La poule",
-      "Le mouton"
-    ],
-    "bonne": 3,
-    "anecdote": "On peut aussi changer la couleur de sa laine en lui donnant un colorant.",
-    "source": "https://minecraft.wiki/w/Sheep"
-  },
-  {
-    "id": "mc-07",
-    "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Avec quoi fait-on se reproduire deux vaches ?",
-    "choix": [
-      "Du blé",
-      "Des os",
-      "Du poisson cru",
-      "Des carottes"
+      "Avocat",
+      "Policier",
+      "Juge",
+      "Journaliste"
     ],
     "bonne": 0,
-    "anecdote": "Avec un seau, on peut aussi traire une vache adulte pour récupérer du lait.",
-    "source": "https://minecraft.wiki/w/Cow"
+    "anecdote": "Au tribunal, il cherche la preuve qui contredit le témoin.",
+    "source": "https://en.wikipedia.org/wiki/Phoenix_Wright:_Ace_Attorney"
   },
   {
-    "id": "mc-08",
+    "id": "fac-06",
     "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Dans quelle dimension affronte-t-on l'Ender Dragon ?",
+    "franchise": "Age of Empires II",
+    "question": "À quelle époque se déroule Age of Empires II ?",
     "choix": [
-      "Le Nether",
-      "Le Monde normal",
-      "L'End",
-      "Les Profondeurs"
-    ],
-    "bonne": 2,
-    "anecdote": "Le dragon possède 200 points de vie, soit l'équivalent de 100 cœurs.",
-    "source": "https://minecraft.wiki/w/Ender_Dragon"
-  },
-  {
-    "id": "mc-09",
-    "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Quelle créature flottante du Nether pleure et lance des boules de feu ?",
-    "choix": [
-      "Le Creeper",
-      "Le Ghast",
-      "L'Enderman",
-      "Le Squelette"
+      "La Préhistoire",
+      "Le Moyen Âge",
+      "La Révolution industrielle",
+      "Le futur"
     ],
     "bonne": 1,
-    "anecdote": "Si tu renvoies sa boule de feu en plein sur lui, tu peux le vaincre d'un seul coup.",
-    "source": "https://minecraft.wiki/w/Ghast"
+    "anecdote": "On y croise Jeanne d'Arc, Saladin et Gengis Khan.",
+    "source": "https://en.wikipedia.org/wiki/Age_of_Empires_II"
   },
   {
-    "id": "mc-10",
+    "id": "fac-07",
     "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Qui a créé Minecraft ?",
+    "franchise": "Fall Guys",
+    "question": "Dans Fall Guys, que reçoit le vainqueur d'une partie ?",
     "choix": [
-      "Shigeru Miyamoto",
-      "Hideo Kojima",
-      "Satoshi Tajiri",
-      "Markus « Notch » Persson"
+      "Une épée",
+      "Un diamant",
+      "Une couronne",
+      "Un trône"
+    ],
+    "bonne": 2,
+    "anecdote": "Les épreuves s'inspirent de jeux télévisés comme Takeshi's Castle.",
+    "source": "https://en.wikipedia.org/wiki/Fall_Guys"
+  },
+  {
+    "id": "fac-08",
+    "palier": 1,
+    "franchise": "Okami",
+    "question": "Dans Okami, sous la forme de quel animal joue-t-on la déesse du soleil ?",
+    "choix": [
+      "Un renard",
+      "Un tigre",
+      "Une grue",
+      "Un loup"
     ],
     "bonne": 3,
-    "anecdote": "Microsoft a racheté Mojang en 2014 pour 2,5 milliards de dollars, et Minecraft est le jeu vidéo le plus vendu de l'histoire.",
-    "source": "https://en.wikipedia.org/wiki/Minecraft"
+    "anecdote": "Elle s'appelle Amaterasu, et elle accomplit des miracles avec un pinceau céleste.",
+    "source": "https://en.wikipedia.org/wiki/%C5%8Ckami"
   },
   {
-    "id": "mc-11",
+    "id": "fac-09",
     "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Quel animal fait fuir les Creepers ?",
+    "franchise": "Little Nightmares",
+    "question": "De quelle couleur est le ciré de l'héroïne de Little Nightmares ?",
     "choix": [
-      "La poule",
-      "Le chat",
-      "La vache",
-      "Le cochon"
+      "Rouge",
+      "Jaune",
+      "Bleu",
+      "Vert"
     ],
     "bonne": 1,
-    "anecdote": "Un chat apprivoisé peut t'apporter un cadeau au réveil, à condition que tu aies dormi pendant la nuit.",
-    "source": "https://minecraft.wiki/w/Cat"
+    "anecdote": "Elle s'appelle Six, et elle s'éclaire avec un simple briquet.",
+    "source": "https://fr.wikipedia.org/wiki/Little_Nightmares"
   },
   {
-    "id": "mc-12",
+    "id": "fac-10",
     "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Quel outil minimum faut-il pour récolter un minerai de diamant ?",
+    "franchise": "Cuphead",
+    "question": "Envers qui Cuphead a-t-il une dette, après avoir perdu au casino ?",
     "choix": [
-      "Une pioche en bois",
-      "Une pioche en pierre",
-      "Les mains nues",
-      "Une pioche en fer"
+      "Le Diable",
+      "Un pirate",
+      "Une sorcière",
+      "Un dragon"
+    ],
+    "bonne": 0,
+    "anecdote": "Tout le jeu est dessiné à la main, dans le style des dessins animés des années 1930.",
+    "source": "https://en.wikipedia.org/wiki/Cuphead"
+  },
+  {
+    "id": "fac-11",
+    "palier": 1,
+    "franchise": "Doom",
+    "question": "Dans le premier Doom, quelles créatures faut-il combattre ?",
+    "choix": [
+      "Des dinosaures",
+      "Des vampires",
+      "Des démons",
+      "Des robots géants"
+    ],
+    "bonne": 2,
+    "anecdote": "L'aventure commence près de Mars et se termine en enfer.",
+    "source": "https://en.wikipedia.org/wiki/Doom_(1993_video_game)"
+  },
+  {
+    "id": "fac-12",
+    "palier": 1,
+    "franchise": "The Legend of Zelda",
+    "question": "Dans Majora's Mask, qu'est-ce qui menace de s'écraser sur le monde ?",
+    "choix": [
+      "Une comète",
+      "Un vaisseau",
+      "Une montagne",
+      "La Lune"
     ],
     "bonne": 3,
-    "anecdote": "Le minerai de diamant se trouve surtout très bas dans le sous-sol, sous le niveau Y=16.",
-    "source": "https://minecraft.wiki/w/Diamond_Ore"
-  },
-  {
-    "id": "mc-13",
-    "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Quel animal pond des œufs ?",
-    "choix": [
-      "La poule",
-      "La vache",
-      "Le mouton",
-      "Le cochon"
-    ],
-    "bonne": 0,
-    "anecdote": "Une poule pond un œuf toutes les 5 à 10 minutes, et un œuf lancé peut parfois faire naître un poussin.",
-    "source": "https://minecraft.wiki/w/Chicken"
-  },
-  {
-    "id": "mc-14",
-    "palier": 1,
-    "franchise": "Minecraft",
-    "question": "Que se passe-t-il si tu essaies de dormir dans un lit dans le Nether ?",
-    "choix": [
-      "Le lit explose",
-      "Tu passes la nuit tranquillement",
-      "Le lit prend feu sans exploser",
-      "Tu te réveilles au point d'apparition"
-    ],
-    "bonne": 0,
-    "anecdote": "L'explosion du lit est plus puissante que celle d'un bloc de TNT.",
-    "source": "https://minecraft.wiki/w/Bed"
+    "anecdote": "Link n'a que trois jours pour l'empêcher... mais il peut les recommencer.",
+    "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Majora%27s_Mask"
   },
   {
     "id": "rt-01",
@@ -403,6 +388,81 @@
     "bonne": 3,
     "anecdote": "Spyro devait d'abord être vert, mais l'équipe craignait qu'il se confonde avec l'herbe.",
     "source": "https://en.wikipedia.org/wiki/Spyro_the_Dragon_(video_game)"
+  },
+  {
+    "id": "rt-14",
+    "palier": 2,
+    "franchise": "Cuphead",
+    "question": "Comment s'appelle le frère de Cuphead ?",
+    "choix": [
+      "Teapot",
+      "Mugman",
+      "Glassboy",
+      "Spoony"
+    ],
+    "bonne": 1,
+    "anecdote": "Les deux frères doivent récupérer des contrats d'âmes auprès des débiteurs du casino.",
+    "source": "https://en.wikipedia.org/wiki/Cuphead"
+  },
+  {
+    "id": "rt-15",
+    "palier": 2,
+    "franchise": "Baba Is You",
+    "question": "Dans Baba Is You, que déplace-t-on pour changer les règles du jeu ?",
+    "choix": [
+      "Des mots",
+      "Des cartes",
+      "Des horloges",
+      "Des engrenages"
+    ],
+    "bonne": 0,
+    "anecdote": "Dès que trois mots alignés forment une phrase correcte, elle devient une règle.",
+    "source": "https://en.wikipedia.org/wiki/Baba_Is_You"
+  },
+  {
+    "id": "rt-16",
+    "palier": 2,
+    "franchise": "Celeste",
+    "question": "Quel est le but de Madeline, l'héroïne de Celeste ?",
+    "choix": [
+      "Traverser un océan",
+      "S'échapper d'un manoir",
+      "Gravir une montagne",
+      "Réparer un vaisseau"
+    ],
+    "bonne": 2,
+    "anecdote": "L'ascension est aussi un combat contre sa propre anxiété.",
+    "source": "https://en.wikipedia.org/wiki/Celeste_(video_game)"
+  },
+  {
+    "id": "rt-17",
+    "palier": 2,
+    "franchise": "Silent Hill",
+    "question": "Dans le premier Silent Hill, quel objet grésille quand un monstre approche ?",
+    "choix": [
+      "Un téléphone",
+      "Une montre",
+      "Une télévision",
+      "Une radio"
+    ],
+    "bonne": 3,
+    "anecdote": "Le célèbre brouillard, lui, servait aussi à cacher les limites de la PlayStation.",
+    "source": "https://en.wikipedia.org/wiki/Silent_Hill_(video_game)"
+  },
+  {
+    "id": "rt-18",
+    "palier": 2,
+    "franchise": "MediEvil",
+    "question": "Qu'est Sir Daniel Fortesque, le héros de MediEvil ?",
+    "choix": [
+      "Un squelette",
+      "Un loup-garou",
+      "Un vampire",
+      "Un fantôme"
+    ],
+    "bonne": 0,
+    "anecdote": "Ce chevalier est tombé dès la première flèche de la bataille, mais la légende en a fait un héros.",
+    "source": "https://en.wikipedia.org/wiki/MediEvil_(video_game)"
   },
   {
     "id": "dif-01",
@@ -613,6 +673,81 @@
     "bonne": 2,
     "anecdote": "Chacun des quinze parcours cache sept étoiles, et le château de la princesse sert de hub.",
     "source": "https://en.wikipedia.org/wiki/Super_Mario_64"
+  },
+  {
+    "id": "dif-15",
+    "palier": 3,
+    "franchise": "Day of the Tentacle",
+    "question": "De quelle couleur est la tentacule maléfique de Day of the Tentacle ?",
+    "choix": [
+      "Verte",
+      "Rouge",
+      "Pourpre",
+      "Jaune"
+    ],
+    "bonne": 2,
+    "anecdote": "Son frère, Tentacule Verte, est bien plus sympathique.",
+    "source": "https://en.wikipedia.org/wiki/Day_of_the_Tentacle"
+  },
+  {
+    "id": "dif-16",
+    "palier": 3,
+    "franchise": "Wario",
+    "question": "Dans quel jeu Wario fait-il sa toute première apparition ?",
+    "choix": [
+      "Super Mario World",
+      "Super Mario Land 2",
+      "Mario & Wario",
+      "Super Mario Kart"
+    ],
+    "bonne": 1,
+    "anecdote": "Son nom mélange « Mario » et « warui », qui veut dire « mauvais » en japonais.",
+    "source": "https://en.wikipedia.org/wiki/Wario"
+  },
+  {
+    "id": "dif-17",
+    "palier": 3,
+    "franchise": "Rayman",
+    "question": "Qui a créé Rayman ?",
+    "choix": [
+      "Éric Chahi",
+      "Frédérick Raynal",
+      "David Cage",
+      "Michel Ancel"
+    ],
+    "bonne": 3,
+    "anecdote": "Le premier jeu est sorti en 1995, avec les Électoons à libérer.",
+    "source": "https://en.wikipedia.org/wiki/Rayman_(video_game)"
+  },
+  {
+    "id": "dif-18",
+    "palier": 3,
+    "franchise": "The Legend of Zelda",
+    "question": "Comment s'appelle le monde où se déroule Majora's Mask ?",
+    "choix": [
+      "Termina",
+      "Hyrule",
+      "Holodrum",
+      "Labrynna"
+    ],
+    "bonne": 0,
+    "anecdote": "C'est une version parallèle d'Hyrule. Le jeu a été terminé en 15 mois environ, en réutilisant des éléments existants.",
+    "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Majora%27s_Mask"
+  },
+  {
+    "id": "dif-19",
+    "palier": 3,
+    "franchise": "Little Nightmares",
+    "question": "Quel est ce lieu sinistre, l'Antre, où se déroule Little Nightmares ?",
+    "choix": [
+      "Un hôpital",
+      "Un navire",
+      "Une école",
+      "Un château"
+    ],
+    "bonne": 1,
+    "anecdote": "En anglais, l'Antre s'appelle « The Maw », c'est-à-dire la gueule.",
+    "source": "https://fr.wikipedia.org/wiki/Little_Nightmares"
   },
   {
     "id": "exp-01",
@@ -853,5 +988,80 @@
     "bonne": 2,
     "anecdote": "Le magazine Nintendo Power avait prévenu en 1999 que le croiser pouvait effacer ta sauvegarde ou perturber l'affichage.",
     "source": "https://en.wikipedia.org/wiki/MissingNo."
+  },
+  {
+    "id": "exp-17",
+    "palier": 4,
+    "franchise": "Rocket League",
+    "question": "Quel jeu de 2008 est le prédécesseur de Rocket League ?",
+    "choix": [
+      "Ultimate Turbo-Charged Soccer Motor-League",
+      "Fantastic Explosive Nitro-Fuelled Ball-Racers",
+      "Supersonic Acrobatic Rocket-Powered Battle-Cars",
+      "Hypersonic Gravity-Defying Jet-Propelled Goal-Karts"
+    ],
+    "bonne": 2,
+    "anecdote": "Le studio Psyonix a heureusement choisi un titre plus court pour la suite.",
+    "source": "https://en.wikipedia.org/wiki/Rocket_League"
+  },
+  {
+    "id": "exp-18",
+    "palier": 4,
+    "franchise": "Super Monkey Ball",
+    "question": "Quelle forme avait le joystick de la borne d'arcade Monkey Ball, en 2001 ?",
+    "choix": [
+      "Une queue de singe",
+      "Une boule transparente",
+      "Une noix de coco",
+      "Une banane"
+    ],
+    "bonne": 3,
+    "anecdote": "La version GameCube, sortie la même année, fut le premier jeu de Sega pour une console de salon Nintendo.",
+    "source": "https://en.wikipedia.org/wiki/Super_Monkey_Ball_(video_game)"
+  },
+  {
+    "id": "exp-19",
+    "palier": 4,
+    "franchise": "Celeste",
+    "question": "Sur quelle console imaginaire la première version de Celeste a-t-elle été créée ?",
+    "choix": [
+      "TIC-80",
+      "PICO-8",
+      "Pyxel",
+      "LIKO-12"
+    ],
+    "bonne": 1,
+    "anecdote": "Ce prototype a été fabriqué en quelques jours seulement.",
+    "source": "https://en.wikipedia.org/wiki/Celeste_(video_game)"
+  },
+  {
+    "id": "exp-20",
+    "palier": 4,
+    "franchise": "Day of the Tentacle",
+    "question": "Quel jeu complet peut-on lancer sur un ordinateur à l'intérieur de Day of the Tentacle ?",
+    "choix": [
+      "Maniac Mansion",
+      "Zak McKracken",
+      "Loom",
+      "The Secret of Monkey Island"
+    ],
+    "bonne": 0,
+    "anecdote": "L'ordinateur du jeu ressemble à un Commodore 64.",
+    "source": "https://en.wikipedia.org/wiki/Day_of_the_Tentacle"
+  },
+  {
+    "id": "exp-21",
+    "palier": 4,
+    "franchise": "Castlevania",
+    "question": "Dans Castlevania: Bloodlines, sur Mega Drive, quelle arme utilise Eric Lecarde ?",
+    "choix": [
+      "Un fouet",
+      "Une épée",
+      "Une lance",
+      "Une arbalète"
+    ],
+    "bonne": 2,
+    "anecdote": "L'autre héros, John Morris, préfère le fouet, avec lequel il se balance au-dessus du vide.",
+    "source": "https://en.wikipedia.org/wiki/Castlevania:_Bloodlines"
   }
 ]

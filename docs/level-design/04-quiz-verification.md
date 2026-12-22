@@ -36,3 +36,38 @@ Les faits que le vérificateur avait validés de mémoire ont été relus sur le
 | dif-14 | 120 étoiles dans Super Mario 64 | en.wikipedia.org/wiki/Super_Mario_64 | confirmé |
 | exp-03 | première apparition de Yoshi : Super Mario World | en.wikipedia.org/wiki/Super_Mario_World | confirmé |
 | exp-04 | dernier combat de Zelda II contre l'ombre de Link | en.wikipedia.org/wiki/Zelda_II:_The_Adventure_of_Link | confirmé |
+
+## Nouveau palier 1 (23/12/2026)
+
+13 questions Minecraft retirées (`mc-02` à `mc-14`), 12 ajoutées (`fac-01` à `fac-12`). Les paliers 2 à 4 gardent leurs questions et en gagnent 5 chacun.
+Chaque réponse et chaque anecdote ont été relues sur la page indiquée dans `source`.
+
+| id | fait vérifié |
+|---|---|
+| fac-01 | Among Us : Les Imposteurs |
+| fac-02 | Rocket League : Au football |
+| fac-03 | Rayman : Elles sont détachées du corps |
+| fac-04 | Super Monkey Ball : Des bananes |
+| fac-05 | Phoenix Wright : Ace Attorney : Avocat |
+| fac-06 | Age of Empires II : Le Moyen Âge |
+| fac-07 | Fall Guys : Une couronne |
+| fac-08 | Okami : Un loup |
+| fac-09 | Little Nightmares : Jaune |
+| fac-10 | Cuphead : Le Diable |
+| fac-11 | Doom : Des démons |
+| fac-12 | The Legend of Zelda : La Lune |
+| rt-14 | Cuphead : Mugman |
+| rt-15 | Baba Is You : Des mots |
+| rt-16 | Celeste : Gravir une montagne |
+| rt-17 | Silent Hill : Une radio |
+| rt-18 | MediEvil : Un squelette |
+| dif-15 | Day of the Tentacle : Pourpre |
+| dif-16 | Wario : Super Mario Land 2 |
+| dif-17 | Rayman : Michel Ancel |
+| dif-18 | The Legend of Zelda : Termina |
+| dif-19 | Little Nightmares : Un navire |
+| exp-17 | Rocket League : Supersonic Acrobatic Rocket-Powered Battle-Cars |
+| exp-18 | Super Monkey Ball : Une banane |
+| exp-19 | Celeste : PICO-8 |
+| exp-20 | Day of the Tentacle : Maniac Mansion |
+| exp-21 | Castlevania : Une lance |

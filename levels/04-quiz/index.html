@@ -195,7 +195,7 @@ button{font-family:var(--f-texte)}
 const $ = s => document.querySelector(s);
 const PALIERS = [
   null,
-  { nom: 'Très simple', intro: "On commence en douceur : des cubes, des creepers... tu connais ?" },
+  { nom: 'Facile', intro: "On commence en douceur, avec un peu de tout ce qui traîne sur mes étagères." },
   { nom: 'Intermédiaire', intro: "Les classiques ! Ma collection de cartouches t'attend." },
   { nom: 'Difficile', intro: "Là, il faut avoir de la mémoire. Moi j'ai tout noté dans mes archives." },
   { nom: 'Expert', intro: "Le dernier verrou. Même moi, j'ai dû relire mes notes !" },
@@ -262,11 +262,17 @@ function openLock(n, quiet) {
 }
 
 /* ---------- Tirage ---------- */
+const ID_MC = 'mc-01';
+/* Vrai tant que la question Minecraft n'a jamais été affichée et que le premier verrou n'a jamais été ouvert sur cette sauvegarde. */
+function premiere() { const d = NM.load(); return !d.quizMinecraftVu && !d.quiz04 && !NM.isDone('04-quiz'); }
 function drawQuestions(p) {
   const pool = bank.filter(q => q.palier === p);
   let unseen = pool.filter(q => !S.seen[p].has(q.id));
   if (unseen.length < 4) { S.seen[p].clear(); unseen = pool.slice(); }
   const qs = shuffle(unseen).slice(0, 4);
+  // Première partie de la sauvegarde : la question Minecraft est toujours la 3e du premier palier. Ensuite, elle suit le hasard.
+  const mc = p === 1 && premiere() && pool.find(q => q.id === ID_MC);
+  if (mc) { const autres = shuffle(unseen.filter(q => q !== mc)).slice(0, 3); qs.splice(0, 4, autres[0], autres[1], mc, autres[2]); }
   qs.forEach(q => S.seen[p].add(q.id));
   return qs;
 }
@@ -298,6 +304,7 @@ function renderHeader() {
 function showQuestion() {
   S.phase = 'question'; S.answered = false; S.sel = -1;
   const c = S.cur = S.queue[S.qi];
+  if (c.q.id === ID_MC && premiere()) NM.save({ quizMinecraftVu: true });
   const card = $('#card');
   card.innerHTML = renderHeader() +
     '<div id="progress" class="sr">Question ' + (S.qi + 1) + ' sur 4</div>' +

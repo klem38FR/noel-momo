@@ -9,7 +9,7 @@ La veille de Noël, le Père Fouettard défie le Père Noël au tennis. Ensuite,
 | 1 | Le Défi du Père Fouettard | Tennis, un set au premier à 2 jeux (inspiré de *Balle de Break*) |
 | 2 | L'Atelier sens dessus dessous | Plateformer 2D, 4 niveaux, 24 cadeaux, 1 niveau caché |
 | 3 | Le Grand Emballage | Picross, 7 grilles + 1 bonus, toutes à solution unique |
-| 4 | Le Coffre du Lutin Archiviste | Quiz de jeux vidéo à 4 paliers, de Minecraft aux classiques rétro, avec réponses sourcées |
+| 4 | Le Coffre du Lutin Archiviste | Quiz de jeux vidéo à 4 paliers, des jeux Steam d'aujourd'hui aux classiques rétro, avec réponses sourcées |
 | 5 | La Traque des Rennes | Exploration en vue de dessus, 9 rennes à capturer, chacun à sa manière |
 | 6 | La Bataille de Boules de Neige | FPS familial en 3 niveaux enneigés contre les lutins rebelles (inspiré de *Soleil Rouge*) |
 | 7 | La Tournée | Simulateur de vol de nuit en traîneau sur 2 quartiers, cadeaux à lancer dans les cheminées (inspiré de *Ciel Libre*) |

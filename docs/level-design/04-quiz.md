@@ -13,12 +13,13 @@ Principe volontairement simple : un QCM à 4 propositions, rien d'autre.
 
 | Palier | Nom | Contenu | Verrou |
 |---|---|---|---|
-| 1 | Très simple | Minecraft uniquement | Verrou 1, bronze |
+| 1 | Facile | 12 questions sur des jeux variés + 1 seule sur Minecraft | Verrou 1, bronze |
 | 2 | Intermédiaire | Franchises rétro, questions de culture générale du jeu | Verrou 2, argent |
 | 3 | Difficile | Dates, studios, créateurs, chiffres | Verrou 3, or |
 | 4 | Expert | Détails pointus de franchises rétro | Verrou 4, rouge Noël |
 
-- **4 questions par palier, 16 au total.** Tirage aléatoire sans doublon dans le palier correspondant de la banque (14, 13, 14 et 16 questions disponibles, donc au moins 3 essais complets sans répétition).
+- **4 questions par palier, 16 au total.** Tirage aléatoire sans doublon dans le palier correspondant de la banque (13, 18, 19 et 21 questions disponibles, donc au moins 3 essais complets sans répétition).
+- **Question Minecraft** (`mc-01`) : à la première partie d'une sauvegarde, elle est toujours la 3e question du palier 1. Une fois affichée (`quizMinecraftVu`), elle rejoint le tirage au hasard.
 - Les **4 choix sont mélangés à l'affichage** (algorithme de Fisher-Yates). Dans le JSON, `bonne` est l'index dans `choix` avant mélange ; le jeu doit suivre la bonne réponse après mélange.
 - **Seuil de réussite : 3 bonnes réponses sur 4** pour ouvrir le verrou et passer au palier suivant.
 - **Échec : jamais punitif.** Le Lutin dit une réplique encourageante, le palier est rejoué avec **4 nouvelles questions** tirées parmi celles pas encore vues dans ce palier (si la réserve est épuisée, on remélange tout le palier). Les verrous déjà ouverts le restent.
@@ -56,7 +57,7 @@ Un joker s'utilise une fois par question, et ne se recharge pas à l'échec d'un
 ### Répliques du Lutin Archiviste (exemples, à varier)
 
 - Intro : « Ho ho... pardon, hi hi ! Je suis l'Archiviste. Le Père Fouettard a verrouillé la liste des enfants sages. Réponds à mes questions de jeux vidéo et le coffre s'ouvrira ! »
-- Palier 1 : « On commence en douceur : des cubes, des creepers... tu connais ? »
+- Palier 1 : « On commence en douceur, avec un peu de tout ce qui traîne sur mes étagères. »
 - Palier 2 : « Les classiques ! Ma collection de cartouches t'attend. »
 - Palier 3 : « Là, il faut avoir de la mémoire. Moi j'ai tout noté dans mes archives. »
 - Palier 4 : « Le dernier verrou. Même moi, j'ai dû relire mes notes ! »
@@ -100,21 +101,21 @@ Un joker s'utilise une fois par question, et ne se recharge pas à l'échec d'un
 
 ## 5. Banque de questions
 
-`04-quiz-questions.json` : 57 questions, toutes à 4 propositions plausibles, une seule bonne réponse, anecdote d'une phrase, URL de source.
+`04-quiz-questions.json` : 71 questions, toutes à 4 propositions plausibles, une seule bonne réponse, anecdote d'une phrase, URL de source.
 
 | Palier | Questions |
 |---|---|
-| 1 Minecraft | 14 |
-| 2 Intermédiaire | 13 |
-| 3 Difficile | 14 |
-| 4 Expert | 16 |
+| 1 Facile | 13 |
+| 2 Intermédiaire | 18 |
+| 3 Difficile | 19 |
+| 4 Expert | 21 |
 
 Vérification : chaque fait a été confirmé sur les pages de référence indiquées dans `source` (minecraft.wiki, Wikipédia) lues au moyen de WebFetch. Les formulations sont restreintes à ce que la source confirme (jeu original, région précisée quand c'est utile, par exemple « au Japon »). Les mauvaises propositions sont des éléments réels d'autres jeux ou personnages, donc plausibles mais faux.
 
 ## 6. Critères d'acceptation (testables)
 
 1. `levels/04-quiz/index.html` charge sans erreur console, avec `NM` défini, et affiche le coffre avec 4 verrous fermés et le Lutin.
-2. Le jeu tire exactement 4 questions du palier 1, toutes de franchise `Minecraft`, puis 4 des paliers 2, 3, 4 avec le `palier` correspondant, sans doublon.
+2. Le jeu tire exactement 4 questions du palier 1 (sur une sauvegarde neuve, la 3e et elle seule est de franchise `Minecraft`), puis 4 des paliers 2, 3, 4 avec le `palier` correspondant, sans doublon.
 3. Les 4 choix affichés d'une question sont ceux du JSON, dans un ordre mélangé ; cliquer sur le bouton correspondant à la bonne réponse est compté bon, quel que soit l'ordre.
 4. Les touches `Digit1`-`Digit4` et `KeyQ`/`KeyW`/`KeyE`/`KeyR` sélectionnent la 1re à la 4e proposition affichée ; la manette (A, croix) et le tactile fonctionnent.
 5. Après une réponse, la bonne proposition est marquée (coche) et l'anecdote s'affiche ; « Suivant » est obligatoire pour continuer.

@@ -98,15 +98,10 @@ const GROUND = mk(MW * TS, MH * TS);
       }
     }
   }
-  /* chemins damés qui partent du village vers chaque zone : on les suit à l'instinct (aucune pancarte) */
+  /* pistes de sabots vers chaque zone : seules les empreintes sont dessinées (aucun chemin, aucune pancarte) */
   const ROADS = [[[39, 45], [44, 14]], [[38, 45], [11, 28]], [[44, 44], [62, 42]], [[45, 43], [66, 18]], [[36, 44], [29, 36]], [[36, 46], [15, 47]]];
-  ROADS.forEach(([a, b], ri) => {
+  ROADS.forEach(([a, b]) => {
     const pts = astar(a[0], a[1], b[0], b[1]); if (pts.length < 3) return;
-    const RR = mulberry(77 + ri), trace = () => { g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length - 1; i++) g.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2); g.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y); };
-    g.save(); g.lineCap = g.lineJoin = 'round';
-    g.strokeStyle = 'rgba(176,146,104,.26)'; g.lineWidth = 28; trace(); g.stroke();
-    g.strokeStyle = 'rgba(150,118,80,.2)'; g.lineWidth = 17; trace(); g.stroke();
-    g.restore();
     for (let i = Math.floor(pts.length * 0.45); i < pts.length - 1; i += 2) {      /* sabots : de plus en plus nets vers la bête */
       const p = pts[i], q = pts[i + 1], an = Math.atan2(q.y - p.y, q.x - p.x), s2 = (i & 2) ? 1 : -1, k = (i - pts.length * 0.45) / (pts.length * 0.55);
       g.save(); g.translate(p.x - Math.sin(an) * 4 * s2, p.y + Math.cos(an) * 4 * s2); g.rotate(an); g.fillStyle = 'rgba(86,110,148,' + (0.25 + 0.4 * k) + ')';

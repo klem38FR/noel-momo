@@ -71,3 +71,18 @@ Chaque réponse et chaque anecdote ont été relues sur la page indiquée dans `
 | exp-19 | Celeste : PICO-8 |
 | exp-20 | Day of the Tentacle : Maniac Mansion |
 | exp-21 | Castlevania : Une lance |
+
+Complément du 23/12/2026 (20 questions au moins par palier) :
+
+| id | fait vérifié |
+|---|---|
+| fac-13 | Tunic : Un renard |
+| fac-14 | Worms : Des vers |
+| fac-15 | Plague Inc. : Une maladie |
+| fac-16 | Keep Talking and Nobody Explodes : Une bombe |
+| fac-17 | Raft : Un requin |
+| fac-18 | Phasmophobia : Un fantôme |
+| fac-19 | Turnip Boy Commits Tax Evasion : Un navet |
+| rt-19 | Undertale : Les épargner |
+| rt-20 | Lemmings : Verts |
+| dif-20 | Les Chevaliers de Baphomet (Broken Sword) : Paris |

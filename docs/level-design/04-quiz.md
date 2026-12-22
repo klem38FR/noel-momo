@@ -13,17 +13,17 @@ Principe volontairement simple : un QCM à 4 propositions, rien d'autre.
 
 | Palier | Nom | Contenu | Verrou |
 |---|---|---|---|
-| 1 | Facile | 12 questions sur des jeux variés + 1 seule sur Minecraft | Verrou 1, bronze |
+| 1 | Facile | 19 questions sur des jeux variés + 1 seule sur Minecraft | Verrou 1, bronze |
 | 2 | Intermédiaire | Franchises rétro, questions de culture générale du jeu | Verrou 2, argent |
 | 3 | Difficile | Dates, studios, créateurs, chiffres | Verrou 3, or |
 | 4 | Expert | Détails pointus de franchises rétro | Verrou 4, rouge Noël |
 
-- **4 questions par palier, 16 au total.** Tirage aléatoire sans doublon dans le palier correspondant de la banque (13, 18, 19 et 21 questions disponibles, donc au moins 3 essais complets sans répétition).
+- **4 questions par palier, 16 au total.** Tirage aléatoire sans doublon dans le palier correspondant de la banque (20, 20, 20 et 21 questions disponibles, donc au moins 3 essais complets sans répétition).
 - **Question Minecraft** (`mc-01`) : à la première partie d'une sauvegarde, elle est toujours la 3e question du palier 1. Une fois affichée (`quizMinecraftVu`), elle rejoint le tirage au hasard.
 - Les **4 choix sont mélangés à l'affichage** (algorithme de Fisher-Yates). Dans le JSON, `bonne` est l'index dans `choix` avant mélange ; le jeu doit suivre la bonne réponse après mélange.
 - **Seuil de réussite : 3 bonnes réponses sur 4** pour ouvrir le verrou et passer au palier suivant.
 - **Échec : jamais punitif.** Le Lutin dit une réplique encourageante, le palier est rejoué avec **4 nouvelles questions** tirées parmi celles pas encore vues dans ce palier (si la réserve est épuisée, on remélange tout le palier). Les verrous déjà ouverts le restent.
-- **Coup de pouce** : après 3 échecs d'affilée sur un même palier, le Lutin abaisse le seuil à 2/4 pour ce palier (message : « Je t'ouvre un peu la porte, c'est Noël ! »).
+- **Pas d'atténuation** : le seuil reste à 3/4, quels que soient la difficulté et le nombre d'échecs.
 - **Retour de réponse** : dès qu'une réponse est choisie, la bonne réponse est surlignée (icône coche, et croix sur la mauvaise choisie, pas seulement la couleur), puis l'anecdote (1 phrase) s'affiche dans la bulle du Lutin. Bouton « Suivant » (ou Entrée/Espace/A manette) ; pas d'avance automatique, pour laisser le temps de lire.
 - **Pas de chrono par question** : le public est familial, des enfants lisent à leur rythme et la lecture de 4 propositions ne doit pas être stressante. Seul un chrono global **invisible** mesure `temps` (secondes, hors pauses).
 
@@ -65,7 +65,6 @@ Un joker s'utilise une fois par question, et ne se recharge pas à l'échec d'un
 - Mauvaise réponse : « Oh, presque ! », « Pas cette fois... », « Même les rennes se trompent de chemin. »
 - Palier réussi : « Clic ! Le verrou n°N saute ! »
 - Palier raté : « Ce n'est pas grave, je te donne d'autres questions. Respire un grand coup ! »
-- Coup de pouce : « Je t'ouvre un peu la porte, c'est Noël ! »
 - Joker Lutin : « Hum, je dirais... [choix]. »
 - Dernière question gagnée : « Le dernier verrou cède ! Regarde ! »
 
@@ -101,13 +100,13 @@ Un joker s'utilise une fois par question, et ne se recharge pas à l'échec d'un
 
 ## 5. Banque de questions
 
-`04-quiz-questions.json` : 71 questions, toutes à 4 propositions plausibles, une seule bonne réponse, anecdote d'une phrase, URL de source.
+`04-quiz-questions.json` : 81 questions, toutes à 4 propositions plausibles, une seule bonne réponse, anecdote d'une phrase, URL de source.
 
 | Palier | Questions |
 |---|---|
-| 1 Facile | 13 |
-| 2 Intermédiaire | 18 |
-| 3 Difficile | 19 |
+| 1 Facile | 20 |
+| 2 Intermédiaire | 20 |
+| 3 Difficile | 20 |
 | 4 Expert | 21 |
 
 Vérification : chaque fait a été confirmé sur les pages de référence indiquées dans `source` (minecraft.wiki, Wikipédia) lues au moyen de WebFetch. Les formulations sont restreintes à ce que la source confirme (jeu original, région précisée quand c'est utile, par exemple « au Japon »). Les mauvaises propositions sont des éléments réels d'autres jeux ou personnages, donc plausibles mais faux.
@@ -120,7 +119,7 @@ Vérification : chaque fait a été confirmé sur les pages de référence indiq
 4. Les touches `Digit1`-`Digit4` et `KeyQ`/`KeyW`/`KeyE`/`KeyR` sélectionnent la 1re à la 4e proposition affichée ; la manette (A, croix) et le tactile fonctionnent.
 5. Après une réponse, la bonne proposition est marquée (coche) et l'anecdote s'affiche ; « Suivant » est obligatoire pour continuer.
 6. Avec 3 bonnes sur 4 le verrou s'ouvre et le palier suivant commence ; avec 2 bonnes ou moins, le palier est rejoué avec 4 questions différentes, les verrous ouverts restent ouverts, et aucune réponse d'échec ne bloque la partie.
-7. Après 3 échecs d'affilée au même palier, le seuil devient 2/4.
+7. Après n'importe quel nombre d'échecs, le seuil reste à 3/4.
 8. 50/50 masque exactement 2 mauvaises propositions et jamais la bonne ; Lutin affiche une suggestion ; Passer remplace la question sans modifier le compte de bonnes ou mauvaises ; les stocks (2/2/2) diminuent et se bloquent à 0.
 9. Aucun chrono par question : laisser une question ouverte 60 s ne change rien.
 10. Au 4e verrou ouvert, le parchemin s'affiche avec une liste de prénoms et `NM.victory('04-quiz', { score, stars, temps })` est appelé une seule fois ; après cela `NM.isDone('04-quiz') === true` et `NM.load().done['04-quiz']` contient `score`, `stars` (1 à 3) et `temps`.

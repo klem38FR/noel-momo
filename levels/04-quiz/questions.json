@@ -195,6 +195,111 @@
     "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Majora%27s_Mask"
   },
   {
+    "id": "fac-13",
+    "palier": 1,
+    "franchise": "Tunic",
+    "question": "Quel animal dirige-t-on dans Tunic ?",
+    "choix": [
+      "Un lapin",
+      "Un chat",
+      "Un blaireau",
+      "Un renard"
+    ],
+    "bonne": 3,
+    "anecdote": "Il découvre les secrets du jeu en retrouvant des pages de sa notice.",
+    "source": "https://en.wikipedia.org/wiki/Tunic_(video_game)"
+  },
+  {
+    "id": "fac-14",
+    "palier": 1,
+    "franchise": "Worms",
+    "question": "Quels animaux s'affrontent à coups de bazooka dans Worms ?",
+    "choix": [
+      "Des vers",
+      "Des taupes",
+      "Des escargots",
+      "Des fourmis"
+    ],
+    "bonne": 0,
+    "anecdote": "On peut aussi y lancer des moutons explosifs et des bananes piégées.",
+    "source": "https://en.wikipedia.org/wiki/Worms_(series)"
+  },
+  {
+    "id": "fac-15",
+    "palier": 1,
+    "franchise": "Plague Inc.",
+    "question": "Dans Plague Inc., que cherche-t-on à répandre dans le monde entier ?",
+    "choix": [
+      "Une rumeur",
+      "Une religion",
+      "Une maladie",
+      "Une musique"
+    ],
+    "bonne": 2,
+    "anecdote": "Le jeu s'inspire en partie du film Contagion... mais vu de l'autre côté.",
+    "source": "https://en.wikipedia.org/wiki/Plague_Inc."
+  },
+  {
+    "id": "fac-16",
+    "palier": 1,
+    "franchise": "Keep Talking and Nobody Explodes",
+    "question": "Dans Keep Talking and Nobody Explodes, que faut-il désamorcer ?",
+    "choix": [
+      "Une alarme",
+      "Une bombe",
+      "Un piège à loup",
+      "Un volcan"
+    ],
+    "bonne": 1,
+    "anecdote": "Un seul joueur voit la bombe, et seuls les autres ont le manuel.",
+    "source": "https://en.wikipedia.org/wiki/Keep_Talking_and_Nobody_Explodes"
+  },
+  {
+    "id": "fac-17",
+    "palier": 1,
+    "franchise": "Raft",
+    "question": "Quel animal tourne autour du radeau et l'attaque dans Raft ?",
+    "choix": [
+      "Un crocodile",
+      "Une pieuvre",
+      "Un requin",
+      "Une orque"
+    ],
+    "bonne": 2,
+    "anecdote": "Pour survivre, on attrape avec un crochet les débris qui flottent.",
+    "source": "https://en.wikipedia.org/wiki/Raft_(video_game)"
+  },
+  {
+    "id": "fac-18",
+    "palier": 1,
+    "franchise": "Phasmophobia",
+    "question": "Que doit-on identifier dans Phasmophobia ?",
+    "choix": [
+      "Un tueur",
+      "Un fantôme",
+      "Un extraterrestre",
+      "Un virus"
+    ],
+    "bonne": 1,
+    "anecdote": "Attention en parlant : pendant ses chasses, le fantôme peut entendre les joueurs.",
+    "source": "https://en.wikipedia.org/wiki/Phasmophobia_(video_game)"
+  },
+  {
+    "id": "fac-19",
+    "palier": 1,
+    "franchise": "Turnip Boy Commits Tax Evasion",
+    "question": "Quel légume refuse de payer ses impôts dans Turnip Boy Commits Tax Evasion ?",
+    "choix": [
+      "Un navet",
+      "Une carotte",
+      "Un poireau",
+      "Un radis"
+    ],
+    "bonne": 0,
+    "anecdote": "Il déchire son avis d'imposition, envoyé par le maire Oignon. Le lutin comptable n'a pas ri.",
+    "source": "https://en.wikipedia.org/wiki/Turnip_Boy_Commits_Tax_Evasion"
+  },
+  {
     "id": "rt-01",
     "palier": 2,
     "franchise": "The Legend of Zelda",
@@ -463,6 +568,36 @@
     "bonne": 0,
     "anecdote": "Ce chevalier est tombé dès la première flèche de la bataille, mais la légende en a fait un héros.",
     "source": "https://en.wikipedia.org/wiki/MediEvil_(video_game)"
+  },
+  {
+    "id": "rt-19",
+    "palier": 2,
+    "franchise": "Undertale",
+    "question": "Dans Undertale, que peut-on faire des monstres au lieu de les tuer ?",
+    "choix": [
+      "Les capturer dans des cartes",
+      "Les épargner",
+      "Les transformer en pierre",
+      "Les vendre au marché"
+    ],
+    "bonne": 1,
+    "anecdote": "Toby Fox a créé le jeu et composé lui-même toute la musique.",
+    "source": "https://en.wikipedia.org/wiki/Undertale"
+  },
+  {
+    "id": "rt-20",
+    "palier": 2,
+    "franchise": "Lemmings",
+    "question": "De quelle couleur sont les cheveux des Lemmings ?",
+    "choix": [
+      "Verts",
+      "Bleus",
+      "Rouges",
+      "Blonds"
+    ],
+    "bonne": 0,
+    "anecdote": "Laissés à eux-mêmes, ils marchent tout droit, quitte à tomber dans le vide.",
+    "source": "https://en.wikipedia.org/wiki/Lemmings_(video_game)"
   },
   {
     "id": "dif-01",
@@ -748,6 +883,21 @@
     "bonne": 1,
     "anecdote": "En anglais, l'Antre s'appelle « The Maw », c'est-à-dire la gueule.",
     "source": "https://fr.wikipedia.org/wiki/Little_Nightmares"
+  },
+  {
+    "id": "dif-20",
+    "palier": 3,
+    "franchise": "Les Chevaliers de Baphomet (Broken Sword)",
+    "question": "Dans quelle ville commence le premier Broken Sword ?",
+    "choix": [
+      "Londres",
+      "Prague",
+      "Venise",
+      "Paris"
+    ],
+    "bonne": 3,
+    "anecdote": "Tout démarre par un attentat commis par un clown dans un café.",
+    "source": "https://en.wikipedia.org/wiki/Broken_Sword:_The_Shadow_of_the_Templars"
   },
   {
     "id": "exp-01",

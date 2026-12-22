@@ -234,7 +234,6 @@ const S = {
   input: 'kb', wrong: 0, readN: 0, ansE: 0, jm: jmax(),
   palier: 1, locks: 0,
   seen: { 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set() },
-  fails: { 1: 0, 2: 0, 3: 0, 4: 0 },
   lastGood: { 1: 0, 2: 0, 3: 0, 4: 0 },
   stock: { f: jmax(), l: jmax(), p: jmax() }, used: 0,
   queue: [], qi: 0, good: 0, cur: null, answered: false, usedQ: {}, finished: false,
@@ -352,14 +351,14 @@ function next() {
   if (S.qi < 3) { S.qi++; showQuestion(); } else endTry();
 }
 
-function seuil() { const d = NM.settings().difficulte, k = d === 'facile' ? 2 : d === 'difficile' ? 99 : 3; return S.fails[S.palier] >= k ? 2 : 3; }
+const SEUIL = 3;   // toujours 3 bonnes réponses sur 4, quels que soient la difficulté et le nombre d'échecs
 function endTry() {
-  const p = S.palier, need = seuil();
+  const p = S.palier;
   S.lastGood[p] = S.good; S.phase = 'inter';
   if (p === 4 && S.good === 4) secret('expert', 'Maître des archives');
   const card = $('#card'); updateJokers();
-  if (S.good >= need) {
-    S.fails[p] = 0; S.locks = p; openLock(p); NM.sfx.jingle(); NM.save({ quiz04: { verrous: p } });
+  if (S.good >= SEUIL) {
+    S.locks = p; openLock(p); NM.sfx.jingle(); NM.save({ quiz04: { verrous: p } });
     if (p === 4) {
       say('Le dernier verrou cède ! Regarde !');
       card.innerHTML = '<div class="inter"><h2>Verrou n°4 ouvert !</h2><p>' + S.good + ' bonnes réponses sur 4.</p></div>';
@@ -370,10 +369,8 @@ function endTry() {
     card.innerHTML = '<div class="inter"><h2>Verrou n°' + p + ' ouvert !</h2><p>' + S.good + ' bonnes réponses sur 4. Le palier suivant : ' + PALIERS[p + 1].nom + '.</p><button class="nm-btn" id="goBtn" type="button">Palier suivant</button></div>';
     $('#goBtn').onclick = () => { NM.sfx.click(); S.palier = p + 1; intro(); }; $('#goBtn').focus({ preventScroll: true });
   } else {
-    S.fails[p]++;
-    const help = seuil() === 2;
-    say("Ce n'est pas grave, je te donne d'autres questions. Respire un grand coup !" + (help ? " Je t'ouvre un peu la porte, c'est Noël !" : ''));
-    card.innerHTML = '<div class="inter"><h2>Presque !</h2><p>' + S.good + ' bonne' + (S.good > 1 ? 's' : '') + ' réponse' + (S.good > 1 ? 's' : '') + ' sur 4, il en fallait ' + need + '.' + (help ? " Le seuil est maintenant de 2 sur 4 pour ce palier." : '') + ' Nouvelle série de questions !</p><button class="nm-btn" id="goBtn" type="button">Réessayer</button></div>';
+    say("Ce n'est pas grave, je te donne d'autres questions. Respire un grand coup !");
+    card.innerHTML = '<div class="inter"><h2>Presque !</h2><p>' + S.good + ' bonne' + (S.good > 1 ? 's' : '') + ' réponse' + (S.good > 1 ? 's' : '') + ' sur 4, il en fallait ' + SEUIL + '. Nouvelle série de questions !</p><button class="nm-btn" id="goBtn" type="button">Réessayer</button></div>';
     $('#goBtn').onclick = () => { NM.sfx.click(); startTry(); }; $('#goBtn').focus({ preventScroll: true });
   }
 }
@@ -381,7 +378,7 @@ function intro() {
   S.phase = 'inter'; S.cur = null; updateJokers();
   const p = S.palier;
   say(PALIERS[p].intro);
-  $('#card').innerHTML = '<div class="inter"><div class="big">Palier ' + p + ' sur 4</div><h2>' + PALIERS[p].nom + '</h2><p>4 questions. Il faut en réussir ' + seuil() + ' pour ouvrir le verrou n°' + p + '.</p><button class="nm-btn" id="goBtn" type="button">C\'est parti</button></div>';
+  $('#card').innerHTML = '<div class="inter"><div class="big">Palier ' + p + ' sur 4</div><h2>' + PALIERS[p].nom + '</h2><p>4 questions. Il faut en réussir ' + SEUIL + ' pour ouvrir le verrou n°' + p + '.</p><button class="nm-btn" id="goBtn" type="button">C\'est parti</button></div>';
   $('#goBtn').onclick = () => { NM.sfx.click(); startTry(); }; $('#goBtn').focus({ preventScroll: true });
 }
 

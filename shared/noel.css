@@ -32,3 +32,13 @@
 html.nm-contraste .nm-panel{border-color:#fff;background:#000}
 html.nm-contraste .nm-panel p{color:#fff}
 html.nm-reduit *{animation-duration:.001s!important;transition-duration:.001s!important}
+
+/* fenêtre Manette */
+.nm-padb{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 0}
+.nm-padb span{padding:7px 2px;border-radius:8px;border:1px solid var(--ligne);font-weight:800;font-size:13px;text-align:center}
+.nm-padb span.on{background:var(--or);color:var(--nuit);border-color:var(--or)}
+.nm-pads{display:flex;gap:30px;justify-content:center}
+.nm-pads i{width:60px;height:60px;border-radius:50%;border:2px solid var(--ligne);display:grid;place-items:center}
+.nm-pads b{width:16px;height:16px;border-radius:50%;background:var(--or)}
+.nm-openpad{font-size:14px;padding:7px 12px}
+@media (max-width:520px){.nm-padb{grid-template-columns:repeat(4,1fr)}}

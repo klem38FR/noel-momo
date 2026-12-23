@@ -199,12 +199,14 @@
       check('_muted', 'Couper tout le son (touche M)') +
       '<h3>Contrôles</h3>' + range('sensibilite', 'Sensibilité de la visée', 0.3, 2.5, 0.1, FMT.sensibilite) + check('inverserY', 'Inverser l\'axe vertical') +
       check('vibration', 'Vibrations de la manette') + check('aideVisee', 'Aide à la visée') +
+      '<div class="nm-set"><span>Manette</span><button type="button" class="nm-btn alt nm-openpad">Tester et configurer</button></div>' +
       '<h3>Jeu</h3>' + choice('difficulte', 'Difficulté', [['facile', 'Facile'], ['normal', 'Normale'], ['difficile', 'Difficile']]) +
       choice('texte', 'Taille du texte', [[1, 'Normale'], [1.25, 'Grande'], [1.5, 'Très grande']]) +
       choice('mouvement', 'Animations réduites', [['auto', 'Auto'], ['oui', 'Oui'], ['non', 'Non']]) + check('contraste', 'Contraste renforcé') +
       '<p class="nm-small">Manette : croix pour choisir, gauche/droite pour régler, A pour cocher, B pour fermer.</p></div>',
       [{ label: 'Fermer', onClick: () => { try { if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus(); } catch (e) {} if (onClose) onClose(); } }]);
     o.classList.add('nm-settings-overlay');
+    o.querySelector('.nm-openpad').onclick = () => { NM.sfx.click(); NM.manette(); };
     o.querySelectorAll('[data-k]').forEach(el => {
       const k = el.dataset.k;
       if (k === '_muted') { el.checked = !!data.muted; el.onchange = () => NM.setMuted(el.checked); return; }
@@ -227,6 +229,102 @@
     h.classList.toggle('nm-reduit', !!red); NM.reducedMotion = !!red;
   }
   applyComfort(); addEventListener('nm:settings', applyComfort);
+
+  /* ---------- manettes : une seule source pour tout le jeu ----------
+     navigator.getGamepads() est enveloppé : les chapitres reçoivent au plus UNE manette, celle qui est réellement utilisée,
+     toujours présentée dans la disposition « standard » (A B X Y = 0 1 2 3, LB RB LT RT = 4..7, Select 8, Start 9, L3 R3, croix 12..15).
+     - plusieurs périphériques : la dernière manette sur laquelle on a agi l'emporte (un périphérique fantôme ne bloque plus rien) ;
+     - manette non standard : disposition apprise (NM.manette()), sinon la disposition DirectInput la plus courante. */
+  const rawPads = (() => { const f = navigator.getGamepads || navigator.webkitGetGamepads; return () => { try { return f ? [...f.call(navigator)].filter(g => g && g.connected !== false) : []; } catch (e) { return []; } }; })();
+  const PAD = { mem: {}, cur: null, off: false, said: {} };
+  const padVal = b => (b ? (typeof b === 'object' ? Math.max(b.value || 0, b.pressed ? 1 : 0) : +b) : 0);
+  function padWatch() {                                        // repère la manette sur laquelle on vient d'agir
+    const pads = rawPads();
+    for (const g of pads) {
+      const k = g.index + '|' + g.id, bt = g.buttons.map(b => padVal(b) > 0.5), m = PAD.mem[k];
+      if (!m) { PAD.mem[k] = { rest: [...g.axes], ax: [...g.axes], bt, t: 0 }; if (bt.some(Boolean)) PAD.mem[k].t = 1; continue; }
+      if (bt.some((v, i) => v && !m.bt[i]) || g.axes.some((v, i) => Math.abs(v - m.ax[i]) > 0.4)) { m.t = performance.now(); m.ax = [...g.axes]; }
+      m.bt = bt;
+    }
+    let best = null, bt = -1;
+    for (const g of pads) { const m = PAD.mem[g.index + '|' + g.id], s = m.t || (g.mapping === 'standard' ? 0.5 : 0); if (s > bt) { bt = s; best = g; } }
+    PAD.cur = best; return best;
+  }
+  /* sources : ['b', bouton] · ['a', axe, sens] · ['h', axe, valeur] (croix codée sur un seul axe) */
+  const DIRECT = { 0: ['b', 1], 1: ['b', 2], 2: ['b', 0], 3: ['b', 3], 4: ['b', 4], 5: ['b', 5], 6: ['b', 6], 7: ['b', 7], 8: ['b', 8], 9: ['b', 9], 10: ['b', 10], 11: ['b', 11] };
+  const HATS = [[-1, 12], [-0.714, 12, 15], [-0.428, 15], [-0.143, 13, 15], [0.143, 13], [0.428, 13, 14], [0.714, 14], [1, 12, 14]];
+  function padMap(id) { return (data.manettes || {})[id] || null; }
+  function padNormal(g) {
+    const map = padMap(g.id); if (g.mapping === 'standard' && !map) return g;
+    const m = PAD.mem[g.index + '|' + g.id], rest = i => { const r = m ? m.rest[i] : 0; return Math.abs(r) > 0.6 ? r : 0; };
+    const read = s => { if (!s) return 0; if (s[0] === 'b') return padVal(g.buttons[s[1]]); const v = g.axes[s[1]] || 0; if (s[0] === 'h') return Math.abs(v - s[2]) < 0.08 ? 1 : 0; const r = rest(s[1]); return Math.max(0, Math.min(1, (v - r) * s[2] / (r ? 2 : 1))); };
+    const src = map ? map.b : DIRECT, val = []; for (let i = 0; i < 17; i++) val[i] = read(src[i]);
+    let axes;
+    if (map) axes = map.a.map(s => (s ? (g.axes[s[1]] || 0) * s[2] : 0));
+    else {
+      const n = g.axes.length; const ax = i => (rest(i) ? 0 : g.axes[i] || 0); axes = [ax(0), ax(1), n >= 3 ? ax(2) : 0, n >= 6 ? ax(5) : (n >= 4 ? ax(3) : 0)];   // un axe au repos en butée est une gâchette, pas un stick
+      if (n >= 10) { const h = HATS.find(x => Math.abs(g.axes[9] - x[0]) < 0.08); if (h) h.slice(1).forEach(i => { val[i] = 1; }); }
+      for (let i = 12; i < 16 && g.buttons.length >= 16; i++) val[i] = Math.max(val[i], padVal(g.buttons[i]));
+    }
+    if (map) HATS.forEach(h => { if (h.length > 2 && src[h[1]] && src[h[1]][0] === 'h' && Math.abs((g.axes[src[h[1]][1]] || 0) - h[0]) < 0.08) h.slice(1).forEach(i => { val[i] = 1; }); });
+    return { id: g.id, index: g.index, connected: true, mapping: 'standard', timestamp: g.timestamp, vibrationActuator: g.vibrationActuator, axes: axes.map(v => (Math.abs(v) > 1.05 ? 0 : v)), buttons: val.map(v => ({ pressed: v > 0.5, touched: v > 0.1, value: v })) };
+  }
+  function activePads() { if (PAD.off) return []; const g = padWatch(); return g ? [padNormal(g)] : []; }
+  try { Object.defineProperty(navigator, 'getGamepads', { value: activePads, configurable: true, writable: true }); } catch (e) {}
+  const padName = g => (g.id || 'Manette').replace(/\s*\((STANDARD GAMEPAD|Vendor|Product)[^)]*\)?.*/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '').trim() || 'Manette';
+
+  /* Fenêtre « Manette » : état en direct et apprentissage des boutons. */
+  const PAD_BTN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'];
+  NM.manette = function (onClose) {
+    const prev = document.activeElement; let live = true;
+    const o = NM.modal('<h2>Manette</h2><div class="nm-pad"><p class="nm-padid" role="status"></p><div class="nm-padb">' + PAD_BTN.map((b, i) => '<span data-i="' + i + '">' + b + '</span>').join('') + '</div><div class="nm-pads"><i><b></b></i><i><b></b></i></div>' +
+      '<p class="nm-small">Appuie sur les boutons : chacun doit s\'allumer sous le bon nom. Sinon, choisis « Configurer ».</p></div>',
+      [{ label: 'Fermer', alt: true, onClick: () => { live = false; try { if (prev && document.contains(prev)) prev.focus(); } catch (e) {} if (onClose) onClose(); } },
+       { label: 'Configurer', keep: true, onClick: () => learn() }, { label: 'Disposition d\'origine', alt: true, keep: true, onClick: () => { const g = PAD.cur; if (g && data.manettes) { delete data.manettes[g.id]; NM.save(); } } }]);
+    o.classList.add('nm-pad-overlay');
+    const box = o.querySelector('.nm-pad'), home = box.innerHTML, row = o.querySelector('.nm-row');
+    (function show() {
+      if (!live || !document.contains(o)) return; requestAnimationFrame(show); if (PAD.off) return;
+      const g = activePads()[0], id = o.querySelector('.nm-padid'), n = rawPads().length; if (!id) return;
+      id.textContent = g ? padName(g) + (padMap(g.id) ? ' · configurée' : PAD.cur.mapping === 'standard' ? ' · reconnue' : ' · disposition devinée, à vérifier') + (n > 1 ? ' (' + n + ' périphériques vus)' : '') : 'Aucune manette vue. Branche-la, puis appuie sur un de ses boutons.';
+      o.querySelectorAll('.nm-padb span').forEach((s, i) => s.classList.toggle('on', !!(g && g.buttons[i] && g.buttons[i].pressed)));
+      o.querySelectorAll('.nm-pads b').forEach((b, i) => { b.style.transform = 'translate(' + (g ? g.axes[i * 2] || 0 : 0) * 20 + 'px,' + (g ? g.axes[i * 2 + 1] || 0 : 0) * 20 + 'px)'; });
+    })();
+    function learn() {
+      const g0 = PAD.cur; if (!g0) return;
+      const key = g0.index + '|' + g0.id, get = () => rawPads().find(g => g.index + '|' + g.id === key);
+      const steps = [[0, 'le bouton du BAS (A ou ✕)'], [1, 'le bouton de DROITE (B ou ○)'], [2, 'le bouton de GAUCHE (X ou □)'], [3, 'le bouton du HAUT (Y ou △)'], [4, 'la tranche gauche du haut (LB / L1)'], [5, 'la tranche droite du haut (RB / R1)'], [6, 'la gâchette gauche (LT / L2)'], [7, 'la gâchette droite (RT / R2)'],
+        [8, 'Select / Share'], [9, 'Start / Options'], [12, 'la croix vers le HAUT'], [13, 'la croix vers le BAS'], [14, 'la croix vers la GAUCHE'], [15, 'la croix vers la DROITE'],
+        ['a0', 'le stick GAUCHE vers la DROITE'], ['a1', 'le stick GAUCHE vers le BAS'], ['a2', 'le stick DROIT vers la DROITE'], ['a3', 'le stick DROIT vers le BAS']];
+      const map = { b: {}, a: [null, null, null, null] }; let n = 0, wait = true, rest = null, base = null, calm = performance.now();
+      PAD.off = true; row.style.display = 'none';
+      box.innerHTML = '<p class="nm-small" id="nmPadN"></p><p style="font-size:22px;font-weight:800;min-height:62px" id="nmPadQ" role="status"></p><div class="nm-row"><button type="button" class="nm-btn" id="nmPadSkip">Je n\'ai pas ce bouton</button><button type="button" class="nm-btn alt" id="nmPadStop">Annuler</button></div>';
+      const end = save => { PAD.off = false; if (save) { data.manettes = Object.assign({}, data.manettes, { [g0.id]: map }); NM.save(); NM.sfx.fanfare(); } if (document.contains(o)) { box.innerHTML = home; row.style.display = ''; const f = row.querySelector('button'); if (f) f.focus(); } };
+      const ask = () => { if (n >= steps.length) { n = -1; end(true); return; } box.querySelector('#nmPadN').textContent = 'Étape ' + (n + 1) + ' sur ' + steps.length + ' · relâche tout, puis :'; box.querySelector('#nmPadQ').textContent = 'Appuie sur ' + steps[n][1].replace(/^le stick/, 'pousse le stick'); if (/stick/.test(steps[n][1])) box.querySelector('#nmPadQ').textContent = 'Pousse ' + steps[n][1]; };
+      box.querySelector('#nmPadSkip').onclick = () => { n++; wait = true; calm = performance.now(); ask(); };
+      box.querySelector('#nmPadStop').onclick = () => { n = -1; end(false); };
+      ask();
+      (function loop() {
+        if (n < 0) return; if (!document.contains(o)) { PAD.off = false; return; } requestAnimationFrame(loop);
+        const g = get(); if (!g) return; const down = g.buttons.findIndex(b => padVal(b) > 0.6);
+        if (wait) {                                             // attend que tout soit relâché, puis mémorise la position de repos
+          const still = rest && g.axes.every((v, i) => Math.abs(v - rest[i]) < 0.12); rest = [...g.axes];
+          const now = performance.now(); if (down >= 0 || !still || (base && g.axes.some((v, i) => Math.abs(v - base[i]) > 0.3))) calm = now; if (now - calm > 180) { wait = false; base = base || rest; } return;
+        }
+        const st = steps[n][0], axis = typeof st === 'string'; let src = null;
+        if (!axis && down >= 0) src = ['b', down];
+        else { let bi = -1, bd = 0.55; g.axes.forEach((v, i) => { const d = Math.abs(v - rest[i]); if (d > bd) { bd = d; bi = i; } }); if (bi >= 0) src = st >= 12 && Math.abs(rest[bi]) > 1.05 ? ['h', bi, +g.axes[bi].toFixed(3)] : ['a', bi, g.axes[bi] > rest[bi] ? 1 : -1]; }
+        if (!src) return;
+        if (axis) map.a[+st[1]] = src; else map.b[st] = src;
+        NM.sfx.ok(); n++; wait = true; calm = performance.now(); ask();
+      })();
+    }
+    return o;
+  };
+  /* Première action sur une manette : on dit laquelle est utilisée, et quoi faire si elle n'est pas standard. */
+  addEventListener('gamepadconnected', () => setTimeout(padWatch, 0));
+  setInterval(() => { const g = PAD.cur, m = g && PAD.mem[g.index + '|' + g.id]; if (!m || m.t < 1 || PAD.said[g.id] || PAD.off) return; PAD.said[g.id] = 1;
+    if (g.mapping !== 'standard' && !padMap(g.id)) NM.toast('Manette « ' + padName(g) + ' » : si les boutons sont mélangés, va dans Paramètres › Manette.', 6000); }, 500);
 
   /* ---------- navigation à la manette dans les fenêtres NM (.nm-overlay) ---------- */
   const padPrev = {}; let padRep = 0;

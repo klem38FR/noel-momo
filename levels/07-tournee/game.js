@@ -184,7 +184,7 @@ function onPadButton(b){
   else if(game.state==='paused'){if(b===9&&!settingsOpen())setPause(false);}
   else if(game.state==='cinematic'){if(b===0||b===9)cinematicNext(false);else if(b===1||b===8)cinematicNext(true);}
   else if(game.state==='credits'){if(b===0||b===9||b===1)endCredits();}
-  else if(game.state==='title'){if(b===9&&UI.canStart()&&!settingsOpen())UI.start();}
+  else if(game.state==='title'){if((b===9||b===0&&!/SELECT|INPUT/.test((document.activeElement||{}).tagName||''))&&UI.canStart()&&!settingsOpen())UI.start();}
 }
 /* Vues : 3 = plongeante (par défaut : traîneau et toits vus d'en haut, pour viser), 0 = poursuite, 1 = large, 2 = cockpit */
 const VUES=[3,0,1,2],VUE_NOM={3:'Vue plongeante',0:'Vue poursuite',1:'Vue large',2:'Vue cockpit'};

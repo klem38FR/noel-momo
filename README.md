@@ -21,7 +21,7 @@ Le jeu se compose de pages statiques, sans build ni dépendance.
 - **En ligne (GitHub Pages)** : dans les *Settings* du dépôt, ouvrir *Pages*, puis choisir *Source : Deploy from a branch*, *Branch : main* et le dossier */ (root)*. Le jeu est alors disponible à `https://klem38fr.github.io/noel-momo/`.
 - **En local** : depuis la racine du dépôt, lancer `python3 -m http.server 8000`, puis ouvrir `http://localhost:8000`. Un serveur est nécessaire, car certains chapitres chargent leurs données avec `fetch`.
 
-Contrôles : tout le jeu se joue au **clavier + souris** (AZERTY ou QWERTY) ou entièrement à la **manette** (A valider, B retour, Start pause). Le tactile est disponible sur la plupart des chapitres. La touche **M** coupe le son et **Échap** met en pause. La progression est enregistrée dans le navigateur.
+Contrôles : tout le jeu se joue au **clavier + souris** (AZERTY ou QWERTY) ou entièrement à la **manette** (A valider, B retour, Start pause). Toute manette reconnue par le navigateur convient : **Paramètres › Manette** permet de la tester et, si ses boutons sont mélangés, de la configurer (disposition mémorisée par modèle). Le tactile est disponible sur la plupart des chapitres. La touche **M** coupe le son et **Échap** met en pause. La progression est enregistrée dans le navigateur.
 
 **Paramètres** (hub et pause de chaque chapitre) : volumes général, musique et effets ; sensibilité et inversion de la visée ; vibrations ; aide à la visée ; difficulté (facile, normale, difficile) ; taille du texte, animations réduites, contraste.
 

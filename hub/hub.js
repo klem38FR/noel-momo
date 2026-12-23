@@ -277,7 +277,7 @@
       '<div class="nm-row"><button class="nm-btn danger" id="r-yes" type="button">Oui, tout effacer</button><button class="nm-btn alt" id="r-no" type="button">Non, je garde tout</button></div>', '', '#r-no');
     $('#r-no', p.el).onclick = closePanel;
     $('#r-yes', p.el).onclick = () => {
-      const d = NM.load(), s = d.settings, m = d.muted, mu = d.music; NM.reset(); NM.save({ settings: s, muted: m, music: mu });   // reset() efface done, hub et secrets
+      const d = NM.load(), s = d.settings, m = d.muted, mu = d.music, mt = d.manettes; NM.reset(); NM.save({ settings: s, muted: m, music: mu, manettes: mt });   // reset() efface done, hub et secrets
       closePanel(); panels.length = 0; document.querySelectorAll('.nm-overlay').forEach(e => e.remove());
       sel = 0; comp = null; refreshTitle(); show('title', '#b-main'); toast('C\'est tout neuf !');
     };

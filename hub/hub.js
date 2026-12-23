@@ -333,6 +333,7 @@
     const finish = () => { const i = panels.indexOf(p); if (i >= 0) { panels.splice(i, 1); o.remove(); if (opener && document.body.contains(opener)) opener.focus({ preventScroll: true }); } };
     p.close = finish;
     $('#c-close', o).onclick = finish;
+    if (!red) { const inn = $('.inner', o); inn.style.animationDuration = Math.round((inn.offsetHeight + innerHeight) / 62) + 's'; }
     if (!red) { $('.inner', o).addEventListener('animationend', finish); $('.roll', o).addEventListener('click', finish); }
     else {
       let pg = 0; const pages = [...o.querySelectorAll('.page')], nb = $('#c-next', o);

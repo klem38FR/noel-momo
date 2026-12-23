@@ -8,7 +8,7 @@ const TEXTS={
   momoToast:'Quota atteint ! La maison de Momo t\'attend avec un cadeau doré.',
   endCards:[
     'Dans toute la ville, des fenêtres s\'allument. Les enfants dorment encore, mais les cheminées chantent.',
-    'Derrière toi, le Père Fouettard serre le sac de cadeaux contre lui. Pour la première fois de l\'année, il sourit un tout petit peu.',
+    'À côté de toi, le Père Fouettard serre le sac de cadeaux contre lui. Pour la première fois de l\'année, il sourit un tout petit peu.',
     'Rodolphe ralentit. Les neuf rennes soufflent des nuages de buée. Le Père Noël s\'étire : « Ho ho ho ! Tout est livré. »',
     null, // carte Momo (voir ci-dessous)
     'Au Pôle Nord, les lutins ont préparé le chocolat chaud. Le traîneau tourne, le soleil se lève sur les glaces.',
@@ -16,7 +16,6 @@ const TEXTS={
   endMomoDelivered:'Et chez toi, Momo, un cadeau tout doré t\'attend sous le sapin. Il y a des surprises qu\'on n\'oublie pas.',
   endMomoMissed:'Quelque part, ta petite lettre, Momo, n\'a pas encore reçu de réponse. Il reste un peu de nuit pour y penser.',
   creditsThanks:'Merci d\'avoir joué, Momo. Joyeux Noël !',
-  creditsIdea:'Idée, direction et inspiration : Momo',
   victoryTitle:'Joyeux Noël, Momo !',
 };
 
@@ -914,7 +913,9 @@ function render(){
       draw(MODELS.traineau.mesh,Ms);
       if(MODELS.traineau.glowMesh)draw(MODELS.traineau.glowMesh,Ms,[1,1,1],1);
       const sn=MODELS.traineau.anchors.siege||[0,1.1,0.55];
-      draw(MODELS.santa.mesh,trsMat(P.q,add(P.pos,Q.rot(P.q,add(SOFF,mulS(sn,sc)))),sc));
+      // les deux compères côte à côte : le Père Noël conduit, le Père Fouettard tient le sac
+      const assis=(m,dx,dy,teinte)=>{if(m&&!m.placeholder)draw(m.mesh,trsMat(P.q,add(P.pos,Q.rot(P.q,add(SOFF,[(sn[0]+dx)*sc,sn[1]*sc+dy,sn[2]*sc]))),sc*0.9),teinte);};
+      assis(MODELS.santa,-0.37,0);assis(MODELS.fouettard,0.37,Math.sin(time*5)*0.03,[1.6,1.55,1.5]);
     }
     draw(M_TRACES,trsMat(P.q,P.pos,1));
     for(const r of convoyMats()){

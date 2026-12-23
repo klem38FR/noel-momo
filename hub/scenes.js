@@ -70,17 +70,7 @@ window.HubText = (function () {
     ] }
   };
   const DUREES = ['environ 4 à 6 min', 'environ 8 à 10 min', 'environ 7 à 9 min', 'environ 6 à 8 min', 'environ 6 à 8 min', 'environ 8 à 10 min', 'environ 6 à 8 min'];
-  const CREDITS = [
-    ['NOËL MOMO', 'Un jeu de Noël fait avec amour'],
-    ['Dédié à', 'Momo, notre joueuse préférée'],
-    ['Conception du jeu et des niveaux', 'Une équipe d\'agents Claude'],
-    ['Programmation', 'Une équipe d\'agents Claude'],
-    ['Musique et sons', 'Synthétisés en direct avec WebAudio'],
-    ['Modèles 3D', 'Créés avec Blender, exportés en JSON'],
-    ['Polices', 'Mountains of Christmas et Nunito (Google Fonts)'],
-    ['Merci à', 'Les lutins (même les rebelles), les rennes, Mère Noël,|le Père Fouettard, qui a fini par monter dans le traîneau,|et toi, Momo, qui as joué jusqu\'au bout.'],
-    ['Joyeux Noël !', '']
-  ];
+  const CREDITS = window.NM_CREDITS;   // textes dans shared/credits.js (communs avec la fin de La Tournée)
   const MSG = [[0, 9, `Bravo Momo ! Tu as sauvé Noël. Pourquoi ne pas rejouer pour décrocher plus d'étoiles ?`],
     [10, 17, `Super boulot ! Beaucoup d'étoiles sont à toi.`],
     [18, 20, `Quasi parfait ! Il ne manque que quelques étoiles.`],

@@ -329,10 +329,10 @@ const UI={
     const cur={score:game.score,stars:totalStars()};
     let rows='';for(let i=0;i<7;i++){if(i===6&&!(d[CHAPTER_ID]))rows+='<div class="cr">Chapitre 7 : La Tournée <span>'+cur.score+' '+stars(cur.stars)+'</span></div>';else rows+=row(i);}
     const el=$('credits');el.classList.remove('hidden');
-    el.innerHTML='<div id="crIn"><h1>NOËL MOMO</h1><p>Un jeu de Noël, fait avec amour.</p><br>'+rows+'<br><p>'+escapeHtml(TEXTS.creditsIdea)+'</p><p>Game design et level design : l\'équipe de rédaction</p><p>Programmation : l\'équipe de développement</p><p>Modèles 3D : Blender (scripts maison)</p><p>Musique et sons : synthèse WebAudio, composition originale</p><p>Moteur de vol : Ciel Libre ; moteur de tennis : Balle de Break</p><br><p>Remerciements : le Père Noël, Rodolphe, Tornade, Danseur, Furie, Fringant, Comète, Cupidon, Éclair, Tonnerre, et le Père Fouettard (bon joueur).</p><br><h2>'+escapeHtml(TEXTS.creditsThanks)+'</h2><p class="hint">Appuie sur Entrée pour continuer</p></div>';
+    el.innerHTML='<div id="crIn"><h1>NOËL MOMO</h1><p>Un jeu de Noël, fait avec amour.</p><br>'+rows+'<br>'+(window.NM_CREDITS||[]).slice(1,-1).map(b=>'<h3>'+escapeHtml(b[0])+'</h3>'+b[1].split('|').map(l=>'<p>'+escapeHtml(l)+'</p>').join('')).join('')+'<br><h2>'+escapeHtml(TEXTS.creditsThanks)+'</h2><p class="hint">Appuie sur Entrée pour continuer</p></div>';
     game.creditsY=H;UI.creditsStep(0);
   },
-  creditsStep(dt){const inn=$('crIn');if(!inn)return;game.creditsY-=40*dt*(keys.has('ArrowDown')?4:1);inn.style.transform='translateY('+game.creditsY+'px)';
+  creditsStep(dt){const inn=$('crIn');if(!inn)return;game.creditsY-=62*dt*(keys.has('ArrowDown')||(input.gPitch||0)>0.4?4:1);inn.style.transform='translateY('+game.creditsY+'px)';
     if(game.creditsY<-inn.offsetHeight-20)endCredits();},
   hideCredits(){$('credits').classList.add('hidden');},
   victory(o){
@@ -411,7 +411,7 @@ async function boot(){
   const prog=$('loadbar');
   MODELS=await loadModels(p=>{prog.style.width=Math.round(p*100)+'%';});
   for(const n of Object.keys(MODELS)){const m=MODELS[n];if(!m||!m.data)continue;m.mesh=new Mesh({a:m.data,n:m.count});if(m.glow)m.glowMesh=new Mesh({a:m.glow.data,n:m.glow.count});}
-  MODELS.santa=MODELS['pere-noel'];MODELS.traineau.mesh=MODELS.traineau.mesh;
+  MODELS.santa=MODELS['pere-noel'];MODELS.fouettard=MODELS['pere-fouettard'];MODELS.traineau.mesh=MODELS.traineau.mesh;
   MODELS.renne.mesh=MODELS.renne.mesh;
   city=genCity(MODELS);city.mounts=genMountains(MODELS);world=buildWorld(city);
   city.landmarks.momo.lit=true;city.landmarks.eglise.lit=true;

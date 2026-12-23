@@ -244,7 +244,7 @@ function placeholderModel(name){
   return {name,data:b.a.slice(0,b.n*9),count:b.n,glow:null,anchors,bounds:{min:[-d[0]/2,0,-d[2]/2],max:[d[0]/2,d[1],d[2]/2]},placeholder:true};
 }
 async function loadModels(onProgress){
-  const names=['traineau','renne','rodolphe','pere-noel','maison-a','maison-b','maison-c','immeuble','eglise','sapin','sapin-geant','cadeau','lampadaire','montagne-a','montagne-b','montagne-c'];
+  const names=['traineau','renne','rodolphe','pere-noel','pere-fouettard','maison-a','maison-b','maison-c','immeuble','eglise','sapin','sapin-geant','cadeau','lampadaire','montagne-a','montagne-b','montagne-c'];
   const out={};let done=0,fails=0;
   await Promise.all(names.map(async n=>{
     try{const r=await NM_MODELS.load([n]);out[n]=r[n];}

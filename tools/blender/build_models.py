@@ -192,6 +192,32 @@ def pere_noel():
     return m
 
 
+def pere_fouettard():
+    """Passager du traîneau, assis à côté du Père Noël : manteau brun et noir, barbe noire, chapeau, fagot de brindilles."""
+    m = Model('pere-fouettard'); manteau, sombre, barbe, chapeau = (0.36, 0.23, 0.15), (0.20, 0.13, 0.10), (0.10, 0.09, 0.10), (0.15, 0.13, 0.15)
+    m.box((0, 0, 0.36), (0.66, 0.56, 0.72), manteau, taper=0.88)        # manteau
+    m.box((0, 0.27, 0.40), (0.10, 0.05, 0.56), sombre)                  # boutonnage
+    m.box((0, 0, 0.30), (0.70, 0.60, 0.09), P['noir'])                  # ceinture
+    m.box((0, 0.30, 0.30), (0.12, 0.03, 0.11), P['metal'])
+    m.box((0, 0.2, 0.08), (0.58, 0.7, 0.18), sombre)                    # jambes (assis)
+    for sx in (-1, 1):
+        m.box((sx * 0.17, 0.54, 0.05), (0.18, 0.24, 0.12), P['noir'])   # bottes
+        m.box((sx * 0.40, 0.12, 0.45), (0.15, 0.5, 0.15), manteau, rot=[('X', 20)])
+        m.sphere((sx * 0.40, 0.38, 0.38), 0.08, sombre, seg=6, rings=4)   # moufles
+    m.box((0, 0, 0.75), (0.52, 0.46, 0.12), P['rouge_f'])               # écharpe (cadeau du Père Noël)
+    m.sphere((0, 0, 0.96), 0.21, P['peau'], seg=8, rings=6)
+    m.sphere((0, 0.10, 0.84), 0.21, barbe, seg=8, rings=5, scale=(0.95, 0.7, 1.25))
+    m.sphere((0, 0.20, 0.97), 0.045, (0.86, 0.55, 0.45), seg=6, rings=4)
+    for sx in (-1, 1): m.box((sx * 0.08, 0.195, 1.045), (0.10, 0.04, 0.03), barbe, rot=[('Y', sx * 18)])   # sourcils
+    m.cyl((0, 0, 1.12), 0.36, 0.36, 0.05, chapeau, seg=12)              # bord du chapeau
+    m.cyl((0, 0, 1.28), 0.22, 0.17, 0.30, chapeau, seg=10)
+    m.cyl((0, 0, 1.17), 0.225, 0.22, 0.06, P['rouge_f'], seg=10)        # ruban
+    for k in range(5):                                                  # fagot tenu dans la main droite
+        m.cyl((0.40 + (k - 2) * 0.025, 0.42, 0.66), 0.014, 0.022, 0.72, P['bois'] if k % 2 else P['brun_f'], seg=4, rot=[('Y', (k - 2) * 5)])
+    m.cyl((0.40, 0.42, 0.46), 0.075, 0.075, 0.06, P['ruban'], seg=6)
+    return m
+
+
 def maison(name, w, d, h, mur, toit, cheminee_x, porte=P['vert'], etages=1):
     m = Model(name)
     m.box((0, 0, h / 2), (w, d, h), mur)
@@ -379,8 +405,9 @@ def build_all():
             for mt in list(me.materials):
                 if mt and mt.users <= 1: bpy.data.materials.remove(mt)
             bpy.data.meshes.remove(me)
-    # NM_SEULEMENT = 'montagnes' (variable globale) : ne régénère que les montagnes
-    models = MONTAGNES() if globals().get('NM_SEULEMENT') == 'montagnes' else [traineau(), renne(), renne('rodolphe', P['rouge']), pere_noel(),
+    # NM_SEULEMENT = 'montagnes' ou 'passagers' (variable globale) : ne régénère que ces modèles
+    seul = globals().get('NM_SEULEMENT')
+    models = MONTAGNES() if seul == 'montagnes' else [pere_noel(), pere_fouettard()] if seul == 'passagers' else [traineau(), renne(), renne('rodolphe', P['rouge']), pere_noel(), pere_fouettard(),
               maison('maison-a', 7, 6, 4.0, P['brique'], P['tuile'], 1.6),
               maison('maison-b', 5.5, 6, 6.6, P['bleu'], P['ardoise'], -1.2, P['rouge'], etages=2),
               maison('maison-c', 8, 7, 3.6, P['bois'], P['brun_f'], -2.0, P['vert']),

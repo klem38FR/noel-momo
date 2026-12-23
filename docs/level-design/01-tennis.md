@@ -528,4 +528,4 @@ Cocher chaque ligne lors du test.
 
 ## Mise à jour du 23/12/2026 : visée à la manette
 
-Un viseur est affiché en permanence sur le court adverse dès que la manette est utilisée (même sans l'aide à la visée). Le stick droit le déplace (lent si on pousse peu, rapide à fond ; sensibilité et inversion des Paramètres respectées), il reste où on le laisse et ne sort pas du court. Au service, il est limité au carré de service. Il se recentre au début de chaque point. Le stick gauche ne sert plus qu'à courir. Doré : la balle vient vers toi ou tu sers ; blanc : tu peux déjà placer le prochain coup.
+Un viseur est affiché en permanence sur le court adverse, quels que soient le périphérique et le réglage d'aide à la visée. Le stick droit le déplace (lent si on pousse peu, rapide à fond ; sensibilité et inversion des Paramètres respectées), il reste où on le laisse et ne sort pas du court. Au service, il est limité au carré de service. Il se recentre au début de chaque point. Le stick gauche ne sert plus qu'à courir. Doré : la balle vient vers toi ou tu sers ; blanc : tu peux déjà placer le prochain coup.

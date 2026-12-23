@@ -242,9 +242,9 @@
     const pads = rawPads();
     for (const g of pads) {
       const k = g.index + '|' + g.id, bt = g.buttons.map(b => padVal(b) > 0.5), m = PAD.mem[k];
-      if (!m) { PAD.mem[k] = { rest: [...g.axes], ax: [...g.axes], bt, t: 0 }; if (bt.some(Boolean)) PAD.mem[k].t = 1; continue; }
+      if (!m) { PAD.mem[k] = { rest: [...g.axes], ax: [...g.axes], mv: g.axes.map(() => 0), bt, t: 0 }; if (bt.some(Boolean)) PAD.mem[k].t = 1; continue; }
       if (bt.some((v, i) => v && !m.bt[i]) || g.axes.some((v, i) => Math.abs(v - m.ax[i]) > 0.4)) { m.t = performance.now(); m.ax = [...g.axes]; }
-      m.bt = bt;
+      m.bt = bt; g.axes.forEach((v, i) => { m.mv[i] = Math.max(m.mv[i] || 0, Math.abs(v - m.rest[i])); });
     }
     let best = null, bt = -1;
     for (const g of pads) { const m = PAD.mem[g.index + '|' + g.id], s = m.t || (g.mapping === 'standard' ? 0.5 : 0); if (s > bt) { bt = s; best = g; } }
@@ -262,7 +262,8 @@
     let axes;
     if (map) axes = map.a.map(s => (s ? (g.axes[s[1]] || 0) * s[2] : 0));
     else {
-      const n = g.axes.length; const ax = i => (rest(i) ? 0 : g.axes[i] || 0); axes = [ax(0), ax(1), n >= 3 ? ax(2) : 0, n >= 6 ? ax(5) : (n >= 4 ? ax(3) : 0)];   // un axe au repos en butée est une gâchette, pas un stick
+      const n = g.axes.length; const ax = i => (rest(i) ? 0 : g.axes[i] || 0); axes = [ax(0), ax(1), n >= 3 ? ax(2) : 0, n >= 6 && (rest(3) || (m && m.mv[5] > m.mv[3])) ? ax(5) : (n >= 4 ? ax(3) : 0)];   // stick droit vertical : axe 3 ou 5 selon les modèles, on garde celui qui bouge
+        // un axe au repos en butée est une gâchette, pas un stick
       if (n >= 10) { const h = HATS.find(x => Math.abs(g.axes[9] - x[0]) < 0.08); if (h) h.slice(1).forEach(i => { val[i] = 1; }); }
       for (let i = 12; i < 16 && g.buttons.length >= 16; i++) val[i] = Math.max(val[i], padVal(g.buttons[i]));
     }

@@ -6,7 +6,7 @@
 <title>Le Défi du Père Fouettard · Noël Momo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="../../shared/noel.css?v=20261223f">
+<link rel="stylesheet" href="../../shared/noel.css?v=20261223g">
 <style>
 /* Chapitre 1 : le court en perspective sur canvas, menus et tableau de score en surcouche. */
 :root{
@@ -150,8 +150,8 @@ p.lead{margin:0;max-width:60ch;color:var(--muted);line-height:1.55}
   <div id="banner" role="status"><b id="banTxt"></b><span id="banSub"></span></div>
   <div id="screen"></div>
 </div>
-<script src="../../shared/core.js?v=20261223f"></script>
-<script src="../../shared/music.js?v=20261223f"></script>
+<script src="../../shared/core.js?v=20261223g"></script>
+<script src="../../shared/music.js?v=20261223g"></script>
 <script>
 
 'use strict';
@@ -312,12 +312,14 @@ addEventListener('mousemove', e => {
   const p = toLogical(e.clientX, e.clientY);
   Input.mouse.acc += Math.hypot(e.movementX || 0, e.movementY || 0);
   Input.mouse.x = p.x; Input.mouse.y = p.y;
+  if (padRecent()) { Input.mouse.acc = 0; return; }
   if (Input.mouse.acc > 40) { Input.mouse.acc = 0; Input.aimMode = 'mouse'; setDevice('mouse'); }
 });
+const padRecent = () => performance.now() - (Input.pad.t || -1e9) < 2500;
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousedown', e => {
   AudioFX.unlock();
-  if (e.target && e.target.id === 'cv') {
+  if (e.target && e.target.id === 'cv' && !padRecent()) {
     Input.down.add('M' + e.button); Input.pressed.add('M' + e.button); Input.aimMode = 'mouse'; setDevice('mouse');
     if (e.button === 1) e.preventDefault();
   }
@@ -332,7 +334,7 @@ function pollPad(dt) {
   const dz = v => Math.abs(v) < 0.22 ? 0 : (v - Math.sign(v) * 0.22) / 0.78;
   P.ax = [dz(gp.axes[0] || 0), dz(gp.axes[1] || 0), dz(gp.axes[2] || 0), dz(gp.axes[3] || 0)];
   const any = P.b.some(Boolean) || P.ax.some(v => Math.abs(v) > 0.3);
-  if (any) { setDevice('pad'); Input.aimMode = 'pad'; AudioFX.unlock(); }
+  if (any) { P.t = performance.now(); setDevice('pad'); Input.aimMode = 'pad'; AudioFX.unlock(); }
   // navigation de menu (croix + stick gauche) avec répétition
   let dir = '';
   if (P.b[12] || P.ax[1] < -0.6) dir = 'up'; else if (P.b[13] || P.ax[1] > 0.6) dir = 'down';
@@ -1487,31 +1489,21 @@ function shadowEllipse(x, y, rx, ry, a) {
 function seg(a, b, w, col) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
 function dot(p, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); }
 function drawPadReticle(T, actif, queued) {
-  const col = actif ? '#f4c95d' : 'rgba(255,255,255,0.8)', R = 0.62;
+  const col = actif ? '#f4c95d' : '#ffffff', R = 0.8;
   const anneau = (r, w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, p = proj(T.x + Math.cos(a) * r, T.y + Math.sin(a) * r, 0.01); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.stroke(); };
   const croix = (w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = proj(T.x + x * R * 0.7, T.y + y * R * 0.7, 0.01), b = proj(T.x + x * R * 1.45, T.y + y * R * 1.45, 0.01); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } };
   anneau(R, 6, 'rgba(8,16,34,0.75)'); croix(6, 'rgba(8,16,34,0.75)'); anneau(R, 3, col); croix(3, col);
   const c = proj(T.x, T.y, 0.01); dot(c, 5, 'rgba(8,16,34,0.75)'); dot(c, 3, col);
-  const mot = queued ? { drive: 'FRAPPE', lob: 'LOB', slice: T.y < 5 ? 'AMORTIE' : 'SLICE', special: 'BOULE DE NEIGE' }[queued.type] : PadAim.moved ? '' : 'STICK DROIT : VISER';
+  const mot = queued ? { drive: 'FRAPPE', lob: 'LOB', slice: T.y < 5 ? 'AMORTIE' : 'SLICE', special: 'BOULE DE NEIGE' }[queued.type] : Input.aimMode !== 'pad' || PadAim.moved ? '' : 'STICK DROIT : VISER';
   if (mot) { ctx.font = '800 14px "Nunito",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8,16,34,0.8)'; const y = proj(T.x, T.y + R * 1.5, 0.01).y - 8; ctx.strokeText(mot, c.x, y); ctx.fillStyle = col; ctx.fillText(mot, c.x, y); }
 }
+/* Viseur du court adverse : TOUJOURS dessiné pendant un point, quel que soit le périphérique ou le réglage d'aide.
+   Manette : on le déplace au stick droit. Souris : il suit le pointeur. Clavier seul : il suit la direction tenue. */
 function drawReticle() {
-  const padAim = Input.aimMode === 'pad';                 // à la manette, le viseur EST le pointeur : toujours affiché
-  if (!padAim && !NM.settings().aideVisee) return;
   const M = Game.M, P = Game.P, b = Game.ball;
-  let T = null;
-  if (M.phase === 'serve' && M.server === -1) T = playerServeAim();
-  else if (M.live && (b.lastHitBy === 1 || Input.aimMode === 'mouse')) T = playerAim(P.queued ? P.queued.type : 'drive');
-  else if (padAim && !M.matchOver) T = playerAim('drive');
+  const sert = M.phase === 'serve' && M.server === -1, T = sert ? playerServeAim() : playerAim(P.queued ? P.queued.type : 'drive');
   if (!T) return;
-  if (padAim) { drawPadReticle(T, M.live && b.lastHitBy === 1 || M.phase === 'serve' && M.server === -1, P.queued); return; }
-  const pul = 1 + Math.sin(Game.time * 9) * 0.08, R = 0.42 * pul;
-  ctx.strokeStyle = 'rgba(244,201,93,0.9)'; ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2, p = proj(T.x + Math.cos(a) * R, T.y + Math.sin(a) * R, 0.01); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
-  ctx.stroke();
-  const c = proj(T.x, T.y, 0.01); dot(c, 2.5, 'rgba(244,201,93,0.9)');
-  if (P.queued) { ctx.fillStyle = 'rgba(244,201,93,0.9)'; ctx.font = '800 13px "Nunito",sans-serif'; ctx.textAlign = 'center'; ctx.fillText({ drive: 'FRAPPE', lob: 'LOB', slice: T.y < 5 ? 'AMORTIE' : 'SLICE', special: 'BOULE DE NEIGE' }[P.queued.type], c.x, c.y - 0.6 * c.k - 4); }
+  drawPadReticle(T, sert || (M.live && b.lastHitBy === 1), P.queued);
 }
 function drawMarks(dt) {
   for (const f of Game.fx) if (f.t === 'mark') {

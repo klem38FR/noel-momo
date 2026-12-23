@@ -27,7 +27,7 @@ const CH = ['01-tennis', '02-atelier', '03-emballage', '04-quiz', '05-rennes', '
     if (btn) await btn.click({ force: true });
     const isDone = () => p.evaluate(i => { try { return !!JSON.parse(localStorage.getItem('noel-momo-v1')).done[i]; } catch (e) { return false; } }, id);
     let done = false;
-    for (let t = 0; t < 30 && btn && !(done = await isDone()); t++) await p.waitForTimeout(500);
+    for (let t = 0; t < 50 && btn && !(done = await isDone()); t++) { const c = await p.$('#scrollBtn.on'); if (c) await c.click().catch(() => {}); await p.waitForTimeout(500); }
     const ok = !errs.length && btn && done;
     console.log((ok ? 'ok   ' : 'ÉCHEC') + ' ' + id, btn ? '' : '(pas de bouton debug)', done ? '' : '(progression non enregistrée)', errs.join(' | '));
     if (!ok) fail++;

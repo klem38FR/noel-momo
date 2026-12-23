@@ -91,7 +91,7 @@ Un joker s'utilise une fois par question, et ne se recharge pas à l'échec d'un
 ## 4. Fin du chapitre
 
 1. Après la bonne réponse qui valide le palier 4 : le dernier verrou s'ouvre, le coffre tremble puis la porte pivote (environ 2 s).
-2. Un **parchemin** sort du coffre et se déroule (animation CSS d'environ 3 s, sautable par clic ou Entrée) : titre « Liste des enfants sages », puis environ 30 prénoms qui apparaissent un à un (Léa, Hugo, Inès, Lucas, Emma, Louis, Jade, Gabriel, Alice, Nathan, Chloé, Arthur, Manon, Jules, Camille, Léo, Zoé, Raphaël, Lina, Adam, Anna, Noah, Mila, Tom, Sarah, Ethan, Eva, Théo... et « Momo » en dernier, en doré).
+2. Un **parchemin** sort du coffre et se déroule (les noms s'écrivent un à un ; un clic, Entrée ou A affiche toute la liste ; la suite ne vient que par le bouton « Continuer », qui apparaît sous la liste à la fin) : titre « Liste des enfants sages », puis environ 30 prénoms qui apparaissent un à un (Léa, Hugo, Inès, Lucas, Emma, Louis, Jade, Gabriel, Alice, Nathan, Chloé, Arthur, Manon, Jules, Camille, Léo, Zoé, Raphaël, Lina, Adam, Anna, Noah, Mila, Tom, Sarah, Ethan, Eva, Théo... et « Momo » en dernier, en doré).
 3. À la fin de l'animation, appel de :
    `NM.victory('04-quiz', { score, stars, temps }, { title: 'Le coffre est ouvert !', body: 'La liste des enfants sages est à toi. Plus qu'à retrouver les rennes.' })`
    (`NM.victory` enregistre via `NM.complete`, joue la fanfare et propose « Continuer : La Traque des Rennes » / « Retour au hub » ; ne pas appeler `NM.complete` en plus). Le panneau affiche aussi les étoiles et le détail (bonnes réponses, jokers, temps).

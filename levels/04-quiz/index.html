@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Le Coffre du Lutin Archiviste - Noël Momo</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../../shared/noel.css?v=20261223c">
+<link rel="stylesheet" href="../../shared/noel.css?v=20261223d">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--nuit);color:var(--neige);font-family:var(--f-texte);font-size:18px;-webkit-tap-highlight-color:transparent}
@@ -96,7 +96,7 @@ button{font-family:var(--f-texte)}
 
 /* parchemin */
 #scrollOv{position:fixed;inset:0;z-index:900;background:rgba(5,12,24,.78);display:flex;align-items:center;justify-content:center;padding:14px;cursor:pointer}
-#scroll{width:min(560px,100%);max-height:92vh;overflow:hidden;background:linear-gradient(90deg,#e4cf9c,#f6e7bd 12%,#f6e7bd 88%,#e4cf9c);color:#4a2f14;border:3px solid #8a5a3b;border-radius:10px;padding:18px 22px;text-align:center;box-shadow:0 20px 60px #000c;animation:unroll 3s ease-out both;transform-origin:top center}
+#scroll{width:min(560px,100%);max-height:92vh;overflow:hidden auto;background:linear-gradient(90deg,#e4cf9c,#f6e7bd 12%,#f6e7bd 88%,#e4cf9c);color:#4a2f14;border:3px solid #8a5a3b;border-radius:10px;padding:18px 22px;text-align:center;box-shadow:0 20px 60px #000c;animation:unroll 3s ease-out both;transform-origin:top center}
 @keyframes unroll{from{max-height:40px;padding-top:0;padding-bottom:0}to{max-height:92vh}}
 #scroll h2{font-family:var(--f-titre);font-size:clamp(28px,5vw,40px);margin:4px 0 8px;color:#8c1c2b;line-height:1}
 #names{display:flex;flex-wrap:wrap;gap:3px 14px;justify-content:center;font-size:18px;font-weight:800}
@@ -107,8 +107,18 @@ button{font-family:var(--f-texte)}
 @keyframes raye{to{background-size:100% 2px;color:#7a5c3c}}
 #names span.momo{color:#b8860b;font-size:26px;font-family:var(--f-titre);width:100%;text-shadow:0 0 12px #f4c95d}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-#scrollHint{margin-top:10px;font-size:15px;color:#7b5a35}
+#scrollBtn{margin-top:14px;visibility:hidden;opacity:0;transition:opacity .4s}
+#scrollBtn.on{visibility:visible;opacity:1}
+#names.tout *{animation-delay:0s!important}
 
+@media (max-height:500px){
+ #scroll{width:min(800px,100%);padding:8px 18px}
+ #scroll h2{font-size:24px;margin:0 0 4px}
+ #names{font-size:15px;gap:1px 12px}
+ #names .puni em{font-size:17px}
+ #names span.momo{font-size:20px}
+ #scrollBtn{margin-top:6px;padding:7px 18px}
+}
 @media (max-width:980px){
  #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"hud" "lutin" "coffre" "card" "jokers" "help"}
  #lutin{flex-direction:row;align-items:flex-start}
@@ -184,11 +194,11 @@ button{font-family:var(--f-texte)}
   <div id="helpline" aria-live="off"></div>
 </div>
 <div id="scrollOv" hidden>
-  <div id="scroll"><h2>Liste des enfants sages</h2><div id="names"></div><div id="scrollHint">Clique ou appuie sur Entrée pour continuer</div></div>
+  <div id="scroll"><h2>Liste des enfants sages</h2><div id="names"></div><button type="button" class="nm-btn" id="scrollBtn">Continuer</button></div>
 </div>
 
-<script src="../../shared/core.js?v=20261223c"></script>
-<script src="../../shared/music.js?v=20261223c"></script>
+<script src="../../shared/core.js?v=20261223d"></script>
+<script src="../../shared/music.js?v=20261223d"></script>
 <script>
 (function () {
 'use strict';
@@ -433,20 +443,27 @@ function showScroll(st) {
   const ov = $('#scrollOv'), box = $('#names'), d = tirage(), mid = Math.floor(d.sages.length / 2); ov.hidden = false; box.textContent = '';
   const add = (txt, delay, cls, tag) => { const e = document.createElement(tag || 'span'); e.textContent = txt; if (cls) e.className = cls; e.style.animationDelay = delay.toFixed(2) + 's'; box.appendChild(e); return e; };
   let t = 0.6;
-  d.sages.slice(0, mid).forEach(n => { add(n, t); t += 0.1; });
+  const PAS = 0.28;   // secondes entre deux noms
+  d.sages.slice(0, mid).forEach(n => { add(n, t); t += PAS; });
   // le nom de trop : écrit, un silence, rayé, puis la remarque de l'Archiviste
   t += 0.25; const row = add('', t, 'puni'), nom = document.createElement('s'), rem = document.createElement('em');
   nom.textContent = d.puni; rem.textContent = d.mot; row.append(nom, rem);
   const tRaye = t + 1; nom.style.setProperty('--d', tRaye.toFixed(2) + 's'); rem.style.animationDelay = (tRaye + 0.45).toFixed(2) + 's';
   t = tRaye + 2;
-  d.sages.slice(mid).forEach(n => { add(n, t); t += 0.1; });
+  d.sages.slice(mid).forEach(n => { add(n, t); t += PAS; });
   add('Momo', t + 0.3, 'momo'); t += 0.9;
   NM.sfx.noise(0.4, 3000, 0.1); S.phase = 'scroll';
   let done = false;
   const timers = [setTimeout(() => { NM.sfx.noise(0.18, 2200, 0.15); NM.sfx.ko(); }, tRaye * 1000)];
-  const go = () => { if (done) return; done = true; timers.forEach(clearTimeout); ov.hidden = true; victory(st); };
-  timers.push(setTimeout(go, t * 1000 + 3500));
-  ov.onclick = go; S.skipScroll = go;
+  // Jamais de passage automatique : le bouton « Continuer » apparaît sous la liste une fois tous les noms écrits.
+  const btn = $('#scrollBtn'); let pret = false; btn.classList.remove('on'); box.classList.remove('tout');
+  const montrer = () => { if (pret) return; pret = true; timers.forEach(clearTimeout); box.classList.add('tout'); btn.classList.add('on'); btn.focus({ preventScroll: true }); btn.scrollIntoView({ block: 'nearest' }); };
+  const go = () => { if (done || !pret) return; done = true; NM.sfx.click(); ov.hidden = true; victory(st); };
+  timers.push(setTimeout(montrer, t * 1000));
+  btn.onclick = e => { e.stopPropagation(); go(); };
+  ov.onclick = montrer;                                    // un clic pendant l'écriture affiche toute la liste, sans quitter la page
+  S.skipScroll = () => (pret ? go() : montrer());          // Entrée, Espace, A : même règle
+  if (NM.reducedMotion) montrer();
 }
 function victory(st) {
   if (S.victoryDone) return; S.victoryDone = true; S.phase = 'done'; NM.rumble(0.8, 600);

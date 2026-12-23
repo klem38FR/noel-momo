@@ -6,7 +6,7 @@
 <title>Le Défi du Père Fouettard · Noël Momo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="../../shared/noel.css?v=20261223e">
+<link rel="stylesheet" href="../../shared/noel.css?v=20261223f">
 <style>
 /* Chapitre 1 : le court en perspective sur canvas, menus et tableau de score en surcouche. */
 :root{
@@ -150,8 +150,8 @@ p.lead{margin:0;max-width:60ch;color:var(--muted);line-height:1.55}
   <div id="banner" role="status"><b id="banTxt"></b><span id="banSub"></span></div>
   <div id="screen"></div>
 </div>
-<script src="../../shared/core.js?v=20261223e"></script>
-<script src="../../shared/music.js?v=20261223e"></script>
+<script src="../../shared/core.js?v=20261223f"></script>
+<script src="../../shared/music.js?v=20261223f"></script>
 <script>
 
 'use strict';
@@ -332,7 +332,7 @@ function pollPad(dt) {
   const dz = v => Math.abs(v) < 0.22 ? 0 : (v - Math.sign(v) * 0.22) / 0.78;
   P.ax = [dz(gp.axes[0] || 0), dz(gp.axes[1] || 0), dz(gp.axes[2] || 0), dz(gp.axes[3] || 0)];
   const any = P.b.some(Boolean) || P.ax.some(v => Math.abs(v) > 0.3);
-  if (any) { setDevice('pad'); Input.aimMode = 'dir'; AudioFX.unlock(); }
+  if (any) { setDevice('pad'); Input.aimMode = 'pad'; AudioFX.unlock(); }
   // navigation de menu (croix + stick gauche) avec répétition
   let dir = '';
   if (P.b[12] || P.ax[1] < -0.6) dir = 'up'; else if (P.b[13] || P.ax[1] > 0.6) dir = 'down';
@@ -621,6 +621,7 @@ function startPoint() {
   Game.ball = newBall(); Game.ball.held = true; holdBall(srv);
   M.phase = 'serve'; M.live = false; M.aiServeT = rand(0.9, 1.3); M.rallyT = 0;
   if (M.tuto && M.tuto.step === 6) P.focus = 100;
+  PadAim.reset();
   UI.updateHUD(true);
   checkSetPoint();
 }
@@ -665,12 +666,30 @@ function onShotLeaves(pl, kind) {
 }
 
 /* ---------- Visée du joueur ---------- */
+/* Manette : un viseur posé sur le court adverse, déplacé au stick droit. Il reste où on le laisse ; le stick gauche ne sert plus qu'à courir. */
+const PadAim = {
+  x: 0, y: 9, serve: false, moved: false,
+  serving() { const M = Game.M; return !!M && M.phase === 'serve' && M.server === -1; },
+  reset() { this.serve = this.serving(); this.x = this.serve ? Game.M.box.xs * 2.06 : 0; this.y = this.serve ? C.sl - 1.0 : 9; },
+  update(act, dt) {
+    if (Input.aimMode !== 'pad' || !Game.M) return;
+    if (this.serve !== this.serving()) { const x = this.x; this.reset(); if (!this.serve) this.x = x; }   // service <-> échange : le viseur change de zone
+    const S = NM.settings(), m = Math.min(1, Math.hypot(act.rs.x, act.rs.y));
+    if (m > 0.02) {
+      const v = (2.5 + 9.5 * m) * S.sensibilite * dt; this.moved = true;                                   // précis si on pousse peu, rapide à fond
+      this.x += act.rs.x * v; this.y -= act.rs.y * v * (S.inverserY ? -1 : 1);
+    }
+    if (this.serve) { const b = Game.M.box.xs; this.x = b > 0 ? clamp(this.x, 0.25, C.hw - 0.2) : clamp(this.x, -C.hw + 0.2, -0.25); this.y = clamp(this.y, 1.5, C.sl - 0.25); }
+    else { this.x = clamp(this.x, -C.hw + 0.15, C.hw - 0.15); this.y = clamp(this.y, 1.6, C.bl - 0.35); }
+  },
+};
 function playerAim(kind) {
   const act = Game.act || { mx: 0, my: 0, rs: { x: 0, y: 0 } }, S = NM.settings(), k = S.sensibilite, iy = S.inverserY ? -1 : 1;
   if (Input.aimMode === 'mouse') {
     const g = unproj(Input.mouse.x, Input.mouse.y);
     if (g) return { x: clamp(g.x * k, -9, 9), y: clamp(6 + (g.y - 6) * k, 0.8, 16) };
   }
+  if (Input.aimMode === 'pad') return { x: PadAim.x, y: PadAim.y };
   const rs = act.rs;
   if (Math.hypot(rs.x, rs.y) > 0.35) return { x: clamp(rs.x * 3.8 * k, -9, 9), y: clamp(8.4 - rs.y * iy * 3.0 * k, 1.8, 12) };
   const mx = act.mx, my = act.my;
@@ -681,6 +700,7 @@ function playerAim(kind) {
 function playerServeAim() {
   const act = Game.act || { mx: 0, my: 0, rs: { x: 0, y: 0 } }, bx = Game.M.box.xs, S = NM.settings(), k = S.sensibilite, iy = S.inverserY ? -1 : 1;
   if (Input.aimMode === 'mouse') { const g = unproj(Input.mouse.x, Input.mouse.y); if (g) return { x: clamp(g.x * k, -8, 8), y: clamp(6 + (g.y - 6) * k, 0.5, 12) }; }
+  if (Input.aimMode === 'pad') return { x: PadAim.x, y: PadAim.y };
   const rs = act.rs;
   if (Math.hypot(rs.x, rs.y) > 0.35) return { x: bx * 2.06 + rs.x * 1.8 * k, y: clamp(C.sl - 1.0 - rs.y * iy * 1.4 * k, 1.5, 7) };
   return { x: bx * 2.06 + act.mx * 1.7, y: C.sl - 1.0 + act.my * 0.45 };
@@ -927,7 +947,7 @@ function debugWin() {
 const TUTO_STEPS = [null,
   { t: 'Bouge-toi, vieux bonhomme !', x: 'Déplace-toi avec {DEPL}. Rejoins les 3 cercles dorés qui apparaissent sur le court. {ESPACE} : sprint (il use ton Souffle).' },
   { t: 'Premier échange.', x: 'Le Lutin Lanceur envoie une balle. Appuie sur {FRAPPE} avant qu\'elle n\'arrive : tu frappes tout seul quand elle passe à portée.' },
-  { t: 'Vise le coin.', x: 'Dirige la balle avec la souris (ou la direction tenue, ou le stick droit). Touche le cercle doré, côté adverse.' },
+  { t: 'Vise le coin.', x: '{VISER} Touche le cercle doré, côté adverse.' },
   { t: 'Puissance et lob.', x: 'Maintiens {FRAPPE} pour charger : plus de puissance, mais tu ralentis. Relâche tout de suite avant l\'impact pour un timing PARFAIT.', x2: 'Puis essaie {LOB} : le lob passe par-dessus l\'adversaire.' },
   { t: 'Le service.', x: 'Premier appui sur {FRAPPE} : tu lances la balle. Deuxième appui : tu frappes, juste au sommet du lancer. Vise la zone en diagonale.' },
   { t: 'La Boule de neige !', x: 'Ta jauge de Magie est pleine (la voilà !). Appuie sur {SPEC} pour envoyer une Boule de neige : un coup très rapide que le Père Fouettard lit mal.' },
@@ -935,9 +955,9 @@ const TUTO_STEPS = [null,
 const TUTO_NEED = { 2: 2, 3: 2, 5: 2 };
 function tutoLabels() {
   const d = Input.device;
-  if (d === 'pad') return { DEPL: 'Stick gauche', FRAPPE: 'A', LOB: 'B', SLICE: 'X', SPEC: 'Y', ESPACE: 'RB' };
-  if (d === 'kb') return { DEPL: 'flèches', FRAPPE: 'J', LOB: 'K', SLICE: 'L', SPEC: 'I', ESPACE: 'Espace' };
-  return { DEPL: 'ZQSD / WASD', FRAPPE: 'Clic gauche', LOB: 'Clic droit', SLICE: 'E', SPEC: 'F', ESPACE: 'Espace' };
+  if (d === 'pad') return { VISER: 'Déplace le viseur sur le court adverse avec le stick droit : la balle part vers lui.', DEPL: 'Stick gauche', FRAPPE: 'A', LOB: 'B', SLICE: 'X', SPEC: 'Y', ESPACE: 'RB' };
+  if (d === 'kb') return { VISER: 'La balle part dans la direction que tu tiens au moment de la frappe.', DEPL: 'flèches', FRAPPE: 'J', LOB: 'K', SLICE: 'L', SPEC: 'I', ESPACE: 'Espace' };
+  return { VISER: 'La balle part vers le pointeur de la souris.', DEPL: 'ZQSD / WASD', FRAPPE: 'Clic gauche', LOB: 'Clic droit', SLICE: 'E', SPEC: 'F', ESPACE: 'Espace' };
 }
 function tutoRender(force) {
   const el = $('#tutoBox'), M = Game.M;
@@ -1466,13 +1486,25 @@ function shadowEllipse(x, y, rx, ry, a) {
 }
 function seg(a, b, w, col) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
 function dot(p, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); }
+function drawPadReticle(T, actif, queued) {
+  const col = actif ? '#f4c95d' : 'rgba(255,255,255,0.8)', R = 0.62;
+  const anneau = (r, w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, p = proj(T.x + Math.cos(a) * r, T.y + Math.sin(a) * r, 0.01); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.stroke(); };
+  const croix = (w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = proj(T.x + x * R * 0.7, T.y + y * R * 0.7, 0.01), b = proj(T.x + x * R * 1.45, T.y + y * R * 1.45, 0.01); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } };
+  anneau(R, 6, 'rgba(8,16,34,0.75)'); croix(6, 'rgba(8,16,34,0.75)'); anneau(R, 3, col); croix(3, col);
+  const c = proj(T.x, T.y, 0.01); dot(c, 5, 'rgba(8,16,34,0.75)'); dot(c, 3, col);
+  const mot = queued ? { drive: 'FRAPPE', lob: 'LOB', slice: T.y < 5 ? 'AMORTIE' : 'SLICE', special: 'BOULE DE NEIGE' }[queued.type] : PadAim.moved ? '' : 'STICK DROIT : VISER';
+  if (mot) { ctx.font = '800 14px "Nunito",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8,16,34,0.8)'; const y = proj(T.x, T.y + R * 1.5, 0.01).y - 8; ctx.strokeText(mot, c.x, y); ctx.fillStyle = col; ctx.fillText(mot, c.x, y); }
+}
 function drawReticle() {
-  if (!NM.settings().aideVisee) return;
+  const padAim = Input.aimMode === 'pad';                 // à la manette, le viseur EST le pointeur : toujours affiché
+  if (!padAim && !NM.settings().aideVisee) return;
   const M = Game.M, P = Game.P, b = Game.ball;
   let T = null;
   if (M.phase === 'serve' && M.server === -1) T = playerServeAim();
   else if (M.live && (b.lastHitBy === 1 || Input.aimMode === 'mouse')) T = playerAim(P.queued ? P.queued.type : 'drive');
+  else if (padAim && !M.matchOver) T = playerAim('drive');
   if (!T) return;
+  if (padAim) { drawPadReticle(T, M.live && b.lastHitBy === 1 || M.phase === 'serve' && M.server === -1, P.queued); return; }
   const pul = 1 + Math.sin(Game.time * 9) * 0.08, R = 0.42 * pul;
   ctx.strokeStyle = 'rgba(244,201,93,0.9)'; ctx.lineWidth = 2;
   ctx.beginPath();
@@ -1595,7 +1627,7 @@ const UI = {
 let _hintKey = '';
 function hintSet(dev) {
   const mk = moveKeysLabel();
-  if (dev === 'pad') return [['Stick G', 'Déplacer + viser'], ['Stick D', 'Viser'], ['A', 'Frappe'], ['B', 'Lob'], ['X', 'Slice · amortie'], ['Y', 'Boule de neige'], ['RB / RT', 'Sprint'], ['Start', 'Pause']];
+  if (dev === 'pad') return [['Stick G', 'Déplacer'], ['Stick D', 'Viseur'], ['A', 'Frappe'], ['B', 'Lob'], ['X', 'Slice (viser court : amortie)'], ['Y', 'Boule de neige'], ['RB / RT', 'Sprint'], ['Start', 'Pause']];
   if (dev === 'kb') return [[mk + ' / flèches', 'Déplacer + viser'], ['J', 'Frappe'], ['K', 'Lob'], ['L', 'Slice (↓ : amortie)'], ['I', 'Boule de neige'], ['Espace', 'Sprint'], ['Échap', 'Pause']];
   return [[mk, 'Déplacer'], ['Souris', 'Viser'], ['Clic G', 'Frappe'], ['Clic D', 'Lob'], ['E', 'Slice · amortie'], ['F', 'Boule de neige'], ['Espace', 'Sprint'], ['Échap', 'Pause']];
 }
@@ -1634,8 +1666,8 @@ const Screens = {
   },
   controls(d) {
     const mk = moveKeysLabel();
-    const rows = [['Se déplacer', mk, mk + ' ou flèches', 'Stick gauche / croix'], ['Viser', 'Pointeur de la souris', 'Direction tenue au moment de la frappe', 'Stick droit, ou stick gauche au moment de la frappe'],
-      ['Frappe liftée', 'Clic gauche', 'J', 'A'], ['Lob', 'Clic droit', 'K', 'B'], ['Slice / amortie', 'E ou clic molette (viser court = amortie)', 'L (bas tenu = amortie)', 'X (bas tenu = amortie)'],
+    const rows = [['Se déplacer', mk, mk + ' ou flèches', 'Stick gauche / croix'], ['Viser', 'Pointeur de la souris', 'Direction tenue au moment de la frappe', 'Stick droit : déplace le viseur sur le court'],
+      ['Frappe liftée', 'Clic gauche', 'J', 'A'], ['Lob', 'Clic droit', 'K', 'B'], ['Slice / amortie', 'E ou clic molette (viser court = amortie)', 'L (bas tenu = amortie)', 'X (viser court = amortie)'],
       ['Boule de neige (Magie pleine)', 'F', 'I', 'Y'], ['Sprint', 'Espace ou Maj', 'Espace', 'RB / RT / LB / LT'], ['Pause', 'Échap', 'Échap ou P', 'Start'], ['Couper le son', 'M', 'M', '—']];
     return `<div class="wrap"><div><div class="eyebrow">Commandes</div><h2>Trois façons de jouer</h2></div>
       <div class="ctrl-wrap"><table class="ctrl"><thead><tr><th>Action</th><th>Clavier + souris</th><th>Clavier seul</th><th>Manette</th></tr></thead><tbody>
@@ -1687,7 +1719,7 @@ function frame(now) {
     const act = readActions(); Game.act = act;
     if (Game.cool > 0 || uiLocked()) { Game.cool -= dt; act.shot = {}; act.dash = false; act.pause = false; act.skip = false; }
     if (Game.mode === 'match' && !Game.paused) {
-      matchInput(act, dt);
+      PadAim.update(act, dt); matchInput(act, dt);
       if (!Game.paused) { Game.acc += dt; while (Game.acc >= STEP && Game.mode === 'match') { simStep(STEP); Game.acc -= STEP; } }
       UI.updateHUD();
     } else Game.acc = 0;
@@ -1699,7 +1731,7 @@ Game.surf = SURF.noel; Render.buildCourt(SURF.noel); setIdlePose();
 UI.show('title');
 NM.debugButton(debugWin);
 requestAnimationFrame(frame);
-window.__nmTennis = { Game, UI, Input, predict, santaStats, fouettardStats, TUNING, startSet, startTuto, Cine, simStep, matchInput, readActions, STEP };
+window.__nmTennis = { PadAim, playerAim, Game, UI, Input, predict, santaStats, fouettardStats, TUNING, startSet, startTuto, Cine, simStep, matchInput, readActions, STEP };
 
 </script>
 </body>

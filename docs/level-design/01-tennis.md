@@ -524,3 +524,8 @@ Cocher chaque ligne lors du test.
 - [ ] En perdant le set (4 jeux du Fouettard), le modal de défaite s'affiche avec « Revanche ! » et « Retour au hub » ; aucun `NM.complete` n'est appelé et `NM.isDone('01-tennis')` reste inchangé.
 - [ ] « Revanche ! » relance un set à 0-0 immédiatement (sans intro, sans tutoriel) ; le Fouettard est un peu affaibli (`assist`).
 - [ ] Le score `NM.complete` après victoire conserve le meilleur score si le chapitre est rejoué.
+
+
+## Mise à jour du 23/12/2026 : visée à la manette
+
+Un viseur est affiché en permanence sur le court adverse dès que la manette est utilisée (même sans l'aide à la visée). Le stick droit le déplace (lent si on pousse peu, rapide à fond ; sensibilité et inversion des Paramètres respectées), il reste où on le laisse et ne sort pas du court. Au service, il est limité au carré de service. Il se recentre au début de chaque point. Le stick gauche ne sert plus qu'à courir. Doré : la balle vient vers toi ou tu sers ; blanc : tu peux déjà placer le prochain coup.

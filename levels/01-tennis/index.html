@@ -55,6 +55,9 @@ button{font:inherit;color:inherit}
 #banner.show{animation:ban 1.6s ease-out forwards}
 #banner b{display:block;font-family:var(--f-display);font-weight:700;font-size:clamp(40px,8vw,90px);line-height:1;
   color:var(--chalk);text-shadow:0 4px 0 #0007,0 0 30px #0009}
+#banner.hold,#tip.hold{opacity:1;animation:none;z-index:1}
+.talk-go{display:none}
+.hold .talk-go{display:block;margin-top:10px;font:800 15px var(--f-body);font-style:normal;color:var(--chalk);text-shadow:0 2px 4px #000}
 #banner span{display:inline-block;margin-top:8px;font:800 20px var(--f-body);padding:4px 14px;background:#0c1a2cdd;border-radius:12px;color:var(--ball);white-space:pre-line;max-width:92vw}
 @keyframes ban{0%{opacity:0;transform:scale(1.25)}12%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 
@@ -147,7 +150,7 @@ p.lead{margin:0;max-width:60ch;color:var(--muted);line-height:1.55}
     <div class="hints" id="hints"></div>
     <div id="tip" role="status"></div>
   </div>
-  <div id="banner" role="status"><b id="banTxt"></b><span id="banSub"></span></div>
+  <div id="banner" role="status"><b id="banTxt"></b><span id="banSub"></span><i class="talk-go"></i></div>
   <div id="screen"></div>
 </div>
 <script src="../../shared/core.js?v=20261223h"></script>
@@ -203,7 +206,7 @@ const SURF = {
 
 /* ---------- Balle ---------- */
 function newBall() { return { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0, spin: 0, held: true, toss: false, lastHitBy: 0, bounces: 0, isServe: false, special: false, netTouched: false, netBlocked: false, dead: false, rolling: false, trail: [], hits: 0 }; }
-/* Un pas de simulation. Retourne 'bounce' | 'net' | null. live=false : version déterministe pour la prédiction */
+/* Un pas de simulation. Retourne 'bounce' | 'net' | 'cord' | 'wall' (mur du fond adverse) | null. live=false : version déterministe pour la prédiction */
 function stepBall(b, dt, surf, live, luckyFor) {
   const py = b.y, pz = b.z;
   if (b.rolling) {
@@ -230,7 +233,7 @@ function stepBall(b, dt, surf, live, luckyFor) {
     }
   }
   // panneaux de fond et de côté
-  if (Math.abs(b.y) > 18.4 && b.y * b.vy > 0) { b.vy = -b.vy * 0.25; b.vx *= 0.5; }
+  if (Math.abs(b.y) > 18.4 && b.y * b.vy > 0) { if (b.y > 0) ev = 'wall'; b.vy = -b.vy * 0.25; b.vx *= 0.5; }
   if (Math.abs(b.x) > 10.9 && b.x * b.vx > 0) { b.vx = -b.vx * 0.25; b.vy *= 0.6; }
   if (b.z <= 0 && b.vz < 0) {
     b.z = 0;
@@ -247,6 +250,7 @@ function predict(ball, surf, maxT = 3.2) {
   const b = { ...ball, trail: null }; const out = []; let t = 0, bn = 0, first = null; const dt = 1 / 120;
   while (t < maxT) {
     const ev = stepBall(b, dt, surf, false); t += dt;
+    if (ev === 'wall' && bn + ball.bounces >= 1) break; // deuxième touche : le point est fini, inutile de viser après le mur
     if (ev === 'bounce' || (b.rolling && bn === 0)) { bn++; if (bn === 1) first = { x: b.x, y: b.y, t }; }
     out.push({ t, x: b.x, y: b.y, z: b.z, bn });
     if (bn >= 2 || b.netBlocked) break;
@@ -306,7 +310,7 @@ addEventListener('keydown', e => {
   if (!uiLocked()) UI.key(e);
 });
 addEventListener('keyup', e => Input.down.delete(e.code));
-addEventListener('blur', () => { Input.down.clear(); if (Game.mode === 'match' && !Game.paused) Game.pause(); });
+addEventListener('blur', () => { Input.down.clear(); if (Game.mode === 'match' && !Game.paused && !Game.talk) Game.pause(); });
 function toLogical(cx, cy) { const r = view; return { x: (cx - r.ox) / r.s, y: (cy - r.oy) / r.s }; }
 addEventListener('mousemove', e => {
   const p = toLogical(e.clientX, e.clientY);
@@ -340,6 +344,7 @@ function pollPad(dt) {
   if (P.b[12] || P.ax[1] < -0.6) dir = 'up'; else if (P.b[13] || P.ax[1] > 0.6) dir = 'down';
   else if (P.b[14] || P.ax[0] < -0.6) dir = 'left'; else if (P.b[15] || P.ax[0] > 0.6) dir = 'right';
   if (uiLocked()) { P.lastDir = dir; return; }
+  if (Game.talk && !Game.paused) { P.lastDir = dir; if ([0, 1, 2, 3, 8, 9].some(padPressed)) closeTalk(); return; }
   if (dir && (dir !== P.lastDir || (P.repT -= dt) <= 0)) { UI.nav(dir); P.repT = dir !== P.lastDir ? 0.38 : 0.14; }
   P.lastDir = dir;
   if (padPressed(0)) UI.padConfirm(); if (padPressed(1)) UI.padBack();
@@ -510,7 +515,7 @@ function say(cat, force, prob) {
 const idx = side => side < 0 ? 0 : 1;
 const PT = ['0', '15', '30', '40'];
 const Game = {
-  mode: 'menu', paused: false, time: 0, M: null, P: null, A: null, ball: newBall(), surf: SURF.noel,
+  mode: 'menu', paused: false, talk: null, time: 0, M: null, P: null, A: null, ball: newBall(), surf: SURF.noel,
   fx: [], texts: [], shake: 0, act: null, acc: 0, lastFocusMsg: 0, cool: 0, assist: 0,
   pause() { if (this.mode !== 'match' || this.paused) return; this.paused = true; UI.show('pause'); },
   togglePause() { if (this.paused) { this.paused = false; UI.hide(); } else this.pause(); },
@@ -538,6 +543,7 @@ function newMatchState() {
 function startSet(o) {
   o = o || {};
   snowOn(false); Cine.stop();
+  closeTalk(true);
   Game.surf = SURF.noel; Render.buildCourt(Game.surf);
   const M = newMatchState();
   M.rage = (DBG && clamp(+QS.get('rage') || 0, 0, 3)) || 0;
@@ -551,12 +557,12 @@ function startSet(o) {
   UI.showHUD(true);
   if (o.fromTuto) banner('À toi de jouer !', 'Père Fouettard : « Enfin ! J\'ai failli m\'endormir. »');
   else banner('Le Défi', 'Premier à ' + M.gamesToWin + ' jeux · Père Fouettard');
-  if (!o.rematch && !o.restart && !startSet.tip) { startSet.tip = true; setTimeout(() => showTip('Si une balle va dehors, laisse-la rebondir : le point est à toi.'), 2600); }
+  if (!o.rematch && !o.restart && !startSet.tip) { startSet.tip = true; M.tipT = 1.8; }
 }
-let _tipT = 0;
-function showTip(t) { const el = $('#tip'); if (!el || !Game.M || Game.M.tuto) return; el.textContent = t; el.classList.add('on'); clearTimeout(_tipT); _tipT = setTimeout(() => el.classList.remove('on'), 4000); }
+function showTip(t) { const el = $('#tip'); if (!el || !Game.M || Game.M.tuto) return; el.innerHTML = esc(t) + '<i class="talk-go"></i>'; openTalk(el); }
 function startTuto() {
   snowOn(false); Cine.stop();
+  closeTalk(true);
   Game.surf = SURF.noel; Render.buildCourt(Game.surf);
   const M = newMatchState();
   M.tuto = { step: 1, n: 0, sub: 'a', t: 0, pulsed: false, targets: [[0, -9], [3, -12], [-3, -5]], circle: { x: 3, y: 9 }, fin: undefined };
@@ -815,6 +821,13 @@ function onBounce() {
     if (b.rolling) return secondBounce();
   } else if (b.bounces === 2) secondBounce();
 }
+/* Le mur du fond derrière le Père Fouettard compte comme une touche : après un rebond valable, c'est la deuxième, point pour le Père Noël. */
+function onBackWall() {
+  const b = Game.ball, M = Game.M;
+  AudioFX.bounce(0.8);
+  if (!M.live || b.lastHitBy !== -1 || b.bounces < 1) return;
+  b.bounces++; secondBounce();
+}
 function secondBounce() {
   const b = Game.ball, hitter = b.lastHitBy;
   if (b.isServe) { if (hitter === -1) { Game.M.stat.aces++; if (b.special) secret('glace'); } endPoint(hitter, 'Ace !', ''); }
@@ -887,7 +900,7 @@ function endPoint(winner, title, sub) {
       if (l) s += '\n' + l;
     }
     const rg = updateRage();
-    if (deci) banner('Point décisif', 'Père Noël ou Fouettard ?'); else banner(t, s);
+    if (deci) banner('Point décisif', 'Père Noël ou Fouettard ?', true); else banner(t, s);
     if (rg) M.pend = [{ at: 0.7, t: rg[0], s: rg[1] }];
   }
   UI.updateHUD(true);
@@ -899,7 +912,7 @@ function checkSetPoint() {
   const key = M.games.join('-') + '|' + M.pts.join('-');
   if (!(sp[0] || sp[1]) || M.spKey === key) return;
   M.spKey = key;
-  banner('Balle de set !', sp[0] && sp[1] ? 'Celui qui gagne ce point gagne Noël.' : sp[0] ? 'Plus qu\'un point pour sauver Noël !' : 'Noël est en danger !');
+  banner('Balle de set !', sp[0] && sp[1] ? 'Celui qui gagne ce point gagne Noël.' : sp[0] ? 'Plus qu\'un point pour sauver Noël !' : 'Noël est en danger !', true);
 }
 function specialFx(pl) {
   Game.shake = 0.35;
@@ -939,7 +952,7 @@ function winSet() {
   });
 }
 function debugWin() {
-  Cine.stop();
+  Cine.stop(); closeTalk(true);
   if (!Game.M) { Game.M = { games: [4, 0], stat: { won: 20, aces: 2, perfects: 3, lost: 0, winners: 0 }, t0: performance.now() - 300000 }; } else { Game.M.games = [4, 0]; }
   Game.M.debug = true;
   UI.hide(); snowOn(false); winSet();
@@ -1163,15 +1176,18 @@ function simStep(h) {
   for (const p of [P, A]) { if (p.swing >= 0) { p.swing += h; if (p.swing > 0.45) p.swing = -1; } p.anim += Math.hypot(p.vx, p.vy) * h * 2.4; }
   if (M.phase === 'over') {
     M.timer -= h;
-    if (M.pend.length && M.timer <= M.pend[0].at) { const p = M.pend.shift(); banner(p.t, p.s); }
+    if (M.pend.length && M.timer <= M.pend[0].at) { const p = M.pend.shift(); banner(p.t, p.s, true); if (Game.talk) return; }
     if (M.timer <= 0) { if (M.matchOver) { M.pend = []; finishMatch(M.matchOver === -1); return; } startPoint(); return; }
   }
+  if (M.tipT > 0) M.tipT -= h;
+  else if (M.tipT !== undefined && M.phase === 'serve' && b.held) { M.tipT = undefined; showTip('Si une balle va dehors, laisse-la rebondir : le point est à toi.'); return; }
   if (M.live) { M.rallyT += h; if (M.rallyT > 40) { banner('Point à rejouer', ''); M.live = false; M.phase = 'over'; M.timer = 1; } }
   playerStep(P, h);
   aiStep(A, h);
   if (!b.held) {
     const ev = stepBall(b, h, Game.surf, true, Game.P.st.luckyNet ? -1 : 0);
     if (ev === 'bounce') onBounce();
+    else if (ev === 'wall') onBackWall();
     else if (ev === 'net') onNet();
     else if (ev === 'cord') { AudioFX.net(); floatText(b.x, 0, 1.4, 'Bande !', '#f5f7fb'); }
     if (b.toss && b.vz < 0 && b.z < 1.1) { b.toss = false; b.held = true; }
@@ -1194,9 +1210,36 @@ function spawnDust(x, y, n, o) {
   for (let i = 0; i < n; i++) Game.fx.push({ t: 'dust', x, y, z: 0.02, vx: rand(-1.2, 1.2), vy: rand(-1.2, 1.2), vz: rand(0.4, 1.8), life: rand(0.35, 0.7) * lm, max: 0.7 * lm, col });
 }
 function floatText(x, y, z, txt, col) { Game.texts.push({ x, y, z, txt, col, life: 1.1 }); }
-function banner(t, sub) {
+/* Infobulles de commentaire (répliques, colère, conseils) : le jeu se fige jusqu'au clic du joueur.
+   Les annonces brèves (score seul, faute, let...) défilent toujours sans pause. */
+const TALK_GUARD = 350; // ms pendant lesquelles un clic de frappe en cours ne ferme pas la bulle
+function openTalk(el) {
+  Game.talk = { el, t: performance.now() };
+  el.querySelector('.talk-go').textContent = Input.device === 'pad' ? 'A : continuer' : Input.device === 'kb' ? 'Entrée ou J : continuer' : 'Clic : continuer';
+  el.classList.add('hold');
+}
+function closeTalk(force) {
+  const K = Game.talk, M = Game.M; if (!K) return;
+  const dt = performance.now() - K.t; if (!force && dt < TALK_GUARD) return;
+  Game.talk = null; K.el.classList.remove('hold', 'show');
+  if (force || !M) return;
+  M.t0 += dt; Game.cool = 0.15; // la lecture ne compte pas dans le temps, et ce clic n'est pas une frappe
+  if (M.phase === 'over') M.timer = Math.min(M.timer, M.pend.length ? M.pend[0].at : 0.5);
+}
+const TALK_KEYS = new Set(['Enter', 'NumpadEnter', 'Space', 'Escape', 'KeyP', 'KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyE', 'KeyF']);
+addEventListener('mousedown', e => {
+  if (!Game.talk || Game.paused || uiLocked() || (e.target.closest && e.target.closest('button,a,input'))) return;
+  e.preventDefault(); e.stopImmediatePropagation(); closeTalk();
+}, true);
+addEventListener('keydown', e => {
+  if (!Game.talk || Game.paused || uiLocked() || !TALK_KEYS.has(e.code)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) closeTalk();
+}, true);
+function banner(t, sub, talk) {
+  if (Game.talk) closeTalk(true);
   const el = $('#banner'); $('#banTxt').textContent = t; $('#banSub').textContent = sub || ''; $('#banSub').hidden = !sub;
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  if (talk || /«/.test(sub || '')) openTalk(el);
 }
 
 /* =========================================================
@@ -1710,9 +1753,9 @@ function frame(now) {
     pollPad(dt);
     const act = readActions(); Game.act = act;
     if (Game.cool > 0 || uiLocked()) { Game.cool -= dt; act.shot = {}; act.dash = false; act.pause = false; act.skip = false; }
-    if (Game.mode === 'match' && !Game.paused) {
+    if (Game.mode === 'match' && !Game.paused && !Game.talk) {
       PadAim.update(act, dt); matchInput(act, dt);
-      if (!Game.paused) { Game.acc += dt; while (Game.acc >= STEP && Game.mode === 'match') { simStep(STEP); Game.acc -= STEP; } }
+      if (!Game.paused) { Game.acc += dt; while (Game.acc >= STEP && Game.mode === 'match' && !Game.talk) { simStep(STEP); Game.acc -= STEP; } }
       UI.updateHUD();
     } else Game.acc = 0;
     Render.frame(dt);

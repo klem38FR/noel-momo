@@ -175,7 +175,7 @@ Appliquée dans `fouettardStats` : `speed x(1 - 0.03a)`, `power x(1 - 0.04a)`, `
 
 ### 4.5 Répliques et bannières
 
-Toutes s'affichent avec `banner(titre, sous-titre)` : le **titre** est l'événement (« Point », « Ace ! »...), le **sous-titre** (`#banSub`) porte la réplique de 46 caractères maximum, préfixée du nom pour le Fouettard. Règles anti-lassitude : pas de réplique pendant le tutoriel ; maximum une réplique tous les **6 s** (`M.tauntT`) sauf jeu/set/coup spécial (toujours affichés) ; sur un point simple, probabilité 50 % (Fouettard marque) et 35 % (Santa marque) ; on tire sans répétition immédiate (garder l'indice précédent par catégorie).
+Toute infobulle de commentaire (réplique, colère, conseil, enjeu du point) **met le jeu en pause jusqu'au clic** (ou Entrée / J, ou A à la manette) ; les annonces brèves (score seul, faute, let) défilent sans pause. Toutes s'affichent avec `banner(titre, sous-titre)` : le **titre** est l'événement (« Point », « Ace ! »...), le **sous-titre** (`#banSub`) porte la réplique de 46 caractères maximum, préfixée du nom pour le Fouettard. Règles anti-lassitude : pas de réplique pendant le tutoriel ; maximum une réplique tous les **6 s** (`M.tauntT`) sauf jeu/set/coup spécial (toujours affichés) ; sur un point simple, probabilité 50 % (Fouettard marque) et 35 % (Santa marque) ; on tire sans répétition immédiate (garder l'indice précédent par catégorie).
 
 Format du sous-titre : `Père Fouettard : « ... »` pour le Fouettard, `Père Noël : « ... »` pour Santa.
 
@@ -295,7 +295,7 @@ Les libellés `{DEPL}`, `{FRAPPE}`, `{LOB}`, `{SLICE}`, `{SPEC}` suivent le pér
 
 **Fin du tutoriel** : bannière « À toi de jouer ! » / sous-titre « Père Fouettard : « Enfin ! J'ai failli m'endormir. » », puis `startSet()`. Enregistrement : `settings.tennis.tutoDone = true` via `NM.save({ settings })` (copier l'objet `settings` complet, `NM.save` ne fait qu'un `Object.assign` superficiel).
 
-**Conseil contextuel** pendant le premier jeu du vrai set (affiché une fois, 4 s, en bas de l'écran, sans pause) : « Si une balle va dehors, laisse-la rebondir : le point est à toi. »
+**Conseil contextuel** pendant le premier jeu du vrai set (affiché une fois, en bas de l'écran, avant un service ; le jeu est figé jusqu'au clic) : « Si une balle va dehors, laisse-la rebondir : le point est à toi. »
 
 ---
 
@@ -495,6 +495,7 @@ Cocher chaque ligne lors du test.
 - [ ] Déplacement ZQSD **et** WASD (testé sur AZERTY et QWERTY), flèches, stick ; sprint consomme 30 de Souffle ; charge ralentit à 55 % ; timing parfait affiche « PARFAIT ! ».
 - [ ] Service en deux appuis (lancer puis frappe), balle 2 si faute, pas de double faute sur la balle 2 d'un service correct.
 - [ ] Lob, slice, amortie (viser court avec slice) et smash (balle > 2,25 m en drive) fonctionnent comme BdB.
+- [ ] Après un rebond valable, une touche contre le mur du fond du Père Fouettard compte comme la deuxième : point pour le Père Noël.
 - [ ] La balle rebondit avec les valeurs `bounce 0.70` / `fric 0.82` (test : un drive neutre rebondit entre 0,7 et 0,9 m de haut au 1er rebond, comparable à `SURF.hard`).
 - [ ] La Boule de neige se déclenche à Magie = 100 avec F / I / Y, affiche « BOULE DE NEIGE ! », balle blanc-bleu avec gerbe de neige au rebond ; « Focus insuffisant » reste affiché sous une autre forme (« Magie insuffisante ») quand la jauge n'est pas pleine.
 
